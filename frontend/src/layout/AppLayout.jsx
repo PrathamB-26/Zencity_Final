@@ -1,0 +1,81 @@
+import React, { useState, useEffect, Suspense } from 'react';
+import { Outlet } from 'react-router-dom';
+import Navbar from './Navbar';
+import Sidebar from './Sidebar';
+import MobileDrawer from './MobileDrawer';
+import Footer from './Footer';
+import ErrorBoundary from '../components/ErrorBoundary';
+import { useAuth } from '../context/AuthContext';
+
+export default function AppLayout() {
+  const { user } = useAuth();
+  const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
+  const [isOnline, setIsOnline] = useState(() => (typeof navigator !== 'undefined' ? navigator.onLine : true));
+
+  useEffect(() => {
+    const handleOnline = () => setIsOnline(true);
+    const handleOffline = () => setIsOnline(false);
+
+    window.addEventListener('online', handleOnline);
+    window.addEventListener('offline', handleOffline);
+
+    return () => {
+      window.removeEventListener('online', handleOnline);
+      window.removeEventListener('offline', handleOffline);
+    };
+  }, []);
+
+  return (
+    <div className="min-h-screen flex flex-col bg-civic-surface">
+      <Navbar onToggleSidebar={() => setMobileSidebarOpen(true)} />
+
+      {!isOnline && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="bg-amber-600 text-white px-4 py-2 text-xs font-semibold flex items-center justify-center gap-2 shadow-sm text-center"
+        >
+          <svg className="w-4 h-4 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+          </svg>
+          <span>Offline mode: Your internet connection is currently unavailable. Changes will be synchronized when connection is restored.</span>
+        </div>
+      )}
+      
+      <div className="flex-1 flex max-w-7xl w-full mx-auto">
+        {user && (
+          <div className="hidden lg:block flex-shrink-0">
+            <Sidebar />
+          </div>
+        )}
+
+        {user && (
+          <MobileDrawer
+            isOpen={mobileSidebarOpen}
+            onClose={() => setMobileSidebarOpen(false)}
+          />
+        )}
+
+        <main className="flex-1 min-w-0 p-4 sm:p-6 lg:p-8 overflow-y-auto">
+          <ErrorBoundary>
+            <Suspense
+              fallback={
+                <div className="flex items-center justify-center py-24 min-h-[350px]">
+                  <div
+                    className="w-8 h-8 border-4 border-civic border-t-transparent rounded-full animate-spin"
+                    role="status"
+                    aria-label="Loading page content"
+                  />
+                </div>
+              }
+            >
+              <Outlet />
+            </Suspense>
+          </ErrorBoundary>
+        </main>
+      </div>
+
+      <Footer />
+    </div>
+  );
+}

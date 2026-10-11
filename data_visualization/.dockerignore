@@ -1,0 +1,19 @@
+# ==============================================================================
+# ZenCity Data Visualization Docker Ignore File
+# ==============================================================================
+
+.venv
+venv
+__pycache__
+*.pyc
+.pytest_cache
+.env
+.env.*
+!.env.example
+.git
+.github
+.vscode
+*.log
+.DS_Store
+tests
+

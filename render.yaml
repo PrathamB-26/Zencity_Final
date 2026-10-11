@@ -1,0 +1,113 @@
+# ==============================================================================
+# ZenCity — Render Infrastructure as Code Blueprint
+# https://render.com/docs/blueprint-spec
+# ==============================================================================
+
+services:
+  # 1. PostgreSQL Database Service
+  - type: postgres
+    name: zencity-postgres
+    region: oregon
+    plan: free
+    ipAllowList: [] # internal only
+
+  # 2. Python FastAPI Analytics Engine
+  - type: web
+    name: zencity-analytics
+    env: python
+    region: oregon
+    plan: free
+    rootDir: data_visualization
+    buildCommand: pip install -r requirements.txt && python main.py
+    startCommand: uvicorn api:app --host 0.0.0.0 --port $PORT
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.11.8
+      - key: DB_HOST
+        fromDatabase:
+          name: zencity-postgres
+          property: host
+      - key: DB_PORT
+        fromDatabase:
+          name: zencity-postgres
+          property: port
+      - key: DB_NAME
+        fromDatabase:
+          name: zencity-postgres
+          property: database
+      - key: DB_USER
+        fromDatabase:
+          name: zencity-postgres
+          property: user
+      - key: DB_PASSWORD
+        fromDatabase:
+          name: zencity-postgres
+          property: password
+      - key: INTERNAL_SERVICE_KEY
+        generateValue: true
+
+  # 3. Express Node.js Backend API
+  - type: web
+    name: zencity-backend
+    env: node
+    region: oregon
+    plan: free
+    rootDir: backend
+    buildCommand: npm install && npm run migrate && npm run seed
+    startCommand: node server.js
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DB_HOST
+        fromDatabase:
+          name: zencity-postgres
+          property: host
+      - key: DB_PORT
+        fromDatabase:
+          name: zencity-postgres
+          property: port
+      - key: DB_NAME
+        fromDatabase:
+          name: zencity-postgres
+          property: database
+      - key: DB_USER
+        fromDatabase:
+          name: zencity-postgres
+          property: user
+      - key: DB_PASSWORD
+        fromDatabase:
+          name: zencity-postgres
+          property: password
+      - key: JWT_SECRET
+        generateValue: true
+      - key: INTERNAL_SERVICE_KEY
+        fromService:
+          type: web
+          name: zencity-analytics
+          envVarKey: INTERNAL_SERVICE_KEY
+      - key: PYTHON_API_URL
+        fromService:
+          type: web
+          name: zencity-analytics
+          property: host
+
+  # 4. React Vite Frontend Single Page Application
+  - type: web
+    name: zencity-frontend
+    env: static
+    region: oregon
+    plan: free
+    rootDir: frontend
+    buildCommand: npm install && npm run build
+    staticPublishPath: ./dist
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
+    envVars:
+      - key: VITE_API_URL
+        fromService:
+          type: web
+          name: zencity-backend
+          property: host

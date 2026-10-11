@@ -1,0 +1,22 @@
+{
+  "name": "zencity-workspace",
+  "version": "1.0.0",
+  "private": true,
+  "description": "ZenCity Smart City Complaint & Analytics Platform",
+  "scripts": {
+    "test": "node scripts/run_all_tests.js",
+    "test:backend": "cd backend && npm test",
+    "test:frontend": "cd frontend && npm test",
+    "test:analytics": "cd data_visualization && python -m pytest test_api_baseline.py",
+    "test:integration": "node backend/tests/api_integration_runner.js",
+    "test:security": "node backend/tests/security_audit_runner.js",
+    "test:analytics-verify": "node backend/tests/analytics_verification_runner.js",
+    "test:academic": "node scripts/academic_acceptance_runner.js",
+    "verify:ci": "node scripts/verify_ci.js",
+    "build:frontend": "cd frontend && npm run build",
+    "migrate": "npm --prefix backend run migrate",
+    "seed": "npm --prefix backend run seed",
+    "db:backup": "npm --prefix backend run db:backup",
+    "db:restore": "npm --prefix backend run db:restore"
+  }
+}

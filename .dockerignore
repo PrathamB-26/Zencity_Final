@@ -1,0 +1,38 @@
+# ==============================================================================
+# ZenCity Root Docker Ignore File
+# Prevents unnecessary build context and sensitive files from being sent to Docker
+# ==============================================================================
+
+.git
+.github
+.agents
+.vscode
+.idea
+*.log
+.DS_Store
+
+# Virtual Environments & Python Cache
+.venv
+venv
+__pycache__
+*.pyc
+.pytest_cache
+
+# Node Dependencies & Build Artifacts
+node_modules
+dist
+coverage
+npm-debug.log
+
+# Local secrets & environment files
+.env
+.env.*
+!.env.example
+
+# Uploads & local data dumps
+uploads/*
+!uploads/.gitkeep
+backend/uploads/*
+!backend/uploads/.gitkeep
+*.dump
+scratch

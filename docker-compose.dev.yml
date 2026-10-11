@@ -1,0 +1,21 @@
+# ==============================================================================
+# ZenCity — Local Development & Debugging Docker Compose Override
+# Usage: docker compose -f docker-compose.yml -f docker-compose.dev.yml up
+# ==============================================================================
+# Exposes internal PostgreSQL and Python Analytics ports to 127.0.0.1 (localhost)
+# ONLY for local debugging tools, pgAdmin, DBeaver, or interactive test scripts.
+# Never include this file in production deployments.
+# ==============================================================================
+
+services:
+  postgres:
+    ports:
+      - "127.0.0.1:5432:5432"
+
+  analytics:
+    ports:
+      - "127.0.0.1:8000:8000"
+
+  backend:
+    ports:
+      - "127.0.0.1:5000:5000"
