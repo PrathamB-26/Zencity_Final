@@ -105,7 +105,7 @@ describe('Phase 3: Database Integrity, Migrations & Data Safety', () => {
 
     test('enforces valid status CHECK constraint on complaints', () => {
       assert.ok(
-        /status\s+VARCHAR\(20\)[^,]*CHECK\s*\(\s*status\s+IN\s*\(\s*'SUBMITTED'\s*,\s*'ASSIGNED'\s*,\s*'IN_PROGRESS'\s*,\s*'RESOLVED'\s*,\s*'CLOSED'\s*,\s*'REJECTED'\s*\)\s*\)/i.test(
+        /status\s+VARCHAR\(20\)[^,]*CHECK\s*\(\s*status\s+IN\s*\(\s*'SUBMITTED'\s*,\s*'ASSIGNED'\s*,\s*'IN_PROGRESS'\s*,\s*'RESOLVED'\s*,\s*'CLOSED'\s*,\s*'REJECTED'(?:\s*,\s*'WITHDRAWN')?\s*\)\s*\)/i.test(
           schemaSql
         ),
         'Complaint status CHECK constraint missing'

@@ -22,4 +22,10 @@ router.patch('/:id/assign', authenticateToken, authorizeRoles('ADMIN'), complain
 // Dispute complaint resolution (Citizen only)
 router.post('/:id/dispute', authenticateToken, authorizeRoles('CITIZEN'), complaintController.disputeComplaint);
 
+// Edit complaint content (Citizen — SUBMITTED status only; Admin — any status)
+router.patch('/:id', authenticateToken, authorizeRoles('CITIZEN', 'ADMIN'), upload.single('image'), upload.validateUploadedImage, complaintController.updateComplaint);
+
+// Withdraw complaint (Citizen only — SUBMITTED or ASSIGNED)
+router.post('/:id/withdraw', authenticateToken, authorizeRoles('CITIZEN'), complaintController.withdrawComplaint);
+
 module.exports = router;

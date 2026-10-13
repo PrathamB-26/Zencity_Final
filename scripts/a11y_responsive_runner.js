@@ -2,6 +2,8 @@ const { execSync } = require('child_process');
 const fs = require('fs');
 const path = require('path');
 
+const ROOT_DIR = path.resolve(__dirname, '..');
+
 function getChromeExecutable() {
   if (process.env.CHROME_BIN) return process.env.CHROME_BIN;
   if (process.env.CHROME_PATH) return process.env.CHROME_PATH;
@@ -33,7 +35,7 @@ console.log('=== ZENCITY A11Y & RESPONSIVE AUDIT RUNNER ===');
 
 if (chromePath) {
   viewports.forEach(vp => {
-    const outPath = path.join(__dirname, `screenshot_${vp.name}.png`);
+    const outPath = path.join(ROOT_DIR, `screenshot_${vp.name}.png`);
     try {
       const cmd = `"${chromePath}" --headless=new --disable-gpu --hide-scrollbars --window-size=${vp.width},${vp.height} --screenshot="${outPath}" http://localhost:80`;
       execSync(cmd, { timeout: 10000, stdio: 'ignore' });
@@ -50,7 +52,7 @@ if (chromePath) {
 console.log('\n=== AUDITING COMPONENT RESPONSIVENESS AND ACCESSIBILITY ===');
 
 // Check responsive classes across frontend components
-const frontendSrc = path.join(__dirname, 'frontend', 'src');
+const frontendSrc = path.join(ROOT_DIR, 'frontend', 'src');
 
 function walk(dir) {
   let list = [];

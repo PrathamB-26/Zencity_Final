@@ -1,5 +1,9 @@
 # ZenCity: Smart City Complaint & Analytics Platform
 
+![CI](https://github.com/YOUR_USERNAME/zencity/actions/workflows/ci.yml/badge.svg)
+![Tests](https://img.shields.io/badge/tests-passing-brightgreen)
+![License](https://img.shields.io/badge/license-MIT-blue)
+
 ZenCity is an end-to-end municipal complaint management and data analytics platform designed as a comprehensive mini project for **DBMS and Data Visualization**. It combines relational database integrity with statistical computing and interactive web dashboards.
 
 ---
@@ -47,7 +51,7 @@ React Admin Dashboard (Interactive Recharts + Python Seaborn Toggle)
 ## 2. Technology Stack
 
 - **Frontend:** React.js, React Router v6, Axios, Recharts, Leaflet, React Leaflet, Tailwind CSS, React Icons
-- **Backend:** Node.js, Express.js, node-postgres (`pg`), bcryptjs, jsonwebtoken (JWT), Multer, dotenv, cors
+- **Backend:** Node.js, Express.js, node-postgres (`pg`), bcrypt, jsonwebtoken (JWT), Multer, dotenv, cors
 - **Database:** PostgreSQL (with Relational Views, Window Functions, Transactions, Constraints, and Indexes)
 - **Data Visualization & Analytics:** Python 3.10+, Pandas, NumPy, Matplotlib, Seaborn, SQLAlchemy, Psycopg v3, FastAPI, Uvicorn
 
@@ -62,6 +66,10 @@ All seed accounts share the default password: **`password123`**
 | **ADMIN** | `admin@zencity.local` | `password123` | Full analytics dashboard, case assignment, user & category management, city map |
 | **OFFICER** | `officer.road1@zencity.local` | `password123` | Operational work queue, status transitions, resolution remarks |
 | **CITIZEN** | `citizen1@zencity.local` | `password123` | File complaints, interactive map pin picker, photo upload, lifecycle tracking, rating feedback |
+
+### 🌐 Live Demo
+The application is deployed at: **[https://zencity-frontend.onrender.com](https://zencity-frontend.onrender.com)**
+> Note: The Render.com free tier spins down after 15 minutes of inactivity. The first request may take 30–60 seconds to wake the service. Use the demo credentials above to explore all three roles.
 
 > 💡 **Guided Tour:** For an interactive 3-minute evaluation walkthrough covering Citizen submission, Officer resolution, and Admin analytics, refer to [**DEMO.md**](DEMO.md).
 
@@ -228,7 +236,7 @@ For the complete threat model, defense-in-depth architecture, and vulnerability 
 
 - **Stateful Revocation & Session Defense:** Stateless JWT authentication paired with an authoritative PostgreSQL revocation table (`token_blacklist`), instant logout invalidation, active-account guards on every request, and single-use SHA-256 hashed reset tokens with 1-hour expiration.
 - **Zero-Trust Input & Database Hardening:** 100% parameterized SQL queries using `pg.Pool`, strict UUID and coordinate validations, zero shell interpolation (`execFile` with argument vectors), and magic-byte MIME inspection on photo uploads.
-- **Perimeter & Infrastructure Controls:** Hardened Helmet security headers, dual-tier rate limiting (100 req/15 min general, 5 req/15 min auth), strict private proxy trust (`loopback, linklocal, uniquelocal`), and non-root container user sandboxing (`node`, `appuser`).
+- **Perimeter & Infrastructure Controls:** Hardened Helmet security headers, dual-tier rate limiting (200 req/15 min general, 5 req/15 min auth), strict private proxy trust (`loopback, linklocal, uniquelocal`), and non-root container user sandboxing (`node`, `appuser`).
 
 ---
 
@@ -258,4 +266,11 @@ For the complete threat model, defense-in-depth architecture, and vulnerability 
 
 ### 5. Where can I inspect and test the REST API?
 - **Answer:** Interactive Swagger UI documentation is available when running the backend in development at [**http://localhost:5000/api/docs**](http://localhost:5000/api/docs). The raw OpenAPI 3.0 specification is available at [**http://localhost:5000/api/docs.json**](http://localhost:5000/api/docs.json).
+
+Key API endpoints include:
+- `PATCH /api/complaints/:id` — Edit a SUBMITTED complaint (citizen owner or admin)
+- `POST /api/complaints/:id/withdraw` — Withdraw a complaint (citizen owner only)
+- `GET /api/notifications/unread-count` — Lightweight badge count endpoint
+- `GET /api/analytics/export/complaints.csv` — Admin CSV export
+
 

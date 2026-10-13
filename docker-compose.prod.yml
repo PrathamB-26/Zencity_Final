@@ -56,7 +56,7 @@ services:
       PYTHON_API_URL: http://analytics:8000
       CLIENT_URL: ${CLIENT_URL:?CLIENT_URL must be provided in production}
     ports:
-      - "5000:5000"
+      - "127.0.0.1:5000:5000"
     volumes:
       - uploads_data:/app/uploads
     depends_on:
@@ -87,7 +87,7 @@ services:
       dockerfile: Dockerfile
     container_name: zencity-analytics
     restart: unless-stopped
-    command: sh -c "python main.py && uvicorn api:app --host 0.0.0.0 --port 8000"
+    command: uvicorn api:app --host 0.0.0.0 --port 8000
     environment:
       NODE_ENV: production
       HOST: 0.0.0.0

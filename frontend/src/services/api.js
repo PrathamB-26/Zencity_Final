@@ -35,6 +35,14 @@ api.interceptors.response.use(
         window.location.href = '/login';
       }
     }
+    if (error.response && error.response.status === 429) {
+      // Surface a readable message instead of a bare "Request failed with status code 429"
+      const retryAfter = error.response.headers?.['retry-after'];
+      error.userMessage = error.response.data?.message
+        || (retryAfter
+          ? `Too many requests. Please try again in ${retryAfter} seconds.`
+          : 'Too many requests. Please wait a moment and try again.');
+    }
     return Promise.reject(error);
   }
 );
@@ -74,6 +82,10 @@ export const complaintsApi = {
   updateStatus: (id, payload) => api.patch(`/complaints/${id}/status`, payload),
   assign: (id, payload) => api.patch(`/complaints/${id}/assign`, payload),
   dispute: (id, payload) => api.post(`/complaints/${id}/dispute`, payload),
+  update: (id, formData) => api.patch(`/complaints/${id}`, formData, {
+    headers: { 'Content-Type': 'multipart/form-data' },
+  }),
+  withdraw: (id) => api.post(`/complaints/${id}/withdraw`),
 };
 
 export const feedbackApi = {
@@ -106,6 +118,7 @@ export const usersApi = {
 export const notificationsApi = {
   list: () => api.get('/notifications'),
   markRead: (id) => api.patch(id ? `/notifications/${id}/read` : '/notifications/read'),
+  getUnreadCount: () => api.get('/notifications/unread-count'),
 };
 
 export const mapApi = {
@@ -118,12 +131,12 @@ export const analyticsApi = {
   getDbViews: () => api.get('/analytics/db-views'),
   refresh: () => api.post('/analytics/refresh'),
   exportData: (params) => api.get('/analytics/export', { params, responseType: 'blob' }),
-  getChartUrl: (chartName) => {
-    const token = typeof localStorage !== 'undefined' ? localStorage.getItem('zencity_token') : null;
-    return token
-      ? `${API_BASE_URL}/analytics/charts/${chartName}?token=${encodeURIComponent(token)}`
-      : `${API_BASE_URL}/analytics/charts/${chartName}`;
-  },
+  exportComplaintsCSV: () =>
+    api.get('/analytics/export/complaints.csv', { responseType: 'blob' }),
+  // Charts require authentication, so they are fetched as a blob with the Authorization
+  // header (never with the JWT in the URL) and shown through an object URL.
+  getChartBlob: (chartName) =>
+    api.get(`/analytics/charts/${encodeURIComponent(chartName)}`, { responseType: 'blob' }),
 };
 
 export default api;

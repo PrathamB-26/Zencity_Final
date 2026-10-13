@@ -1,7 +1,7 @@
 const { test, describe } = require('node:test');
 const assert = require('node:assert/strict');
 const jwt = require('jsonwebtoken');
-const bcrypt = require('bcryptjs');
+const bcrypt = require('bcrypt');
 
 const { VALID_TRANSITIONS, calculateDueDate } = require('../controllers/complaintController');
 const { signToken, verifyToken, getJwtSecret, INSECURE_DEFAULT_SECRET } = require('../config/jwt');
@@ -71,17 +71,17 @@ describe('Phase 3: Deep Unit Testing & Business Logic Verification', () => {
   // ==========================================================================
   describe('2. State Machine Transition Rules & Invariants', () => {
     test('State machine defines exhaustive and valid forward paths', () => {
-      const allStates = ['SUBMITTED', 'ASSIGNED', 'IN_PROGRESS', 'RESOLVED', 'CLOSED', 'REJECTED'];
+      const allStates = ['SUBMITTED', 'ASSIGNED', 'IN_PROGRESS', 'RESOLVED', 'CLOSED', 'REJECTED', 'WITHDRAWN'];
 
       for (const st of allStates) {
         assert.ok(Array.isArray(VALID_TRANSITIONS[st]), `State ${st} must map to an array of transitions`);
       }
 
-      // SUBMITTED can only transition to ASSIGNED or REJECTED
-      assert.deepStrictEqual(VALID_TRANSITIONS.SUBMITTED, ['ASSIGNED', 'REJECTED']);
+      // SUBMITTED can transition to ASSIGNED, REJECTED, or WITHDRAWN
+      assert.deepStrictEqual(VALID_TRANSITIONS.SUBMITTED, ['ASSIGNED', 'REJECTED', 'WITHDRAWN']);
 
-      // ASSIGNED can only transition to IN_PROGRESS or REJECTED
-      assert.deepStrictEqual(VALID_TRANSITIONS.ASSIGNED, ['IN_PROGRESS', 'REJECTED']);
+      // ASSIGNED can transition to IN_PROGRESS, REJECTED, or WITHDRAWN
+      assert.deepStrictEqual(VALID_TRANSITIONS.ASSIGNED, ['IN_PROGRESS', 'REJECTED', 'WITHDRAWN']);
 
       // IN_PROGRESS can only transition to RESOLVED
       assert.deepStrictEqual(VALID_TRANSITIONS.IN_PROGRESS, ['RESOLVED']);
@@ -92,6 +92,7 @@ describe('Phase 3: Deep Unit Testing & Business Logic Verification', () => {
       // Terminal states must have empty outgoing transition arrays
       assert.deepStrictEqual(VALID_TRANSITIONS.CLOSED, [], 'CLOSED must be terminal');
       assert.deepStrictEqual(VALID_TRANSITIONS.REJECTED, [], 'REJECTED must be terminal');
+      assert.deepStrictEqual(VALID_TRANSITIONS.WITHDRAWN, [], 'WITHDRAWN must be terminal');
     });
 
     test('Disallowed transitions are rejected by the transition matrix', () => {

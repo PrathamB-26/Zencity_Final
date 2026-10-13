@@ -1,31 +1,48 @@
+# Dependencies — never commit these
 node_modules/
 **/node_modules/
-dist/
-**/dist/
+
+# Environment variables — never commit secrets
 .env
 **/.env
-.env.*
-**/.env.*
 !.env.example
-!**/.env.example
+**/.env.example
+
+# Python
 __pycache__/
 **/__pycache__/
 *.pyc
-.DS_Store
-*.log
-uploads/*
-!uploads/.gitkeep
-backend/uploads/*
-!backend/uploads/.gitkeep
-.venv/
-**/.venv/
+*.pyo
+*.pyd
 venv/
-**/venv/
-.pytest_cache/
-**/.pytest_cache/
-coverage/
-**/coverage/
-*.dump
-scratch/
-database/backups/*.sql
+.venv/
+*.egg-info/
 
+# Generated analytics artifacts — generated at runtime
+data_visualization/charts/*.png
+data_visualization/dashboard_data/analytics_output.json
+
+# Build outputs
+frontend/dist/
+frontend/.vite/
+
+# Database backups contain password hashes and personal data — never commit
+database/backups/
+
+# Logs
+*.log
+npm-debug.log*
+
+# Development artifacts — should not be committed
+scratch/
+
+# IDE
+.DS_Store
+.vscode/settings.json
+.idea/
+*.swp
+*.swo
+
+# Test coverage
+coverage/
+.nyc_output/

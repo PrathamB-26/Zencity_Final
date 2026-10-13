@@ -3,6 +3,7 @@ import { useParams, Link } from 'react-router-dom';
 import { MapContainer, TileLayer, Marker, Popup } from 'react-leaflet';
 import L from 'leaflet';
 import { complaintsApi, feedbackApi, getImageUrl } from '../../services/api';
+import { getMapDefaultCenter } from '../../config/mapConfig';
 import StatusBadge from '../../components/StatusBadge';
 import PriorityBadge from '../../components/PriorityBadge';
 import ComplaintTimeline from '../../components/ComplaintTimeline';
@@ -10,6 +11,7 @@ import Button from '../../components/Button';
 import LoadingSkeleton from '../../components/LoadingSkeleton';
 import Modal from '../../components/Modal';
 import { useToast } from '../../context/ToastContext';
+import { useAuth } from '../../context/AuthContext';
 import {
   HiArrowLeft,
   HiMapPin,
@@ -40,10 +42,30 @@ export default function ComplaintDetails() {
   const [submittingFeedback, setSubmittingFeedback] = useState(false);
   const [feedbackSuccess, setFeedbackSuccess] = useState(false);
 
+  const { user: authUser } = useAuth();
+  const [isWithdrawModalOpen, setIsWithdrawModalOpen] = useState(false);
+  const [submittingWithdraw, setSubmittingWithdraw] = useState(false);
+
   // Dispute form
   const [isDisputeModalOpen, setIsDisputeModalOpen] = useState(false);
   const [disputeReason, setDisputeReason] = useState('');
   const [submittingDispute, setSubmittingDispute] = useState(false);
+
+  const handleWithdrawSubmit = async () => {
+    setSubmittingWithdraw(true);
+    try {
+      const res = await complaintsApi.withdraw(id);
+      if (res.data.success) {
+        toast.success('Complaint withdrawn successfully.');
+        setIsWithdrawModalOpen(false);
+        fetchDetails();
+      }
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Failed to withdraw complaint.');
+    } finally {
+      setSubmittingWithdraw(false);
+    }
+  };
 
   const fetchDetails = () => {
     complaintsApi.getById(id)
@@ -129,10 +151,9 @@ export default function ComplaintDetails() {
     );
   }
 
-  const coords = [
-    complaint.latitude ? parseFloat(complaint.latitude) : 18.5204,
-    complaint.longitude ? parseFloat(complaint.longitude) : 73.8567,
-  ];
+  const coords = complaint.latitude && complaint.longitude
+    ? [parseFloat(complaint.latitude), parseFloat(complaint.longitude)]
+    : getMapDefaultCenter();
 
   return (
     <div className="max-w-4xl mx-auto space-y-6">
@@ -152,12 +173,31 @@ export default function ComplaintDetails() {
           </p>
         </div>
 
-        {complaint.due_date && (
-          <div className="text-right sm:border-l sm:pl-4 sm:border-gray-200">
-            <span className="text-[11px] uppercase tracking-wider text-gray-400 font-semibold block">SLA Target Due Date</span>
-            <span className="text-xs font-bold text-gray-800">{new Date(complaint.due_date).toLocaleDateString()}</span>
-          </div>
-        )}
+        <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">
+          {complaint.due_date && (
+            <div className="text-left sm:text-right sm:border-l sm:pl-4 sm:border-gray-200">
+              <span className="text-[11px] uppercase tracking-wider text-gray-400 font-semibold block">SLA Target Due Date</span>
+              <span className="text-xs font-bold text-gray-800">{new Date(complaint.due_date).toLocaleDateString()}</span>
+            </div>
+          )}
+
+          {complaint.status === 'SUBMITTED' && authUser && complaint.user_id === authUser.user_id && (
+            <div className="flex items-center gap-2">
+              <Link to={`/citizen/complaints/${complaint.complaint_id}/edit`}>
+                <Button variant="secondary" size="sm">
+                  Edit
+                </Button>
+              </Link>
+              <Button
+                variant="danger"
+                size="sm"
+                onClick={() => setIsWithdrawModalOpen(true)}
+              >
+                Withdraw
+              </Button>
+            </div>
+          )}
+        </div>
       </div>
 
       {/* Lifecycle Progress Stepper */}
@@ -398,6 +438,37 @@ export default function ComplaintDetails() {
             </Button>
           </div>
         </form>
+      </Modal>
+
+      {/* Citizen Withdraw Modal Dialog */}
+      <Modal
+        isOpen={isWithdrawModalOpen}
+        onClose={() => setIsWithdrawModalOpen(false)}
+        title="Withdraw Complaint"
+      >
+        <div className="space-y-4">
+          <p className="text-xs text-gray-600">
+            Are you sure you want to withdraw complaint <strong>#{complaint?.complaint_id}</strong>? Once withdrawn, municipal crews will not process this ticket.
+          </p>
+          <div className="flex justify-end gap-2 pt-2 border-t border-gray-100">
+            <Button
+              variant="ghost"
+              type="button"
+              onClick={() => setIsWithdrawModalOpen(false)}
+              disabled={submittingWithdraw}
+            >
+              Cancel
+            </Button>
+            <Button
+              variant="danger"
+              type="button"
+              loading={submittingWithdraw}
+              onClick={handleWithdrawSubmit}
+            >
+              Confirm Withdrawal
+            </Button>
+          </div>
+        </div>
       </Modal>
     </div>
   );

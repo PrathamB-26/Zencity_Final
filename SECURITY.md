@@ -20,7 +20,7 @@ ZenCity enforces **defense-in-depth** across all architectural tiers:
       [ Node.js Express API ]
       ├─ Helmet Security Headers (HSTS, CSP, X-Frame-Options)
       ├─ Trust Proxy Configuration (Rate limiting per client IP)
-      ├─ Cryptographic JWT Verification (HMAC-SHA256, 15m/24h expiration)
+      ├─ Cryptographic JWT Verification (HMAC-SHA256, 24-hour default, set with JWT_EXPIRES_IN)
       ├─ Live Database Role & Active Account Verification
       ├─ Magic-Byte File Signature Inspection
       └─ Parameterized SQL Queries ($1, $2, ...)
@@ -28,7 +28,7 @@ ZenCity enforces **defense-in-depth** across all architectural tiers:
          ▼                         ▼
    [ PostgreSQL ]        [ Python FastAPI Analytics ]
    - Strict FKs & CHECKs - Timing-Safe Service Auth (secrets.compare_digest)
-   - Isolated DB Network - Unexposed Internal Port
+   - Isolated DB Network - Internal Port Not Published
 ```
 
 ### Authentication & Role-Based Access Control (RBAC)
@@ -43,12 +43,12 @@ ZenCity enforces **defense-in-depth** across all architectural tiers:
 
 | Mechanism | Implementation | Rationale |
 | :--- | :--- | :--- |
-| **Magic-Byte Upload Inspection** | `backend/middleware/upload.js` | Inspects binary file header magic bytes (`FF D8 FF` for JPEG, `89 50 4E 47` for PNG, `47 49 46 38` for GIF). Rejects disguised polyglots, web shells, and SVG XSS payloads. |
+| **Magic-Byte Upload Inspection** | `backend/middleware/upload.js` | Inspects binary file header magic bytes (`FF D8 FF` for JPEG, `89 50 4E 47` for PNG, and the WebP RIFF header; GIF is not accepted). Rejects disguised polyglots, web shells, and SVG XSS payloads. |
 | **Parameterized SQL Everywhere** | `backend/config/db.js` & Controllers | 100% of SQL statements utilize positional placeholders (`$1, $2, ...`). Zero string concatenation in query construction prevents SQL injection. |
 | **Fail-Closed Secrets** | `validateProductionConfiguration()` | Backend immediately exits with fatal error in production if `JWT_SECRET` is missing, under 32 characters, or uses known default placeholders. |
 | **Timing-Safe Service Auth** | `secrets.compare_digest` in FastAPI | Internal Node-to-Python analytics requests are authenticated with `X-Internal-Token` verified in constant time to prevent timing side-channel attacks. |
 | **Safe Child Process Spawning** | `child_process.execFile` | Python execution fallback passes fixed argument arrays (`['main.py']`) without spawning system command shells, preventing command injection. |
-| **Network Isolation** | `docker-compose.yml` | PostgreSQL (5432) and Python FastAPI (8000) bind strictly to the internal bridge network with no exposed host ports in production. |
+| **Network Isolation** | `docker-compose.yml` | The Python FastAPI service (8000) has no published port. PostgreSQL (5432) and the backend (5000) are published on `127.0.0.1` only, so they are not reachable from other machines; nginx is the only public entry point. |
 
 ---
 

@@ -7,6 +7,7 @@ import Button from '../../components/Button';
 import Modal from '../../components/Modal';
 import LoadingSkeleton from '../../components/LoadingSkeleton';
 import EmptyState from '../../components/EmptyState';
+import { useToast } from '../../context/ToastContext';
 import { HiUserPlus, HiPencilSquare, HiMagnifyingGlass, HiXMark } from 'react-icons/hi2';
 
 export default function ComplaintManagement() {
@@ -26,6 +27,7 @@ export default function ComplaintManagement() {
   const [assigningComplaint, setAssigningComplaint] = useState(null);
   const [selectedDept, setSelectedDept] = useState('');
   const [selectedOfficer, setSelectedOfficer] = useState('');
+  const [selectedPriority, setSelectedPriority] = useState('MEDIUM');
   const [assignRemarks, setAssignRemarks] = useState('');
   const [assigning, setAssigning] = useState(false);
   const [assignError, setAssignError] = useState('');
@@ -70,6 +72,7 @@ export default function ComplaintManagement() {
     setAssigningComplaint(complaint);
     setSelectedDept(complaint.department_id || (departments[0]?.department_id || ''));
     setSelectedOfficer(complaint.assigned_officer_id || '');
+    setSelectedPriority(complaint.priority || 'MEDIUM');
     setAssignRemarks('');
     setAssignError('');
   };
@@ -83,6 +86,7 @@ export default function ComplaintManagement() {
       const res = await complaintsApi.assign(assigningComplaint.complaint_id, {
         department_id: selectedDept,
         assigned_officer_id: selectedOfficer || null,
+        priority: selectedPriority,
         remarks: assignRemarks || 'Assigned by municipal administrator.',
       });
       if (res.data.success) {
@@ -367,6 +371,23 @@ export default function ComplaintManagement() {
                     {o.name} ({o.active_cases || 0} active cases)
                   </option>
                 ))}
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-gray-700 mb-1" htmlFor="assign-priority">
+                Priority (sets the SLA deadline)
+              </label>
+              <select
+                id="assign-priority"
+                value={selectedPriority}
+                onChange={(e) => setSelectedPriority(e.target.value)}
+                className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-civic bg-white"
+              >
+                <option value="LOW">Low (7 days)</option>
+                <option value="MEDIUM">Medium (4 days)</option>
+                <option value="HIGH">High (48 hours)</option>
+                <option value="CRITICAL">Critical (24 hours)</option>
               </select>
             </div>
 

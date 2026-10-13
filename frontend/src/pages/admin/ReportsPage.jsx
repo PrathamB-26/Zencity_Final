@@ -27,6 +27,26 @@ export default function ReportsPage() {
     window.print();
   };
 
+  const handleExport = async () => {
+    setExporting(true);
+    try {
+      const res = await analyticsApi.exportComplaintsCSV();
+      const url = window.URL.createObjectURL(new Blob([res.data]));
+      const link = document.createElement('a');
+      link.href = url;
+      link.setAttribute('download', `zencity_complaints_${new Date().toISOString().split('T')[0]}.csv`);
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.URL.revokeObjectURL(url);
+      toast.success('Municipal complaints CSV export downloaded successfully.');
+    } catch (err) {
+      toast.error('Failed to export CSV.');
+    } finally {
+      setExporting(false);
+    }
+  };
+
   const handleExportCsv = async () => {
     setExporting(true);
     try {
@@ -72,7 +92,7 @@ export default function ReportsPage() {
             variant="outline"
             icon={HiArrowDownTray}
             loading={exporting}
-            onClick={handleExportCsv}
+            onClick={handleExport}
           >
             Export CSV
           </Button>

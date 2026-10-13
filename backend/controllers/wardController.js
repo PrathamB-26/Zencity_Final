@@ -1,8 +1,14 @@
 const db = require('../config/db');
+const cache = require('../config/cache');
 
 exports.listWards = async (req, res) => {
   try {
     res.setHeader('Cache-Control', 'public, max-age=60');
+    const CACHE_KEY = 'ref:wards';
+    const cached = cache.get(CACHE_KEY);
+    if (cached) {
+      return res.json({ success: true, data: cached });
+    }
     if (db.isPostgresAvailable()) {
       const result = await db.query(`
         SELECT w.*,
@@ -13,6 +19,7 @@ exports.listWards = async (req, res) => {
         GROUP BY w.ward_id
         ORDER BY w.ward_id ASC;
       `);
+      cache.set(CACHE_KEY, result.rows, 5 * 60 * 1000);
       return res.json({ success: true, data: result.rows });
     } else {
       const mDb = db.getMemoryDb();
@@ -25,6 +32,7 @@ exports.listWards = async (req, res) => {
           unresolved_count: unresolved,
         };
       });
+      cache.set(CACHE_KEY, list, 5 * 60 * 1000);
       return res.json({ success: true, data: list });
     }
   } catch (err) {
@@ -82,6 +90,7 @@ exports.createWard = async (req, res) => {
          RETURNING *;`,
         [trimmedName, trimmedZone, lat, lng]
       );
+      cache.invalidate('ref:wards');
       return res.status(201).json({
         success: true,
         message: `Ward "${trimmedName}" created successfully.`,
@@ -110,6 +119,7 @@ exports.createWard = async (req, res) => {
       };
       mDb.wards.push(newWard);
 
+      cache.invalidate('ref:wards');
       return res.status(201).json({
         success: true,
         message: `Ward "${trimmedName}" created successfully.`,

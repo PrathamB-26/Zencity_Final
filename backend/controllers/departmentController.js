@@ -1,20 +1,39 @@
 const db = require('../config/db');
+const cache = require('../config/cache');
 
 exports.listDepartments = async (req, res) => {
   try {
     res.setHeader('Cache-Control', 'public, max-age=60');
+    const CACHE_KEY = 'ref:departments';
+    const cached = cache.get(CACHE_KEY);
+    if (cached) {
+      return res.json({ success: true, data: cached });
+    }
     if (db.isPostgresAvailable()) {
+      // Aggregate complaints and officers in separate subqueries. Joining both tables
+      // directly multiplies the rows (complaints x officers) and inflates every count.
       const result = await db.query(`
-        SELECT d.*, 
-               COUNT(c.complaint_id) AS total_complaints,
-               COUNT(CASE WHEN c.status IN ('RESOLVED', 'CLOSED') THEN 1 END) AS resolved_count,
-               COUNT(u.user_id) AS officer_count
+        SELECT d.*,
+               COALESCE(c.total_complaints, 0) AS total_complaints,
+               COALESCE(c.resolved_count, 0) AS resolved_count,
+               COALESCE(o.officer_count, 0) AS officer_count
         FROM departments d
-        LEFT JOIN complaints c ON d.department_id = c.department_id
-        LEFT JOIN users u ON d.department_id = u.department_id AND u.role = 'OFFICER'
-        GROUP BY d.department_id
+        LEFT JOIN (
+          SELECT department_id,
+                 COUNT(*) AS total_complaints,
+                 COUNT(*) FILTER (WHERE status IN ('RESOLVED', 'CLOSED')) AS resolved_count
+          FROM complaints
+          GROUP BY department_id
+        ) c ON c.department_id = d.department_id
+        LEFT JOIN (
+          SELECT department_id, COUNT(*) AS officer_count
+          FROM users
+          WHERE role = 'OFFICER'
+          GROUP BY department_id
+        ) o ON o.department_id = d.department_id
         ORDER BY d.department_id ASC;
       `);
+      cache.set(CACHE_KEY, result.rows, 5 * 60 * 1000);
       return res.json({ success: true, data: result.rows });
     } else {
       const mDb = db.getMemoryDb();
@@ -28,6 +47,7 @@ exports.listDepartments = async (req, res) => {
           officer_count: officers.length,
         };
       });
+      cache.set(CACHE_KEY, list, 5 * 60 * 1000);
       return res.json({ success: true, data: list });
     }
   } catch (err) {
@@ -59,6 +79,7 @@ exports.createDepartment = async (req, res) => {
          RETURNING *;`,
         [trimmedName, trimmedDesc]
       );
+      cache.invalidate('ref:departments');
       return res.status(201).json({
         success: true,
         message: `Department "${trimmedName}" created successfully.`,
@@ -86,6 +107,7 @@ exports.createDepartment = async (req, res) => {
       };
       mDb.departments.push(newDept);
 
+      cache.invalidate('ref:departments');
       return res.status(201).json({
         success: true,
         message: `Department "${trimmedName}" created successfully.`,

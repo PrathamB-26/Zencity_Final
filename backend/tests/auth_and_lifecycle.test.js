@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const bcrypt = require('bcryptjs');
+const bcrypt = require('bcrypt');
 
 test('Security & Cryptography - Password Verification', async (t) => {
   await t.test('Real bcrypt hash must match password123', async () => {
@@ -29,11 +29,13 @@ const { VALID_TRANSITIONS, calculateDueDate } = require('../controllers/complain
 
 test('Domain Logic - Complaint State Machine Transitions (Production Implementation)', (t) => {
   assert.ok(VALID_TRANSITIONS, 'VALID_TRANSITIONS must be exported from complaintController');
-  assert.deepEqual(VALID_TRANSITIONS['SUBMITTED'], ['ASSIGNED', 'REJECTED']);
+  assert.deepEqual(VALID_TRANSITIONS['SUBMITTED'], ['ASSIGNED', 'REJECTED', 'WITHDRAWN']);
   assert.ok(VALID_TRANSITIONS['SUBMITTED'].includes('ASSIGNED'));
+  assert.ok(VALID_TRANSITIONS['SUBMITTED'].includes('WITHDRAWN'));
   assert.ok(!VALID_TRANSITIONS['SUBMITTED'].includes('CLOSED'), 'Cannot jump from SUBMITTED to CLOSED directly');
   assert.ok(!VALID_TRANSITIONS['IN_PROGRESS'].includes('CLOSED'), 'Must resolve before closing');
   assert.equal(VALID_TRANSITIONS['CLOSED'].length, 0, 'CLOSED is terminal');
+  assert.equal(VALID_TRANSITIONS['WITHDRAWN'].length, 0, 'WITHDRAWN is terminal');
 });
 
 test('SLA Priority Computation (Production Implementation)', (t) => {

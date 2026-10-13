@@ -17,6 +17,8 @@
     "migrate": "npm --prefix backend run migrate",
     "seed": "npm --prefix backend run seed",
     "db:backup": "npm --prefix backend run db:backup",
-    "db:restore": "npm --prefix backend run db:restore"
+    "db:restore": "npm --prefix backend run db:restore",
+    "test:a11y": "node scripts/a11y_responsive_runner.js",
+    "audit:devops": "node scripts/devops_audit_runner.js"
   }
 }

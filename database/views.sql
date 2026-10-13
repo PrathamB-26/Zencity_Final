@@ -80,9 +80,9 @@ SELECT
     w.center_longitude,
     COUNT(c.complaint_id) AS total_complaints,
     COUNT(CASE WHEN c.status IN ('RESOLVED', 'CLOSED') THEN 1 END) AS resolved_count,
-    COUNT(CASE WHEN c.status NOT IN ('RESOLVED', 'CLOSED', 'REJECTED') THEN 1 END) AS unresolved_count,
+    COUNT(CASE WHEN c.status NOT IN ('RESOLVED', 'CLOSED', 'REJECTED', 'WITHDRAWN') THEN 1 END) AS unresolved_count,
     ROUND(
-        (COUNT(CASE WHEN c.status NOT IN ('RESOLVED', 'CLOSED', 'REJECTED') THEN 1 END)::numeric /
+        (COUNT(CASE WHEN c.status NOT IN ('RESOLVED', 'CLOSED', 'REJECTED', 'WITHDRAWN') THEN 1 END)::numeric /
         NULLIF(COUNT(c.complaint_id), 0)::numeric * 100), 1
     ) AS unresolved_rate_percentage
 FROM wards w
@@ -176,7 +176,7 @@ JOIN categories cat ON c.category_id = cat.category_id
 LEFT JOIN departments d ON c.department_id = d.department_id
 JOIN wards w ON c.ward_id = w.ward_id
 LEFT JOIN users u ON c.assigned_officer_id = u.user_id
-WHERE c.status NOT IN ('RESOLVED', 'CLOSED', 'REJECTED')
+WHERE c.status NOT IN ('RESOLVED', 'CLOSED', 'REJECTED', 'WITHDRAWN')
   AND c.due_date IS NOT NULL
   AND c.due_date < CURRENT_TIMESTAMP
 ORDER BY days_overdue DESC;

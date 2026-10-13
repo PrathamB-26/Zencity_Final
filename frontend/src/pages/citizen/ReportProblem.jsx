@@ -216,6 +216,9 @@ export default function ReportProblem() {
               placeholder="e.g. Deep pothole causing two-wheeler skidding"
               className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-civic focus:border-civic"
             />
+            <p className="text-xs text-right mt-1" style={{ color: title.length > 180 ? '#ef4444' : '#9ca3af' }}>
+              {title.length} / 200
+            </p>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -274,7 +277,6 @@ export default function ReportProblem() {
                 <option value="LOW">Low (SLA: 7 Days)</option>
                 <option value="MEDIUM">Medium (SLA: 4 Days)</option>
                 <option value="HIGH">High (SLA: 48 Hours)</option>
-                <option value="CRITICAL">Critical (SLA: 24 Hours)</option>
               </select>
             </div>
           </div>
@@ -292,6 +294,9 @@ export default function ReportProblem() {
               placeholder="Provide exact landmarks, dimensions of damage, and safety hazards..."
               className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-civic focus:border-civic"
             />
+            <p className="text-xs text-right mt-1" style={{ color: description.length > 1900 ? '#ef4444' : '#9ca3af' }}>
+              {description.length} / 2000
+            </p>
           </div>
         </div>
 

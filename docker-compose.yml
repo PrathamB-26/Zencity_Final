@@ -9,7 +9,7 @@ services:
       POSTGRES_DB: ${POSTGRES_DB:-zencity_db}
     # Security: Database port mapping for development and automated host verification
     ports:
-      - "${DB_PORT:-5432}:5432"
+      - "127.0.0.1:${DB_PORT:-5432}:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
       - ./database/schema.sql:/docker-entrypoint-initdb.d/01_schema.sql:ro
@@ -42,9 +42,9 @@ services:
       PYTHON_API_URL: http://analytics:8000
       CLIENT_URL: ${CLIENT_URL:-http://localhost,http://localhost:80}
       RATE_LIMIT_DISABLED: ${RATE_LIMIT_DISABLED:-false}
-      AUTH_RATE_LIMIT_MAX: ${AUTH_RATE_LIMIT_MAX:-500}
+      AUTH_RATE_LIMIT_MAX: ${AUTH_RATE_LIMIT_MAX:-10}
     ports:
-      - "5000:5000"
+      - "127.0.0.1:5000:5000"
     volumes:
       - uploads_data:/app/uploads
     depends_on:
@@ -65,7 +65,7 @@ services:
       dockerfile: Dockerfile
     container_name: zencity-analytics
     restart: unless-stopped
-    command: sh -c "python main.py && uvicorn api:app --host 0.0.0.0 --port 8000"
+    command: uvicorn api:app --host 0.0.0.0 --port 8000
     environment:
       NODE_ENV: production
       HOST: 0.0.0.0

@@ -25,8 +25,13 @@ export const AuthProvider = ({ children }) => {
             localStorage.setItem('zencity_user', JSON.stringify(res.data.user));
           }
         } catch (err) {
+          const status = err.response?.status;
           console.warn('Session verification failed:', err.message);
-          logout();
+          // Only end the session when the server says the credentials are invalid.
+          // A 429, 5xx or network error is transient: keep the cached session.
+          if (status === 401 || status === 403) {
+            logout();
+          }
         }
       }
       setLoading(false);

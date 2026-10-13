@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { analyticsApi } from '../../../services/api';
 import { HiPhoto } from 'react-icons/hi2';
 
@@ -13,6 +13,30 @@ export default function ChartPanel({
   className = '',
 }) {
   const [imgError, setImgError] = useState(false);
+  const [imgSrc, setImgSrc] = useState(null);
+  const [retryKey, setRetryKey] = useState(0);
+
+  useEffect(() => {
+    if (!isPythonMode || !pythonChartName) return undefined;
+    let objectUrl = null;
+    let cancelled = false;
+    setImgSrc(null);
+    analyticsApi
+      .getChartBlob(pythonChartName)
+      .then((res) => {
+        if (cancelled) return;
+        objectUrl = URL.createObjectURL(res.data);
+        setImgSrc(objectUrl);
+        setImgError(false);
+      })
+      .catch(() => {
+        if (!cancelled) setImgError(true);
+      });
+    return () => {
+      cancelled = true;
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+    };
+  }, [isPythonMode, pythonChartName, retryKey]);
 
   return (
     <div className={`bg-white border border-gray-200 rounded-xl p-5 shadow-sm space-y-4 ${className}`}>
@@ -40,19 +64,21 @@ export default function ChartPanel({
               <p className="text-xs text-gray-500">Python static chart not yet generated</p>
               <button
                 type="button"
-                onClick={() => setImgError(false)}
+                onClick={() => setRetryKey((k) => k + 1)}
                 className="text-xs text-civic font-semibold hover:underline"
               >
                 Retry Loading
               </button>
             </div>
           ) : (
-            <img
-              src={analyticsApi.getChartUrl(pythonChartName)}
-              alt={title}
-              className="max-h-96 w-auto object-contain mx-auto rounded shadow-sm"
-              onError={() => setImgError(true)}
-            />
+            imgSrc && (
+              <img
+                src={imgSrc}
+                alt={title}
+                className="max-h-96 w-auto object-contain mx-auto rounded shadow-sm"
+                onError={() => setImgError(true)}
+              />
+            )
           )}
         </div>
       ) : (

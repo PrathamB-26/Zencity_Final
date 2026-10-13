@@ -8,6 +8,7 @@ export default function StatusBadge({ status }) {
     RESOLVED: 'bg-emerald-50 text-emerald-800 border-emerald-200',
     CLOSED: 'bg-gray-100 text-gray-800 border-gray-300',
     REJECTED: 'bg-rose-50 text-rose-700 border-rose-200',
+    WITHDRAWN: 'bg-gray-100 text-gray-500 border-gray-200',
   };
 
   const labels = {
@@ -17,6 +18,7 @@ export default function StatusBadge({ status }) {
     RESOLVED: 'Resolved',
     CLOSED: 'Closed',
     REJECTED: 'Rejected',
+    WITHDRAWN: 'Withdrawn',
   };
 
   const currentClass = styles[status] || 'bg-gray-50 text-gray-700 border-gray-200';

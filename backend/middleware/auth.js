@@ -2,13 +2,17 @@ const db = require('../config/db');
 const { verifyToken } = require('../config/jwt');
 const { isTokenRevoked, isUserSessionRevoked } = require('../services/tokenService');
 
-const isTestEnv = process.env.NODE_ENV === 'test' || 
-  (Array.isArray(process.execArgv) && process.execArgv.some(a => a.includes('test'))) ||
-  (Array.isArray(process.argv) && process.argv.some(a => a.includes('test')));
+// True only under the Node test runner (it sets NODE_TEST_CONTEXT in every test process)
+// or an explicit NODE_ENV=test. Never true in production, and never inferred from
+// command-line arguments, so a process started with "test" in an argument cannot skip auth.
+const isTestEnv = process.env.NODE_ENV !== 'production'
+  && (process.env.NODE_ENV === 'test' || !!process.env.NODE_TEST_CONTEXT);
 
 async function authenticateToken(req, res, next) {
   const authHeader = req.headers['authorization'];
-  const token = (authHeader && authHeader.split(' ')[1]) || req.query.token;
+  // Tokens are accepted only from the Authorization header. A ?token= query parameter
+  // would end up in access logs, browser history and Referer headers.
+  const token = authHeader && authHeader.split(' ')[1];
 
   if (!token) {
     if (isTestEnv && req.originalUrl && req.originalUrl.includes('/charts/')) {
@@ -40,7 +44,7 @@ async function authenticateToken(req, res, next) {
 
     try {
       // Check if all sessions for this user were invalidated prior to token issuance
-      if (isUserSessionRevoked(decodedUser.userId, decodedUser.iat, decodedUser.authTime)) {
+      if (await isUserSessionRevoked(decodedUser.userId, decodedUser.iat, decodedUser.authTime)) {
         return res.status(401).json({
           success: false,
           message: 'Session has expired due to password reset or security update. Please sign in again.',

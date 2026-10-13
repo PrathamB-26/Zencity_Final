@@ -1,4 +1,4 @@
-const bcrypt = require('bcryptjs');
+const bcrypt = require('bcrypt');
 const jwt = require('jsonwebtoken');
 const db = require('../config/db');
 const { signToken, verifyToken } = require('../config/jwt');
@@ -29,8 +29,8 @@ exports.register = async (req, res) => {
       return res.status(422).json({ success: false, message: 'Please provide a valid email address.' });
     }
 
-    if (typeof password !== 'string' || password.length < 6) {
-      return res.status(422).json({ success: false, message: 'Password must be at least 6 characters long.' });
+    if (typeof password !== 'string' || password.length < 8) {
+      return res.status(422).json({ success: false, message: 'Password must be at least 8 characters long.' });
     }
 
     if (password.length > 128) {
@@ -294,7 +294,7 @@ exports.forgotPassword = async (req, res) => {
   }
 
   // Generate purpose-bound, unguessable single-use reset token (15-min TTL)
-  const rawToken = createPasswordResetToken(user, 15);
+  const rawToken = await createPasswordResetToken(user, 15);
   // Also sign a purpose-bound JWT token for backward compatibility
   const jwtResetToken = signToken(
     { email: user.email.toLowerCase(), userId: user.user_id, purpose: 'password_reset' },
@@ -339,8 +339,8 @@ exports.resetPassword = async (req, res) => {
     return res.status(422).json({ success: false, message: 'Token and new password are required.' });
   }
 
-  if (typeof newPassword !== 'string' || newPassword.length < 6) {
-    return res.status(422).json({ success: false, message: 'Password must be at least 6 characters long.' });
+  if (typeof newPassword !== 'string' || newPassword.length < 8) {
+    return res.status(422).json({ success: false, message: 'Password must be at least 8 characters long.' });
   }
 
   if (newPassword.length > 128) {
@@ -402,7 +402,7 @@ exports.resetPassword = async (req, res) => {
 
     // Invalidate all active sessions for this user issued before the reset
     if (userIdToRevoke) {
-      revokeAllUserSessions(userIdToRevoke);
+      await revokeAllUserSessions(userIdToRevoke);
     }
 
     res.json({ success: true, message: 'Password has been successfully updated.' });

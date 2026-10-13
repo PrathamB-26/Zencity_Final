@@ -85,6 +85,7 @@ async function isTokenRevoked(token) {
 async function cleanupExpiredTokens() {
   if (db.isPostgresAvailable()) {
     try {
+      await db.query("DELETE FROM password_reset_tokens WHERE expires_at < NOW() - INTERVAL '1 day';");
       const res = await db.query('DELETE FROM revoked_tokens WHERE expires_at < NOW();');
       if (res && res.rowCount > 0) {
         console.log(`[TokenService] Cleaned up ${res.rowCount} expired revoked tokens.`);
@@ -99,9 +100,21 @@ async function cleanupExpiredTokens() {
  * Revokes all active sessions for a user issued prior to this moment
  * (invoked upon password reset, account deactivation, or administrative session wipe)
  */
-function revokeAllUserSessions(userId) {
+async function revokeAllUserSessions(userId) {
   if (!userId) return;
-  userRevocationTimestamps.set(Number(userId), Date.now());
+  const now = Date.now();
+  userRevocationTimestamps.set(Number(userId), now);
+  if (db.isPostgresAvailable()) {
+    try {
+      await db.query(
+        `INSERT INTO user_session_revocations (user_id, revoked_at) VALUES ($1, $2)
+         ON CONFLICT (user_id) DO UPDATE SET revoked_at = EXCLUDED.revoked_at;`,
+        [Number(userId), new Date(now)]
+      );
+    } catch (err) {
+      console.error('[TokenService] Persistent session revocation failed:', err.message);
+    }
+  }
 }
 
 /**
@@ -110,9 +123,18 @@ function revokeAllUserSessions(userId) {
  * @param {number} tokenIat - The issued-at timestamp in seconds from JWT payload
  * @param {number} [tokenAuthTime] - Optional millisecond-precision auth time from JWT payload
  */
-function isUserSessionRevoked(userId, tokenIat, tokenAuthTime = null) {
+async function isUserSessionRevoked(userId, tokenIat, tokenAuthTime = null) {
   if (!userId) return false;
-  const revokedAt = userRevocationTimestamps.get(Number(userId));
+  let revokedAt = userRevocationTimestamps.get(Number(userId));
+  if (db.isPostgresAvailable()) {
+    try {
+      // Primary-key lookup; the database is the source of truth so every instance agrees
+      const res = await db.query('SELECT revoked_at FROM user_session_revocations WHERE user_id = $1', [Number(userId)]);
+      if (res.rows[0]) revokedAt = Math.max(revokedAt || 0, new Date(res.rows[0].revoked_at).getTime());
+    } catch (err) {
+      console.error('[TokenService] Persistent session revocation lookup failed:', err.message);
+    }
+  }
   if (!revokedAt) return false;
 
   // If token carries high-resolution authTime, compare directly
@@ -134,7 +156,7 @@ function isUserSessionRevoked(userId, tokenIat, tokenAuthTime = null) {
  * @param {number} ttlMinutes - Expiration time in minutes (default: 15)
  * @returns {string} The raw unhashed reset token to deliver to the user
  */
-function createPasswordResetToken(user, ttlMinutes = 15) {
+async function createPasswordResetToken(user, ttlMinutes = 15) {
   const rawToken = crypto.randomBytes(32).toString('hex');
   const tokenHash = crypto.createHash('sha256').update(rawToken).digest('hex');
   const expiresAt = Date.now() + ttlMinutes * 60 * 1000;
@@ -146,6 +168,18 @@ function createPasswordResetToken(user, ttlMinutes = 15) {
     used: false,
     createdAt: Date.now(),
   });
+
+  if (db.isPostgresAvailable()) {
+    try {
+      await db.query(
+        `INSERT INTO password_reset_tokens (token_hash, user_id, email, expires_at)
+         VALUES ($1, $2, $3, $4);`,
+        [tokenHash, Number(user.user_id || user.userId), user.email.toLowerCase(), new Date(expiresAt)]
+      );
+    } catch (err) {
+      console.error('[TokenService] Persistent reset token insert failed:', err.message);
+    }
+  }
 
   return rawToken;
 }
@@ -163,6 +197,36 @@ async function consumePasswordResetToken(rawToken, decodedJwtEmail = null) {
   }
 
   const tokenHash = crypto.createHash('sha256').update(rawToken).digest('hex');
+
+  if (db.isPostgresAvailable()) {
+    try {
+      // Atomic single-use consumption: only one concurrent request can flip used_at
+      const upd = await db.query(
+        `UPDATE password_reset_tokens SET used_at = NOW()
+         WHERE token_hash = $1 AND used_at IS NULL AND expires_at > NOW()
+         RETURNING user_id, email;`,
+        [tokenHash]
+      );
+      if (upd.rows[0]) {
+        const entry = resetTokens.get(tokenHash);
+        if (entry) entry.used = true;
+        return { valid: true, email: upd.rows[0].email, userId: upd.rows[0].user_id };
+      }
+      const existing = await db.query(
+        'SELECT used_at, expires_at FROM password_reset_tokens WHERE token_hash = $1',
+        [tokenHash]
+      );
+      if (existing.rows[0]) {
+        resetTokens.delete(tokenHash);
+        return existing.rows[0].used_at
+          ? { valid: false, reason: 'This reset token has already been used. Please request a new one.' }
+          : { valid: false, reason: 'Password reset token has expired. Please request a new one.' };
+      }
+    } catch (err) {
+      console.error('[TokenService] Persistent reset token consume failed:', err.message);
+    }
+  }
+
   const entry = resetTokens.get(tokenHash);
 
   if (entry) {
@@ -204,10 +268,31 @@ async function clearTokenStateForTests() {
   resetTokens.clear();
   if (db.isPostgresAvailable()) {
     try {
+      await db.query('TRUNCATE TABLE password_reset_tokens, user_session_revocations;');
+    } catch (e) {
+      // Ignored in tests
+    }
+    try {
       await db.query('TRUNCATE TABLE revoked_tokens RESTART IDENTITY;');
     } catch (e) {
       // Ignored in tests
     }
+  }
+}
+
+async function preloadRevokedTokens() {
+  if (!db.isPostgresAvailable()) return;
+  try {
+    const res = await db.query(
+      'SELECT token_hash FROM revoked_tokens WHERE expires_at > NOW()',
+      []
+    );
+    for (const row of res.rows) {
+      revokedTokens.add(row.token_hash);
+    }
+    console.log(`[TokenService] Preloaded ${res.rows.length} revoked tokens into memory.`);
+  } catch (err) {
+    console.warn('[TokenService] Preload revoked tokens failed:', err.message);
   }
 }
 
@@ -220,4 +305,5 @@ module.exports = {
   createPasswordResetToken,
   consumePasswordResetToken,
   clearTokenStateForTests,
+  preloadRevokedTokens,
 };

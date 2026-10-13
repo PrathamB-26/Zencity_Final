@@ -47,10 +47,40 @@ def verify_internal_token(x_internal_token: Optional[str] = Header(None, alias="
         raise HTTPException(status_code=403, detail="Forbidden: Valid X-Internal-Token required.")
     return True
 
+from contextlib import asynccontextmanager
+import asyncio
+from concurrent.futures import ThreadPoolExecutor
+
+_executor = ThreadPoolExecutor(max_workers=1)
+
+def _safe_generate_analytics():
+    try:
+        generate_full_analytics()
+    except Exception as e:
+        print(f"[Analytics] Background generation failed: {e}")
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    # Run analytics pipeline in background — do NOT block uvicorn startup
+    loop = asyncio.get_event_loop()
+    loop.run_in_executor(_executor, _safe_generate_analytics)
+    
+    # Schedule refresh every 30 minutes
+    async def periodic_refresh():
+        while True:
+            await asyncio.sleep(30 * 60)
+            loop.run_in_executor(_executor, _safe_generate_analytics)
+            
+    refresh_task = asyncio.create_task(periodic_refresh())
+    yield
+    refresh_task.cancel()
+    _executor.shutdown(wait=False)
+
 app = FastAPI(
     title="ZenCity Analytics & Data Visualization API",
     description="Python Data Analysis API powered by Pandas, NumPy, Matplotlib & Seaborn",
-    version="1.0.0"
+    version="1.0.0",
+    lifespan=lifespan
 )
 
 # Enable CORS for React frontend and Express backend

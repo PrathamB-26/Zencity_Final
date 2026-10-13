@@ -44,6 +44,46 @@ setInterval(() => {
   });
 }, TOKEN_CLEANUP_INTERVAL_MS).unref();
 
+// Periodic SLA breach escalation job (runs every 1 hour)
+const SLA_CHECK_INTERVAL_MS = 60 * 60 * 1000;
+setInterval(async () => {
+  if (!db.isPostgresAvailable()) return;
+  try {
+    const overdue = await db.query(`
+      SELECT c.complaint_id, c.title, c.assigned_officer_id, c.user_id,
+             ROUND(EXTRACT(EPOCH FROM (NOW() - c.due_date)) / 86400.0, 1) AS days_overdue
+      FROM complaints c
+      WHERE c.status NOT IN ('RESOLVED', 'CLOSED', 'REJECTED', 'WITHDRAWN')
+        AND c.due_date IS NOT NULL
+        AND c.due_date < NOW()
+        AND c.complaint_id NOT IN (
+          SELECT DISTINCT complaint_id FROM notifications
+          WHERE type = 'SLA_BREACH' AND created_at > NOW() - INTERVAL '6 hours'
+        )
+      LIMIT 50
+    `, []);
+
+    for (const row of overdue.rows) {
+      if (row.assigned_officer_id) {
+        await db.query(
+          `INSERT INTO notifications (user_id, complaint_id, type, message)
+           VALUES ($1, $2, 'SLA_BREACH', $3)`,
+          [
+            row.assigned_officer_id,
+            row.complaint_id,
+            `⚠️ SLA Breach: Complaint #${row.complaint_id} "${row.title}" is ${row.days_overdue} days overdue.`,
+          ]
+        );
+      }
+    }
+    if (overdue.rows.length > 0) {
+      console.log(`[SLA Job] Sent ${overdue.rows.length} SLA breach notifications.`);
+    }
+  } catch (err) {
+    console.error('[SLA Job] Error during SLA escalation check:', err.message);
+  }
+}, SLA_CHECK_INTERVAL_MS).unref();
+
 function parsePort(val, defaultPort = 5000) {
   if (val === undefined || val === null || val === '') return defaultPort;
   const str = String(val).trim();
@@ -131,9 +171,10 @@ app.use(express.json({ limit: '1mb' }));
 app.use(express.urlencoded({ extended: true, limit: '1mb' }));
 
 // Rate limiter for general API endpoints (DoS defense)
+// 200 req/15 minutes per IP (production default; override with RATE_LIMIT_MAX env var)
 const apiLimiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutes
-  max: parseInt(process.env.RATE_LIMIT_MAX, 10) || 1000,
+  max: parseInt(process.env.RATE_LIMIT_MAX, 10) || 200,
   standardHeaders: true,
   legacyHeaders: false,
   skip: () => process.env.RATE_LIMIT_DISABLED === 'true',
@@ -144,14 +185,17 @@ const apiLimiter = rateLimit({
 });
 app.use('/api', apiLimiter);
 
-const isTestEnv = process.env.NODE_ENV === 'test' || 
-  (Array.isArray(process.execArgv) && process.execArgv.some(a => a.includes('test'))) ||
-  (Array.isArray(process.argv) && process.argv.some(a => a.includes('test')));
+const isTestEnv = process.env.NODE_ENV !== 'production'
+  && (process.env.NODE_ENV === 'test' || !!process.env.NODE_TEST_CONTEXT);
 
-// Rate limiter for auth endpoints (brute-force defense)
+// Brute-force defense for the login endpoint only. Successful logins do not count,
+// so a legitimate user is never locked out by normal use. Other auth routes
+// (/me, /logout) fall under the general apiLimiter; register and password-reset
+// have their own limiters in routes/authRoutes.js.
 const authLimiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutes
-  max: parseInt(process.env.AUTH_RATE_LIMIT_MAX, 10) || 5,
+  max: parseInt(process.env.AUTH_RATE_LIMIT_MAX, 10) || 10,
+  skipSuccessfulRequests: true,
   standardHeaders: true,
   legacyHeaders: false,
   skip: () => process.env.RATE_LIMIT_DISABLED === 'true' || isTestEnv,
@@ -217,7 +261,8 @@ app.get('/api/health', handleHealthCheck);
 app.use('/api', db.databaseGuard);
 
 // Mount Routes
-app.use('/api/auth', authLimiter, authRoutes);
+app.use('/api/auth/login', authLimiter);
+app.use('/api/auth', authRoutes);
 app.use('/api/complaints', complaintRoutes);
 app.use('/api/feedback', feedbackRoutes);
 app.use('/api/categories', categoryRoutes);
@@ -316,6 +361,11 @@ function startServer(port = null) {
   if (server && server.listening) {
     return server;
   }
+
+  // Preload revoked tokens into memory
+  tokenService.preloadRevokedTokens().catch((err) => {
+    console.warn('[TokenService] Preload revoked tokens failed:', err.message);
+  });
 
 
   server = app.listen(listenPort, () => {

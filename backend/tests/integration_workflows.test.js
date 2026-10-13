@@ -1,6 +1,6 @@
 const { test, describe, before, after } = require('node:test');
 const assert = require('node:assert/strict');
-const bcrypt = require('bcryptjs');
+const bcrypt = require('bcrypt');
 const app = require('../server');
 const db = require('../config/db');
 
@@ -69,7 +69,7 @@ describe('Phase 6: End-to-End Municipal Integration Workflows & Regression Preve
   // 1. Citizen Registration, Authentication & Security Guards
   // ==========================================================================
   describe('1. Citizen Registration & Authentication Journey', () => {
-    test('Registration rejects weak password (< 6 chars) with HTTP 422', async () => {
+    test('Registration rejects weak password (< 8 chars) with HTTP 422', async () => {
       const res = await fetch(`${baseUrl}/api/auth/register`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -82,7 +82,7 @@ describe('Phase 6: End-to-End Municipal Integration Workflows & Regression Preve
       assert.strictEqual(res.status, 422);
       const data = await res.json();
       assert.strictEqual(data.success, false);
-      assert.match(data.message, /at least 6 characters/i);
+      assert.match(data.message, /at least 8 characters/i);
     });
 
     test('Registration rejects invalid email format with HTTP 422', async () => {

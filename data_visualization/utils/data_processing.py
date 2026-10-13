@@ -80,7 +80,7 @@ def clean_and_prepare_data(raw_data):
     tz = getattr(df_c["created_at"].iloc[0], "tz", None) if not df_c.empty else None
     now_ts = pd.Timestamp.now(tz=tz)
     df_enriched["is_overdue"] = False
-    unresolved_mask = ~df_enriched["status"].isin(["RESOLVED", "CLOSED", "REJECTED"])
+    unresolved_mask = ~df_enriched["status"].isin(["RESOLVED", "CLOSED", "REJECTED", "WITHDRAWN"])
     df_enriched.loc[unresolved_mask & (df_enriched["due_date"] < now_ts), "is_overdue"] = True
 
     # Date helper columns

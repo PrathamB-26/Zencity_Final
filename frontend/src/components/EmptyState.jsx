@@ -1,7 +1,8 @@
 import React from 'react';
 import Button from './Button';
 
-export default function EmptyState({ title, description, actionText, onAction, icon: Icon }) {
+export default function EmptyState({ title, description, message, actionText, onAction, icon: Icon }) {
+  const desc = message || description;
   return (
     <div className="text-center py-12 px-4 bg-white border border-dashed border-gray-300 rounded-lg">
       {Icon && (
@@ -10,7 +11,7 @@ export default function EmptyState({ title, description, actionText, onAction, i
         </div>
       )}
       <h3 className="text-base font-semibold text-gray-900">{title}</h3>
-      <p className="mt-1 text-sm text-gray-500 max-w-sm mx-auto">{description}</p>
+      <p className="mt-1 text-sm text-gray-500 max-w-sm mx-auto">{desc}</p>
       {actionText && onAction && (
         <div className="mt-5">
           <Button onClick={onAction} variant="primary">

@@ -1,13 +1,14 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { notificationsApi } from '../services/api';
-import { HiBars3, HiBell, HiArrowRightOnRectangle, HiUserCircle } from 'react-icons/hi2';
+import { HiBars3, HiBell, HiArrowRightOnRectangle } from 'react-icons/hi2';
 
 export default function Navbar({ onToggleSidebar }) {
   const { user, logout, role } = useAuth();
   const navigate = useNavigate();
   const [unreadCount, setUnreadCount] = useState(0);
+  const pollRef = useRef(null);
 
   useEffect(() => {
     if (!user) {
@@ -15,20 +16,24 @@ export default function Navbar({ onToggleSidebar }) {
       return;
     }
 
-    const fetchNotifications = () => {
-      notificationsApi.list()
-        .then((res) => {
-          if (res.data.success) {
-            const count = res.data.data.filter((n) => !n.is_read).length;
-            setUnreadCount(count);
-          }
-        })
-        .catch(() => {});
+    const fetchUnreadCount = async () => {
+      try {
+        const res = await notificationsApi.getUnreadCount();
+        if (res.data.success) {
+          setUnreadCount(res.data.unread_count);
+        }
+      } catch (_) {
+        // Polling network errors are silently ignored
+      }
     };
 
-    fetchNotifications();
-    const intervalId = setInterval(fetchNotifications, 60000);
-    return () => clearInterval(intervalId);
+    fetchUnreadCount(); // immediate fetch on mount
+
+    pollRef.current = setInterval(fetchUnreadCount, 30000); // poll every 30s
+
+    return () => {
+      if (pollRef.current) clearInterval(pollRef.current);
+    };
   }, [user]);
 
   const handleLogout = () => {

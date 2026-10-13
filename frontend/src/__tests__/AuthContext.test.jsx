@@ -69,7 +69,7 @@ describe('AuthContext', () => {
 
   it('logs out and clears storage when token validation fails', async () => {
     localStorage.setItem('zencity_token', 'expired-jwt-token');
-    authApi.getMe.mockRejectedValue(new Error('Token expired'));
+    authApi.getMe.mockRejectedValue(Object.assign(new Error('Token expired'), { response: { status: 401 } }));
 
     render(
       <AuthProvider>
@@ -82,6 +82,23 @@ describe('AuthContext', () => {
     expect(screen.getByTestId('auth-status')).toHaveTextContent('ANONYMOUS');
     expect(localStorage.getItem('zencity_token')).toBeNull();
     expect(localStorage.getItem('zencity_user')).toBeNull();
+  });
+
+  it('keeps the session when token validation is rate limited (429)', async () => {
+    localStorage.setItem('zencity_token', 'valid-jwt-token');
+    localStorage.setItem('zencity_user', JSON.stringify({ user_id: 5, email: 'citizen@zencity.org', role: 'CITIZEN' }));
+    authApi.getMe.mockRejectedValue(Object.assign(new Error('Too many requests'), { response: { status: 429 } }));
+
+    render(
+      <AuthProvider>
+        <ConsumerComponent />
+      </AuthProvider>
+    );
+
+    await act(async () => {});
+
+    expect(screen.getByTestId('auth-status')).not.toHaveTextContent('ANONYMOUS');
+    expect(localStorage.getItem('zencity_token')).toBe('valid-jwt-token');
   });
 
   it('updates state and localStorage on successful login', async () => {

@@ -52,8 +52,8 @@ exports.getMapComplaints = async (req, res) => {
     const departmentId = req.user?.departmentId;
 
     if (db.isPostgresAvailable()) {
-      let conditions = ['c.latitude IS NOT NULL', 'c.longitude IS NOT NULL'];
-      let params = [];
+      const conditions = ['c.latitude IS NOT NULL', 'c.longitude IS NOT NULL'];
+      const params = [];
 
       // Spatial viewport boundary bounding
       if (hasValidBounds) {

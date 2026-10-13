@@ -319,9 +319,16 @@ function getDownstreamStatus() {
   };
 }
 
+// Neutralize spreadsheet formula injection: a text cell starting with = + - @ (or tab/CR)
+// is executed as a formula by Excel/Sheets, so prefix it with an apostrophe.
+function neutralizeFormula(val) {
+  const str = String(val);
+  return typeof val === 'string' && /^[=+\-@\t\r]/.test(str) ? `'${str}` : str;
+}
+
 function escapeCsv(val) {
   if (val === null || val === undefined) return '';
-  const str = String(val);
+  const str = neutralizeFormula(val);
   if (str.includes(',') || str.includes('"') || str.includes('\n') || str.includes('\r')) {
     return `"${str.replace(/"/g, '""')}"`;
   }
@@ -479,6 +486,73 @@ exports.exportData = async (req, res) => {
   } catch (err) {
     console.error('Export CSV error:', err);
     res.status(500).json({ success: false, message: 'Failed to generate complaints data export.' });
+  }
+};
+
+exports.exportComplaintsCSV = async (req, res) => {
+  try {
+    if (!db.isPostgresAvailable()) {
+      return res.status(503).json({ success: false, message: 'CSV export requires a live database connection.' });
+    }
+
+    const sql = `
+      SELECT
+        c.complaint_id AS "ID",
+        c.title AS "Title",
+        c.status AS "Status",
+        c.priority AS "Priority",
+        cat.category_name AS "Category",
+        d.department_name AS "Department",
+        w.ward_name AS "Ward",
+        u.name AS "Citizen",
+        off.name AS "Assigned Officer",
+        TO_CHAR(c.created_at, 'YYYY-MM-DD HH24:MI') AS "Submitted At",
+        TO_CHAR(c.due_date, 'YYYY-MM-DD HH24:MI') AS "Due Date",
+        TO_CHAR(c.resolved_at, 'YYYY-MM-DD HH24:MI') AS "Resolved At",
+        f.rating AS "Citizen Rating",
+        c.description AS "Description"
+      FROM complaints c
+      JOIN categories cat ON c.category_id = cat.category_id
+      LEFT JOIN departments d ON c.department_id = d.department_id
+      JOIN wards w ON c.ward_id = w.ward_id
+      JOIN users u ON c.user_id = u.user_id
+      LEFT JOIN users off ON c.assigned_officer_id = off.user_id
+      LEFT JOIN feedback f ON c.complaint_id = f.complaint_id
+      ORDER BY c.created_at DESC;
+    `;
+
+    const result = await db.query(sql, []);
+    const rows = result.rows;
+
+    if (rows.length === 0) {
+      return res.status(404).json({ success: false, message: 'No complaints to export.' });
+    }
+
+    // Build CSV without external libraries
+    const headers = Object.keys(rows[0]);
+    const escapeCsvLocal = (val) => {
+      if (val === null || val === undefined) return '';
+      const str = neutralizeFormula(val);
+      if (str.includes(',') || str.includes('"') || str.includes('\n')) {
+        return `"${str.replace(/"/g, '""')}"`;
+      }
+      return str;
+    };
+
+    const csvLines = [
+      headers.map(escapeCsvLocal).join(','),
+      ...rows.map((row) => headers.map((h) => escapeCsvLocal(row[h])).join(',')),
+    ];
+
+    const csv = csvLines.join('\r\n');
+    const filename = `zencity_complaints_${new Date().toISOString().split('T')[0]}.csv`;
+
+    res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+    res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+    res.send('\uFEFF' + csv); // BOM prefix for Excel compatibility
+  } catch (error) {
+    console.error('CSV export error:', error);
+    res.status(500).json({ success: false, message: 'Error generating CSV export.' });
   }
 };
 

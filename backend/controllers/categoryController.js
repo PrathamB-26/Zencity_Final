@@ -1,8 +1,14 @@
 const db = require('../config/db');
+const cache = require('../config/cache');
 
 exports.listCategories = async (req, res) => {
   try {
     res.setHeader('Cache-Control', 'public, max-age=60');
+    const CACHE_KEY = 'ref:categories';
+    const cached = cache.get(CACHE_KEY);
+    if (cached) {
+      return res.json({ success: true, data: cached });
+    }
     if (db.isPostgresAvailable()) {
       const result = await db.query(`
         SELECT c.*, d.department_name, COUNT(comp.complaint_id) AS complaint_count
@@ -12,6 +18,7 @@ exports.listCategories = async (req, res) => {
         GROUP BY c.category_id, d.department_name
         ORDER BY c.category_group, c.category_name;
       `);
+      cache.set(CACHE_KEY, result.rows, 5 * 60 * 1000);
       return res.json({ success: true, data: result.rows });
     } else {
       const mDb = db.getMemoryDb();
@@ -24,6 +31,7 @@ exports.listCategories = async (req, res) => {
           complaint_count: count,
         };
       });
+      cache.set(CACHE_KEY, list, 5 * 60 * 1000);
       return res.json({ success: true, data: list });
     }
   } catch (err) {
@@ -63,6 +71,7 @@ exports.createCategory = async (req, res) => {
          VALUES ($1, $2, $3, $4) RETURNING *`,
         [trimmedName, trimmedGroup, trimmedDesc, deptId]
       );
+      cache.invalidate('ref:categories');
       return res.status(201).json({ success: true, data: result.rows[0] });
     } else {
       const mDb = db.getMemoryDb();
@@ -79,6 +88,7 @@ exports.createCategory = async (req, res) => {
         is_active: true,
       };
       mDb.categories.push(newCat);
+      cache.invalidate('ref:categories');
       return res.status(201).json({ success: true, data: newCat });
     }
   } catch (err) {
@@ -167,6 +177,7 @@ exports.updateCategory = async (req, res) => {
         [categoryId]
       );
 
+      cache.invalidate('ref:categories');
       return res.json({ success: true, data: enrichedRes.rows[0] || updateRes.rows[0] });
     } else {
       const mDb = db.getMemoryDb();
@@ -190,6 +201,7 @@ exports.updateCategory = async (req, res) => {
 
       const d = mDb.departments.find((x) => x.department_id === cat.default_department_id);
       const count = mDb.complaints.filter((comp) => comp.category_id === cat.category_id).length;
+      cache.invalidate('ref:categories');
       return res.json({
         success: true,
         data: {
@@ -257,6 +269,7 @@ exports.toggleCategoryStatus = async (req, res) => {
         [categoryId]
       );
 
+      cache.invalidate('ref:categories');
       return res.json({
         success: true,
         message: `Category "${category.category_name}" has been ${category.is_active ? 'deactivated' : 'activated'}.`,
@@ -285,6 +298,7 @@ exports.toggleCategoryStatus = async (req, res) => {
       const d = mDb.departments.find((x) => x.department_id === cat.default_department_id);
       const count = mDb.complaints.filter((comp) => comp.category_id === cat.category_id).length;
 
+      cache.invalidate('ref:categories');
       return res.json({
         success: true,
         message: `Category "${cat.category_name}" has been ${!cat.is_active ? 'deactivated' : 'activated'}.`,

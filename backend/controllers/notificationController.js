@@ -54,3 +54,24 @@ exports.markAsRead = async (req, res) => {
     res.status(500).json({ success: false, message: 'Error updating notification.' });
   }
 };
+
+exports.getUnreadCount = async (req, res) => {
+  try {
+    const userId = req.user.userId;
+    if (db.isPostgresAvailable()) {
+      const result = await db.query(
+        'SELECT COUNT(*) FROM notifications WHERE user_id = $1 AND is_read = false',
+        [userId]
+      );
+      return res.json({ success: true, unread_count: parseInt(result.rows[0].count, 10) });
+    } else {
+      const mDb = db.getMemoryDb();
+      const count = mDb.notifications.filter((n) => n.user_id === userId && !n.is_read).length;
+      return res.json({ success: true, unread_count: count });
+    }
+  } catch (error) {
+    console.error('Get unread count error:', error);
+    res.status(500).json({ success: false, message: 'Error fetching notification count.' });
+  }
+};
+

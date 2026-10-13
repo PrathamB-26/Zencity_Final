@@ -1,5 +1,7 @@
-# Git Automation Rule
+# Git Workflow Rule
 
-- Automatically pull any remote updates before making changes if needed.
-- After completing any set of changes, creations, or fixes, automatically stage all modified and new files (`git add .`), create a descriptive commit (`git commit -m "..."`), and push to the remote repository (`git push origin main` or current tracking branch).
-- Do not ask for confirmation before staging, committing, or pushing changes. Execute these operations autonomously.
+- Pull remote updates before starting work if the working tree is clean.
+- After completing a set of changes, stage only the files you changed or created, by name. Never run `git add .` or `git add -A`.
+- Before staging, check `git status` and make sure nothing matches `.env*`, `database/backups/`, `*.sql` dumps, uploads, or other personal data.
+- Write a descriptive commit message, but ask the user for confirmation before committing.
+- Never push without the user's explicit confirmation in the current conversation.

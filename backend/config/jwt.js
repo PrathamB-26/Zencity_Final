@@ -36,7 +36,7 @@ function getJwtSecret() {
 
 function signToken(payload, options = {}) {
   const secret = getJwtSecret();
-  const expiresIn = options.expiresIn || process.env.JWT_EXPIRES_IN || '7d';
+  const expiresIn = options.expiresIn || process.env.JWT_EXPIRES_IN || '24h';
   const enhancedPayload = { authTime: Date.now(), ...payload };
   return jwt.sign(enhancedPayload, secret, { ...options, expiresIn });
 }

@@ -9,8 +9,8 @@ exports.listUsers = async (req, res) => {
     const offset = (safePage - 1) * safeLimit;
 
     if (db.isPostgresAvailable()) {
-      let conditions = [];
-      let params = [];
+      const conditions = [];
+      const params = [];
 
       if (role) {
         params.push(role);

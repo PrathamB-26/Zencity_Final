@@ -18,6 +18,7 @@ const CitizenDashboard = lazy(() => import('./pages/citizen/CitizenDashboard'));
 const ReportProblem = lazy(() => import('./pages/citizen/ReportProblem'));
 const MyComplaints = lazy(() => import('./pages/citizen/MyComplaints'));
 const ComplaintDetails = lazy(() => import('./pages/citizen/ComplaintDetails'));
+const EditComplaint = lazy(() => import('./pages/citizen/EditComplaint'));
 const TrackComplaint = lazy(() => import('./pages/citizen/TrackComplaint'));
 const NotificationsPage = lazy(() => import('./pages/citizen/NotificationsPage'));
 const ProfilePage = lazy(() => import('./pages/citizen/ProfilePage'));
@@ -105,6 +106,14 @@ export default function App() {
           element={
             <ProtectedRoute allowedRoles={['CITIZEN', 'ADMIN', 'OFFICER']}>
               <ComplaintDetails />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/citizen/complaints/:id/edit"
+          element={
+            <ProtectedRoute allowedRoles={['CITIZEN', 'ADMIN']}>
+              <EditComplaint />
             </ProtectedRoute>
           }
         />

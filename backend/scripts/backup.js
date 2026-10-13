@@ -84,10 +84,16 @@ async function performBackup() {
               const val = row[c];
               if (val === null || val === undefined) return 'NULL';
               if (typeof val === 'number' || typeof val === 'boolean') return String(val);
+              // Dates must be ISO-8601; String(Date) yields "Sat Oct 10 2026 ... GMT+0530 (...)",
+              // which PostgreSQL cannot parse on restore.
+              if (val instanceof Date) return `'${val.toISOString()}'`;
+              if (typeof val === 'object') return `'${JSON.stringify(val).replace(/'/g, "''")}'`;
               return `'${String(val).replace(/'/g, "''")}'`;
             });
             sqlOutput += `INSERT INTO ${tbl} (${cols.join(', ')}) VALUES (${vals.join(', ')}) ON CONFLICT DO NOTHING;\n`;
           }
+          // Keep SERIAL sequences ahead of the restored ids so new inserts do not collide.
+          sqlOutput += `SELECT setval(pg_get_serial_sequence('${tbl}', '${cols[0]}'), (SELECT COALESCE(MAX(${cols[0]}), 1) FROM ${tbl}));\n`;
         }
         sqlOutput += '\n';
       } catch (err) {

@@ -93,7 +93,7 @@ CREATE TABLE IF NOT EXISTS complaints (
     latitude NUMERIC(9, 6) CHECK (latitude BETWEEN -90.0 AND 90.0),
     longitude NUMERIC(9, 6) CHECK (longitude BETWEEN -180.0 AND 180.0),
     priority VARCHAR(20) NOT NULL DEFAULT 'MEDIUM' CHECK (priority IN ('LOW', 'MEDIUM', 'HIGH', 'CRITICAL')),
-    status VARCHAR(20) NOT NULL DEFAULT 'SUBMITTED' CHECK (status IN ('SUBMITTED', 'ASSIGNED', 'IN_PROGRESS', 'RESOLVED', 'CLOSED', 'REJECTED')),
+    status VARCHAR(20) NOT NULL DEFAULT 'SUBMITTED' CHECK (status IN ('SUBMITTED', 'ASSIGNED', 'IN_PROGRESS', 'RESOLVED', 'CLOSED', 'REJECTED', 'WITHDRAWN')),
     due_date TIMESTAMP WITH TIME ZONE,
     created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
@@ -124,7 +124,7 @@ CREATE TABLE IF NOT EXISTS complaint_status_history (
     history_id SERIAL PRIMARY KEY,
     complaint_id INT NOT NULL REFERENCES complaints(complaint_id) ON DELETE CASCADE,
     old_status VARCHAR(20),
-    new_status VARCHAR(20) NOT NULL CHECK (new_status IN ('SUBMITTED', 'ASSIGNED', 'IN_PROGRESS', 'RESOLVED', 'CLOSED', 'REJECTED')),
+    new_status VARCHAR(20) NOT NULL CHECK (new_status IN ('SUBMITTED', 'ASSIGNED', 'IN_PROGRESS', 'RESOLVED', 'CLOSED', 'REJECTED', 'WITHDRAWN')),
     changed_by INT REFERENCES users(user_id) ON DELETE SET NULL,
     changed_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
     remarks TEXT
@@ -158,6 +158,39 @@ CREATE TABLE IF NOT EXISTS notifications (
 );
 
 -- ============================================================================
+-- TABLE: revoked_tokens (persistent JWT revocation on logout)
+-- Also created by migrations/004_token_revocation.sql
+-- ============================================================================
+CREATE TABLE IF NOT EXISTS revoked_tokens (
+    id SERIAL PRIMARY KEY,
+    token_hash VARCHAR(64) NOT NULL UNIQUE,
+    user_id INT REFERENCES users(user_id) ON DELETE CASCADE,
+    revoked_at TIMESTAMPTZ DEFAULT NOW(),
+    expires_at TIMESTAMPTZ NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_revoked_tokens_hash ON revoked_tokens(token_hash);
+CREATE INDEX IF NOT EXISTS idx_revoked_tokens_expires ON revoked_tokens(expires_at);
+
+-- ============================================================================
+-- TABLES: password_reset_tokens, user_session_revocations
+-- Also created by migrations/010_persistent_auth_state.sql
+-- ============================================================================
+CREATE TABLE IF NOT EXISTS password_reset_tokens (
+    token_hash VARCHAR(64) PRIMARY KEY,
+    user_id INT NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
+    email VARCHAR(255) NOT NULL,
+    expires_at TIMESTAMPTZ NOT NULL,
+    used_at TIMESTAMPTZ,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_password_reset_tokens_expires ON password_reset_tokens(expires_at);
+
+CREATE TABLE IF NOT EXISTS user_session_revocations (
+    user_id INT PRIMARY KEY REFERENCES users(user_id) ON DELETE CASCADE,
+    revoked_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+-- ============================================================================
 -- PERFORMANCE INDEXES (DBMS Concept: Indexing for fast searches and aggregation)
 -- ============================================================================
 CREATE INDEX IF NOT EXISTS idx_complaints_status ON complaints(status);
@@ -168,6 +201,7 @@ CREATE INDEX IF NOT EXISTS idx_complaints_ward_id ON complaints(ward_id);
 CREATE INDEX IF NOT EXISTS idx_complaints_user_id ON complaints(user_id);
 CREATE INDEX IF NOT EXISTS idx_complaints_officer_id ON complaints(assigned_officer_id);
 CREATE INDEX IF NOT EXISTS idx_complaints_created_at ON complaints(created_at);
+CREATE INDEX IF NOT EXISTS idx_complaints_due_date ON complaints(due_date);
 CREATE INDEX IF NOT EXISTS idx_complaints_coordinates ON complaints(latitude, longitude);
 
 CREATE INDEX IF NOT EXISTS idx_history_complaint_id ON complaint_status_history(complaint_id);

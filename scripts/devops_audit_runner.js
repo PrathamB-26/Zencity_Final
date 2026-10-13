@@ -2,6 +2,8 @@ const fs = require('fs');
 const path = require('path');
 const { execSync } = require('child_process');
 
+const ROOT_DIR = path.resolve(__dirname, '..');
+
 console.log('=== ZENCITY PHASE 11: DEVOPS & INFRASTRUCTURE AUDIT ===\n');
 
 // 1. Check file existence
@@ -21,7 +23,7 @@ const filesToCheck = [
 ];
 
 filesToCheck.forEach(f => {
-  const p = path.join(__dirname, f);
+  const p = path.join(ROOT_DIR, f);
   if (fs.existsSync(p)) {
     const isDir = fs.statSync(p).isDirectory();
     console.log(`[FOUND] ${f} ${isDir ? '(directory)' : ''}`);
@@ -38,7 +40,7 @@ filesToCheck.forEach(f => {
 const dockerfiles = ['backend/Dockerfile', 'frontend/Dockerfile', 'data_visualization/Dockerfile'];
 console.log('\n--- DOCKERFILE AUDITS ---');
 dockerfiles.forEach(df => {
-  const p = path.join(__dirname, df);
+  const p = path.join(ROOT_DIR, df);
   if (fs.existsSync(p)) {
     const content = fs.readFileSync(p, 'utf8');
     const hasMultiStage = (content.match(/FROM /g) || []).length > 1;
@@ -55,7 +57,7 @@ dockerfiles.forEach(df => {
 
 // 3. Audit docker-compose.yml
 console.log('\n--- DOCKER-COMPOSE AUDIT ---');
-const composePath = path.join(__dirname, 'docker-compose.yml');
+const composePath = path.join(ROOT_DIR, 'docker-compose.yml');
 if (fs.existsSync(composePath)) {
   const comp = fs.readFileSync(composePath, 'utf8');
   console.log(`- Contains restart policies: ${comp.includes('restart:')}`);
@@ -67,7 +69,6 @@ if (fs.existsSync(composePath)) {
   console.log(`- Weak INTERNAL_SERVICE_KEY fallback present: ${comp.includes('replace_with_secure_internal_service_key')}`);
   console.log(`- Custom bridge network defined: ${comp.includes('networks:')}`);
 }
-
 
 // 4. Check docker inspect on live containers
 console.log('\n--- LIVE CONTAINER METRICS ---');

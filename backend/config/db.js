@@ -35,6 +35,19 @@ let memoryDb = null;
 
 function loadMemorySeed() {
   if (memoryDb) return memoryDb;
+
+  // Prefer pre-parsed JSON seed for reliability
+  const jsonSeedPath = path.join(__dirname, '..', '..', 'database', 'seed.json');
+  if (fs.existsSync(jsonSeedPath)) {
+    try {
+      memoryDb = JSON.parse(fs.readFileSync(jsonSeedPath, 'utf8'));
+      console.log('[MemoryDB] Loaded from seed.json');
+      return memoryDb;
+    } catch (err) {
+      console.warn('[MemoryDB] seed.json parse failed, falling back to SQL parser:', err.message);
+    }
+  }
+
   try {
     const seedPath = path.join(__dirname, '..', '..', 'database', 'seed.sql');
     if (!fs.existsSync(seedPath)) return null;
@@ -50,7 +63,7 @@ function loadMemorySeed() {
 
     // Parse wards
     const wards = [];
-    const wardRegex = /\((\d+),\s*'([^']+)',\s*'([^']+)',\s*([\d\.]+),\s*([\d\.]+)\)/g;
+    const wardRegex = /\((\d+),\s*'([^']+)',\s*'([^']+)',\s*([\d.]+),\s*([\d.]+)\)/g;
     while ((m = wardRegex.exec(content)) !== null && wards.length < 12) {
       wards.push({
         ward_id: parseInt(m[1]),
@@ -94,7 +107,7 @@ function loadMemorySeed() {
 
     // Parse complaints
     const complaints = [];
-    const compRegex = /\((\d+),\s*(\d+),\s*(\d+),\s*(\d+),\s*(\d+),\s*(\d+|NULL),\s*'([^']*)',\s*'([^']*)',\s*('[^']*'|NULL),\s*'([^']*)',\s*([\d\.\-]+),\s*([\d\.\-]+),\s*'([^']*)',\s*'([^']*)',\s*'([^']*)',\s*'([^']*)',\s*('([^']*)'|NULL)\)/g;
+    const compRegex = /\((\d+),\s*(\d+),\s*(\d+),\s*(\d+),\s*(\d+),\s*(\d+|NULL),\s*'([^']*)',\s*'([^']*)',\s*('[^']*'|NULL),\s*'([^']*)',\s*([\d.-]+),\s*([\d.-]+),\s*'([^']*)',\s*'([^']*)',\s*'([^']*)',\s*'([^']*)',\s*('([^']*)'|NULL)\)/g;
     while ((m = compRegex.exec(content)) !== null) {
       complaints.push({
         complaint_id: parseInt(m[1]),

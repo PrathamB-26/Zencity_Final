@@ -188,8 +188,49 @@ async function sendPasswordResetEmail({ toEmail, resetLink, token }) {
   return { success: true, delivered: false, mode: 'dev_console' };
 }
 
+async function sendStatusUpdateEmail({ toEmail, toName, complaintId, complaintTitle, oldStatus, newStatus, remarks }) {
+  const subject = `ZenCity — Complaint #${complaintId} Updated: ${newStatus}`;
+  const html = `
+    <div style="font-family:sans-serif;max-width:560px;margin:0 auto;background:#fff;border-radius:8px;overflow:hidden;">
+      <div style="background:#1b4332;padding:24px;text-align:center;">
+        <h1 style="color:#fff;margin:0;font-size:22px;">ZenCity</h1>
+        <p style="color:#74c69d;margin:4px 0 0;font-size:13px;">Smart City Complaint Platform</p>
+      </div>
+      <div style="padding:28px;">
+        <p style="color:#374151;font-size:15px;">Hi ${toName},</p>
+        <p style="color:#374151;font-size:15px;">Your complaint <strong>#${complaintId}: ${complaintTitle}</strong> has been updated.</p>
+        <div style="background:#f0fdf4;border:1px solid #bbf7d0;border-radius:8px;padding:16px;margin:20px 0;">
+          <p style="margin:0 0 8px;color:#374151;font-size:14px;">
+            <strong>Status:</strong> ${oldStatus || 'N/A'} → <strong style="color:#1b4332">${newStatus}</strong>
+          </p>
+          ${remarks ? `<p style="margin:0;color:#374151;font-size:14px;"><strong>Remarks:</strong> ${remarks}</p>` : ''}
+        </div>
+        <p style="color:#6b7280;font-size:13px;">Log in to track your complaint's progress.</p>
+      </div>
+    </div>`;
+
+  if (!isEmailConfigured()) {
+    if (process.env.NODE_ENV === 'production') return { success: false, delivered: false, mode: 'unconfigured' };
+    console.log(`\n[DEV MODE: STATUS UPDATE EMAIL] to ${toEmail}`);
+    console.log(`  Complaint #${complaintId}: ${oldStatus} → ${newStatus}`);
+    if (remarks) console.log(`  Remarks: ${remarks}`);
+    console.log('');
+    return { success: true, delivered: false, mode: 'dev_console' };
+  }
+
+  const transporter = createTransporter();
+  await transporter.sendMail({
+    from: `"ZenCity" <${process.env.SMTP_USER}>`,
+    to: toEmail,
+    subject,
+    html,
+  });
+  return { success: true, delivered: true, mode: 'smtp' };
+}
+
 module.exports = {
   isEmailConfigured,
   createTransporter,
   sendPasswordResetEmail,
+  sendStatusUpdateEmail,
 };

@@ -1,14 +1,36 @@
 const db = require('../config/db');
+const { sendStatusUpdateEmail } = require('../services/emailService');
 
 // Valid status transitions state machine
 const VALID_TRANSITIONS = {
-  SUBMITTED: ['ASSIGNED', 'REJECTED'],
-  ASSIGNED: ['IN_PROGRESS', 'REJECTED'],
+  SUBMITTED: ['ASSIGNED', 'REJECTED', 'WITHDRAWN'],
+  ASSIGNED: ['IN_PROGRESS', 'REJECTED', 'WITHDRAWN'],
   IN_PROGRESS: ['RESOLVED'],
   RESOLVED: ['CLOSED'],
   CLOSED: [],
   REJECTED: [],
+  WITHDRAWN: [],
 };
+
+// Complaints can only be (re)assigned while still open for dispatch.
+const ASSIGNABLE_STATUSES = ['SUBMITTED', 'ASSIGNED'];
+
+// Remove an uploaded file when the request is rejected after multer already stored it.
+function discardUpload(req) {
+  if (req && req.file && req.file.path) {
+    require('fs').unlink(req.file.path, () => {});
+  }
+}
+
+// Officers may open department complaints they are not assigned to, but only the
+// assigned officer (and admins) should see the citizen's contact details.
+function maskCitizenContact(complaint, user) {
+  if (user.role === 'OFFICER' && complaint.assigned_officer_id !== user.userId) {
+    complaint.citizen_email = null;
+    complaint.citizen_phone = null;
+  }
+  return complaint;
+}
 
 function calculateDueDate(priority, startDate = new Date()) {
   const slaHours = {
@@ -67,6 +89,14 @@ exports.createComplaint = async (req, res) => {
     const safePriority = (priority && ALLOWED_PRIORITIES.includes(String(priority).toUpperCase()))
       ? String(priority).toUpperCase()
       : 'MEDIUM';
+    // CRITICAL carries a 24-hour SLA, so only municipal staff may set it (via assignment).
+    if (safePriority === 'CRITICAL') {
+      discardUpload(req);
+      return res.status(422).json({
+        success: false,
+        message: 'CRITICAL priority can only be set by municipal staff. Choose HIGH for urgent issues.',
+      });
+    }
 
     const lat = latitude !== undefined && latitude !== null && latitude !== '' ? parseFloat(latitude) : null;
     const lon = longitude !== undefined && longitude !== null && longitude !== '' ? parseFloat(longitude) : null;
@@ -88,7 +118,18 @@ exports.createComplaint = async (req, res) => {
 
         // Look up default department for category
         const catRes = await client.query('SELECT default_department_id FROM categories WHERE category_id = $1', [parsedCatId]);
-        const deptId = catRes.rows[0] ? catRes.rows[0].default_department_id : null;
+        if (catRes.rows.length === 0) {
+          await client.query('ROLLBACK');
+          discardUpload(req);
+          return res.status(400).json({ success: false, message: 'Unknown category_id.' });
+        }
+        const wardRes = await client.query('SELECT 1 FROM wards WHERE ward_id = $1', [parsedWardId]);
+        if (wardRes.rows.length === 0) {
+          await client.query('ROLLBACK');
+          discardUpload(req);
+          return res.status(400).json({ success: false, message: 'Unknown ward_id.' });
+        }
+        const deptId = catRes.rows[0].default_department_id;
 
         // Insert complaint
         const insertQuery = `
@@ -130,6 +171,14 @@ exports.createComplaint = async (req, res) => {
       // Memory fallback
       const mDb = db.getMemoryDb();
       const cat = mDb.categories.find((c) => c.category_id === parsedCatId);
+      if (!cat) {
+        discardUpload(req);
+        return res.status(400).json({ success: false, message: 'Unknown category_id.' });
+      }
+      if (!mDb.wards.some((w) => w.ward_id === parsedWardId)) {
+        discardUpload(req);
+        return res.status(400).json({ success: false, message: 'Unknown ward_id.' });
+      }
       const newComplaint = {
         complaint_id: mDb.complaints.length + 1,
         user_id: userId,
@@ -141,8 +190,8 @@ exports.createComplaint = async (req, res) => {
         description: trimmedDesc,
         image: imagePath,
         location_text: trimmedLocation || '',
-        latitude: lat || 18.5204,
-        longitude: lon || 73.8567,
+        latitude: lat ?? null,
+        longitude: lon ?? null,
         priority: safePriority,
         status: 'SUBMITTED',
         due_date: dueDate.toISOString(),
@@ -204,8 +253,8 @@ exports.listComplaints = async (req, res) => {
     const userId = req.user.userId;
 
     if (db.isPostgresAvailable()) {
-      let conditions = [];
-      let params = [];
+      const conditions = [];
+      const params = [];
 
       // Role isolation
       if (userRole === 'CITIZEN') {
@@ -416,6 +465,8 @@ exports.getComplaintById = async (req, res) => {
         return res.status(403).json({ success: false, message: 'Forbidden: You can only view complaints assigned to you.' });
       }
 
+      maskCitizenContact(complaint, req.user);
+
       // Fetch status history timeline
       const histSql = `
         SELECT h.*, u.name AS changer_name, u.role AS changer_role
@@ -457,7 +508,7 @@ exports.getComplaintById = async (req, res) => {
 
       return res.json({
         success: true,
-        complaint: {
+        complaint: maskCitizenContact({
           ...c,
           category_name: cat ? cat.category_name : 'Unknown',
           category_group: cat ? cat.category_group : 'General',
@@ -469,7 +520,7 @@ exports.getComplaintById = async (req, res) => {
           feedback_rating: fb ? fb.rating : null,
           feedback_comment: fb ? fb.comment : null,
           history,
-        },
+        }, req.user),
       });
     }
   } catch (error) {
@@ -553,6 +604,24 @@ exports.updateStatus = async (req, res) => {
         );
 
         await client.query('COMMIT');
+
+        // Send email notification — fire-and-forget, non-blocking
+        const citizenRes = await db.query(
+          'SELECT email, name FROM users WHERE user_id = $1',
+          [current.user_id]
+        ).catch(() => null);
+        if (citizenRes?.rows?.[0]) {
+          sendStatusUpdateEmail({
+            toEmail: citizenRes.rows[0].email,
+            toName: citizenRes.rows[0].name,
+            complaintId: id,
+            complaintTitle: current.title,
+            oldStatus: current.status,
+            newStatus,
+            remarks: safeRemarks,
+          }).catch((err) => console.warn('[Email] Status update email failed:', err.message));
+        }
+
         return res.json({ success: true, message: `Status updated to ${newStatus}.` });
       } catch (err) {
         await client.query('ROLLBACK');
@@ -606,6 +675,19 @@ exports.updateStatus = async (req, res) => {
         created_at: new Date().toISOString(),
       });
 
+      const citizen = mDb.users ? mDb.users.find((u) => u.user_id === c.user_id) : null;
+      if (citizen) {
+        sendStatusUpdateEmail({
+          toEmail: citizen.email,
+          toName: citizen.name,
+          complaintId: id,
+          complaintTitle: c.title,
+          oldStatus: oldStatus,
+          newStatus: newStatus,
+          remarks: safeRemarks,
+        }).catch((err) => console.warn('[Email] Status update email failed:', err.message));
+      }
+
       return res.json({ success: true, message: `Status updated to ${newStatus}.` });
     }
   } catch (error) {
@@ -623,8 +705,13 @@ exports.assignComplaint = async (req, res) => {
     if (Number.isNaN(id) || id <= 0) {
       return res.status(400).json({ success: false, message: 'Invalid complaint ID. Must be a positive integer.' });
     }
-    const { department_id, assigned_officer_id, remarks } = req.body;
+    const { department_id, assigned_officer_id, remarks, priority } = req.body;
     const adminId = req.user.userId;
+
+    const newPriority = priority ? String(priority).toUpperCase() : null;
+    if (newPriority && !['LOW', 'MEDIUM', 'HIGH', 'CRITICAL'].includes(newPriority)) {
+      return res.status(422).json({ success: false, message: 'priority must be one of LOW, MEDIUM, HIGH, CRITICAL.' });
+    }
 
     const deptId = department_id ? parseInt(department_id, 10) : null;
     const officerId = assigned_officer_id ? parseInt(assigned_officer_id, 10) : null;
@@ -652,9 +739,47 @@ exports.assignComplaint = async (req, res) => {
         }
         const current = currentRes.rows[0];
 
+        if (!ASSIGNABLE_STATUSES.includes(current.status)) {
+          await client.query('ROLLBACK');
+          return res.status(409).json({
+            success: false,
+            message: `Cannot assign a complaint in ${current.status} status. Only SUBMITTED or ASSIGNED complaints can be assigned.`,
+          });
+        }
+
+        let officerDeptId = null;
+        if (officerId) {
+          const offRes = await client.query(
+            'SELECT role, is_active, department_id FROM users WHERE user_id = $1',
+            [officerId]
+          );
+          const off = offRes.rows[0];
+          if (!off || off.role !== 'OFFICER' || !off.is_active) {
+            await client.query('ROLLBACK');
+            return res.status(422).json({ success: false, message: 'assigned_officer_id must be an active OFFICER account.' });
+          }
+          officerDeptId = off.department_id;
+        }
+        if (deptId) {
+          const deptRes = await client.query('SELECT 1 FROM departments WHERE department_id = $1', [deptId]);
+          if (deptRes.rows.length === 0) {
+            await client.query('ROLLBACK');
+            return res.status(422).json({ success: false, message: 'Unknown department_id.' });
+          }
+        }
+        // Assigning only an officer must not wipe the complaint's department.
+        const finalDeptId = deptId || officerDeptId || current.department_id;
+
+        // Staff may re-prioritise on assignment; the SLA deadline restarts from the filing time.
+        const priorityChanged = !!newPriority && newPriority !== current.priority;
+        const newDue = priorityChanged ? calculateDueDate(newPriority, new Date(current.created_at)) : null;
+
         await client.query(
-          `UPDATE complaints SET department_id = $1, assigned_officer_id = $2, status = 'ASSIGNED' WHERE complaint_id = $3`,
-          [deptId, officerId, id]
+          `UPDATE complaints
+              SET department_id = $1, assigned_officer_id = $2, status = 'ASSIGNED',
+                  priority = COALESCE($4, priority), due_date = COALESCE($5, due_date)
+            WHERE complaint_id = $3`,
+          [finalDeptId, officerId, id, priorityChanged ? newPriority : null, newDue]
         );
 
         await client.query(
@@ -680,6 +805,24 @@ exports.assignComplaint = async (req, res) => {
         }
 
         await client.query('COMMIT');
+
+        // Notify citizen of assignment via email
+        const citizenRes = await db.query(
+          'SELECT email, name FROM users WHERE user_id = $1',
+          [current.user_id]
+        ).catch(() => null);
+        if (citizenRes?.rows?.[0]) {
+          sendStatusUpdateEmail({
+            toEmail: citizenRes.rows[0].email,
+            toName: citizenRes.rows[0].name,
+            complaintId: id,
+            complaintTitle: current.title,
+            oldStatus: current.status,
+            newStatus: 'ASSIGNED',
+            remarks: safeRemarks || 'Assigned to municipal department and handling officer.',
+          }).catch((err) => console.warn('[Email] Assignment email failed:', err.message));
+        }
+
         return res.json({ success: true, message: 'Complaint assigned successfully.' });
       } catch (err) {
         await client.query('ROLLBACK');
@@ -693,10 +836,32 @@ exports.assignComplaint = async (req, res) => {
       const c = mDb.complaints.find((x) => x.complaint_id === id);
       if (!c) return res.status(404).json({ success: false, message: 'Complaint not found.' });
 
+      if (!ASSIGNABLE_STATUSES.includes(c.status)) {
+        return res.status(409).json({
+          success: false,
+          message: `Cannot assign a complaint in ${c.status} status. Only SUBMITTED or ASSIGNED complaints can be assigned.`,
+        });
+      }
+      let memOfficerDeptId = null;
+      if (officerId) {
+        const off = (mDb.users || []).find((u) => u.user_id === officerId);
+        if (!off || off.role !== 'OFFICER' || !off.is_active) {
+          return res.status(422).json({ success: false, message: 'assigned_officer_id must be an active OFFICER account.' });
+        }
+        memOfficerDeptId = off.department_id;
+      }
+      if (deptId && !(mDb.departments || []).some((d) => d.department_id === deptId)) {
+        return res.status(422).json({ success: false, message: 'Unknown department_id.' });
+      }
+
       const oldStatus = c.status;
-      c.department_id = deptId;
+      c.department_id = deptId || memOfficerDeptId || c.department_id;
       c.assigned_officer_id = officerId;
       c.status = 'ASSIGNED';
+      if (newPriority && newPriority !== c.priority) {
+        c.priority = newPriority;
+        c.due_date = calculateDueDate(newPriority, new Date(c.created_at)).toISOString();
+      }
 
       mDb.history.push({
         history_id: mDb.history.length + 1,
@@ -730,6 +895,19 @@ exports.assignComplaint = async (req, res) => {
           is_read: false,
           created_at: new Date().toISOString(),
         });
+      }
+
+      const citizen = mDb.users ? mDb.users.find((u) => u.user_id === c.user_id) : null;
+      if (citizen) {
+        sendStatusUpdateEmail({
+          toEmail: citizen.email,
+          toName: citizen.name,
+          complaintId: id,
+          complaintTitle: c.title,
+          oldStatus: oldStatus,
+          newStatus: 'ASSIGNED',
+          remarks: remarks || 'Assigned to department and officer.',
+        }).catch((err) => console.warn('[Email] Assignment email failed:', err.message));
       }
 
       return res.json({ success: true, message: 'Complaint assigned successfully.' });
@@ -843,16 +1021,22 @@ exports.disputeComplaint = async (req, res) => {
 
         // Notify admin(s)
         const adminRes = await client.query(`SELECT user_id FROM users WHERE role = 'ADMIN' AND is_active = true`);
-        for (const admin of adminRes.rows) {
-          await client.query(
-            `INSERT INTO notifications (user_id, complaint_id, type, message)
-             VALUES ($1, $2, 'COMPLAINT_DISPUTED', $3)`,
-            [
-              admin.user_id,
-              id,
-              `Citizen dispute filed on complaint #${id}: '${trimmedReason}'. Reopened to IN_PROGRESS.`,
-            ]
-          );
+        if (adminRes.rows.length > 0) {
+          const adminValues = adminRes.rows
+            .map((_, i) => `($${i * 4 + 1}, $${i * 4 + 2}, 'COMPLAINT_DISPUTED', $${i * 4 + 3}, false, $${i * 4 + 4})`)
+            .join(',');
+          const adminParams = adminRes.rows.flatMap((admin) => [
+            admin.user_id,
+            id,
+            `Citizen dispute filed on complaint #${id}: '${trimmedReason}'. Reopened to IN_PROGRESS.`,
+            new Date(),
+          ]);
+          if (adminParams.length > 0) {
+            await client.query(
+              `INSERT INTO notifications (user_id, complaint_id, type, message, is_read, created_at) VALUES ${adminValues}`,
+              adminParams
+            );
+          }
         }
 
         await client.query('COMMIT');
@@ -945,6 +1129,133 @@ exports.disputeComplaint = async (req, res) => {
   }
 };
 
+exports.updateComplaint = async (req, res) => {
+  try {
+    const id = parseInt(req.params.id, 10);
+    if (Number.isNaN(id) || id <= 0) {
+      return res.status(400).json({ success: false, message: 'Invalid complaint ID.' });
+    }
+
+    const userId = req.user.userId;
+    const role = req.user.role;
+    const { title, description, location_text } = req.body;
+
+    // Citizens can only edit their own SUBMITTED complaints
+    if (role !== 'CITIZEN' && role !== 'ADMIN') {
+      return res.status(403).json({ success: false, message: 'Only citizens can edit complaints.' });
+    }
+
+    if (!title && !description && !location_text && !req.file) {
+      return res.status(422).json({ success: false, message: 'At least one field (title, description, location_text, or image) must be provided.' });
+    }
+
+    if (db.isPostgresAvailable()) {
+      const client = await db.getClient();
+      try {
+        await client.query('BEGIN');
+        const curr = await client.query('SELECT * FROM complaints WHERE complaint_id = $1 FOR UPDATE', [id]);
+        if (curr.rows.length === 0) {
+          await client.query('ROLLBACK');
+          return res.status(404).json({ success: false, message: 'Complaint not found.' });
+        }
+        const complaint = curr.rows[0];
+
+        if (role === 'CITIZEN' && complaint.user_id !== userId) {
+          await client.query('ROLLBACK');
+          return res.status(403).json({ success: false, message: 'You can only edit your own complaints.' });
+        }
+        if (complaint.status !== 'SUBMITTED' && role !== 'ADMIN') {
+          await client.query('ROLLBACK');
+          return res.status(400).json({ success: false, message: 'Only SUBMITTED complaints can be edited.' });
+        }
+
+        const newTitle = title ? String(title).trim().slice(0, 200) : complaint.title;
+        const newDesc = description ? String(description).trim().slice(0, 2000) : complaint.description;
+        const newLocation = location_text !== undefined ? String(location_text).trim().slice(0, 255) : complaint.location_text;
+        const newImage = req.file ? `/uploads/${req.file.filename}` : complaint.image;
+
+        const updated = await client.query(
+          `UPDATE complaints SET title=$1, description=$2, location_text=$3, image=$4 WHERE complaint_id=$5 RETURNING *`,
+          [newTitle, newDesc, newLocation, newImage, id]
+        );
+        await client.query('COMMIT');
+        return res.json({ success: true, complaint: updated.rows[0] });
+      } catch (err) {
+        await client.query('ROLLBACK');
+        throw err;
+      } finally {
+        client.release();
+      }
+    } else {
+      // Memory fallback
+      const mDb = db.getMemoryDb();
+      const c = mDb.complaints.find((x) => x.complaint_id === id);
+      if (!c) return res.status(404).json({ success: false, message: 'Complaint not found.' });
+      if (role === 'CITIZEN' && c.user_id !== userId) return res.status(403).json({ success: false, message: 'You can only edit your own complaints.' });
+      if (c.status !== 'SUBMITTED' && role !== 'ADMIN') return res.status(400).json({ success: false, message: 'Only SUBMITTED complaints can be edited.' });
+      if (title) c.title = String(title).trim().slice(0, 200);
+      if (description) c.description = String(description).trim().slice(0, 2000);
+      if (location_text !== undefined) c.location_text = String(location_text).trim().slice(0, 255);
+      if (req.file) c.image = `/uploads/${req.file.filename}`;
+      return res.json({ success: true, complaint: c });
+    }
+  } catch (error) {
+    console.error('Update complaint error:', error);
+    res.status(500).json({ success: false, message: 'Server error updating complaint.' });
+  }
+};
+
+exports.withdrawComplaint = async (req, res) => {
+  try {
+    const id = parseInt(req.params.id, 10);
+    if (Number.isNaN(id) || id <= 0) {
+      return res.status(400).json({ success: false, message: 'Invalid complaint ID.' });
+    }
+    const userId = req.user.userId;
+
+    if (req.user.role !== 'CITIZEN') {
+      return res.status(403).json({ success: false, message: 'Only citizens can withdraw complaints.' });
+    }
+
+    if (db.isPostgresAvailable()) {
+      const client = await db.getClient();
+      try {
+        await client.query('BEGIN');
+        const curr = await client.query('SELECT * FROM complaints WHERE complaint_id = $1 FOR UPDATE', [id]);
+        if (curr.rows.length === 0) { await client.query('ROLLBACK'); return res.status(404).json({ success: false, message: 'Complaint not found.' }); }
+        const complaint = curr.rows[0];
+        if (complaint.user_id !== userId) { await client.query('ROLLBACK'); return res.status(403).json({ success: false, message: 'You can only withdraw your own complaints.' }); }
+        if (!['SUBMITTED', 'ASSIGNED'].includes(complaint.status)) { await client.query('ROLLBACK'); return res.status(400).json({ success: false, message: `Cannot withdraw a complaint in ${complaint.status} status.` }); }
+
+        await client.query(`UPDATE complaints SET status = 'WITHDRAWN' WHERE complaint_id = $1`, [id]);
+        await client.query(
+          `INSERT INTO complaint_status_history (complaint_id, old_status, new_status, changed_by, remarks) VALUES ($1, $2, 'WITHDRAWN', $3, 'Complaint withdrawn by citizen.')`,
+          [id, complaint.status, userId]
+        );
+        await client.query('COMMIT');
+        return res.json({ success: true, message: 'Complaint withdrawn successfully.' });
+      } catch (err) {
+        await client.query('ROLLBACK');
+        throw err;
+      } finally {
+        client.release();
+      }
+    } else {
+      const mDb = db.getMemoryDb();
+      const c = mDb.complaints.find((x) => x.complaint_id === id);
+      if (!c) return res.status(404).json({ success: false, message: 'Complaint not found.' });
+      if (c.user_id !== userId) return res.status(403).json({ success: false, message: 'You can only withdraw your own complaints.' });
+      if (!['SUBMITTED', 'ASSIGNED'].includes(c.status)) return res.status(400).json({ success: false, message: `Cannot withdraw in ${c.status} status.` });
+      c.status = 'WITHDRAWN';
+      return res.json({ success: true, message: 'Complaint withdrawn successfully.' });
+    }
+  } catch (error) {
+    console.error('Withdraw complaint error:', error);
+    res.status(500).json({ success: false, message: 'Server error withdrawing complaint.' });
+  }
+};
+
 exports.VALID_TRANSITIONS = VALID_TRANSITIONS;
 exports.calculateDueDate = calculateDueDate;
+
 

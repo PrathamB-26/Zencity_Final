@@ -12,10 +12,12 @@
     "db:reset": "node scripts/reset.js",
     "db:backup": "node scripts/backup.js",
     "db:restore": "node scripts/restore.js",
-    "test": "node --test tests/*.test.js"
+    "test": "node --test tests/*.test.js",
+    "lint": "eslint . --ext .js --ignore-path .gitignore",
+    "lint:fix": "eslint . --ext .js --fix --ignore-path .gitignore"
   },
   "dependencies": {
-    "bcryptjs": "^2.4.3",
+    "bcrypt": "^6.0.0",
     "compression": "^1.8.2",
     "cors": "^2.8.5",
     "dotenv": "^16.4.7",
@@ -31,6 +33,7 @@
     "swagger-ui-express": "^5.0.1"
   },
   "devDependencies": {
-    "axios": "^1.7.9"
+    "axios": "^1.7.9",
+    "eslint": "^8.57.1"
   }
 }

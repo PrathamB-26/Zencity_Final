@@ -100,7 +100,9 @@ const validateUploadedImage = (req, res, next) => {
     if (bytesRead < 12 || !isValidImageBuffer(buffer)) {
       try {
         fs.unlinkSync(filePath);
-      } catch (_) {}
+      } catch (_) {
+        // Ignore unlink failure
+      }
       delete req.file;
       return res.status(400).json({
         success: false,
@@ -112,7 +114,9 @@ const validateUploadedImage = (req, res, next) => {
   } catch (err) {
     try {
       fs.unlinkSync(filePath);
-    } catch (_) {}
+    } catch (_) {
+      // Ignore unlink failure
+    }
     delete req.file;
     return res.status(400).json({
       success: false,
