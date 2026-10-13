@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-10-11T23:14:27.857977",
+  "generated_at": "2026-10-13T19:09:14.230621",
   "data_source": "seed_sql_parser",
   "kpis": {
     "total_complaints": 1100,
@@ -128,125 +128,152 @@
       {
         "created_month": "2024-11",
         "total_complaints": 42,
-        "resolved_complaints": 31
+        "resolved_complaints": 31,
+        "partial": false
       },
       {
         "created_month": "2024-12",
         "total_complaints": 38,
-        "resolved_complaints": 23
+        "resolved_complaints": 23,
+        "partial": false
       },
       {
         "created_month": "2025-01",
         "total_complaints": 55,
-        "resolved_complaints": 34
+        "resolved_complaints": 34,
+        "partial": false
       },
       {
         "created_month": "2025-02",
         "total_complaints": 41,
-        "resolved_complaints": 24
+        "resolved_complaints": 24,
+        "partial": false
       },
       {
         "created_month": "2025-03",
         "total_complaints": 51,
-        "resolved_complaints": 26
+        "resolved_complaints": 26,
+        "partial": false
       },
       {
         "created_month": "2025-04",
         "total_complaints": 45,
-        "resolved_complaints": 31
+        "resolved_complaints": 31,
+        "partial": false
       },
       {
         "created_month": "2025-05",
         "total_complaints": 44,
-        "resolved_complaints": 26
+        "resolved_complaints": 26,
+        "partial": false
       },
       {
         "created_month": "2025-06",
         "total_complaints": 55,
-        "resolved_complaints": 32
+        "resolved_complaints": 32,
+        "partial": false
       },
       {
         "created_month": "2025-07",
         "total_complaints": 53,
-        "resolved_complaints": 36
+        "resolved_complaints": 36,
+        "partial": false
       },
       {
         "created_month": "2025-08",
         "total_complaints": 48,
-        "resolved_complaints": 26
+        "resolved_complaints": 26,
+        "partial": false
       },
       {
         "created_month": "2025-09",
         "total_complaints": 44,
-        "resolved_complaints": 21
+        "resolved_complaints": 21,
+        "partial": false
       },
       {
         "created_month": "2025-10",
         "total_complaints": 51,
-        "resolved_complaints": 32
+        "resolved_complaints": 32,
+        "partial": false
       },
       {
         "created_month": "2025-11",
         "total_complaints": 44,
-        "resolved_complaints": 23
+        "resolved_complaints": 23,
+        "partial": false
       },
       {
         "created_month": "2025-12",
         "total_complaints": 38,
-        "resolved_complaints": 19
+        "resolved_complaints": 19,
+        "partial": false
       },
       {
         "created_month": "2026-01",
         "total_complaints": 47,
-        "resolved_complaints": 24
+        "resolved_complaints": 24,
+        "partial": false
       },
       {
         "created_month": "2026-02",
         "total_complaints": 43,
-        "resolved_complaints": 24
+        "resolved_complaints": 24,
+        "partial": false
       },
       {
         "created_month": "2026-03",
         "total_complaints": 40,
-        "resolved_complaints": 23
+        "resolved_complaints": 23,
+        "partial": false
       },
       {
         "created_month": "2026-04",
         "total_complaints": 37,
-        "resolved_complaints": 20
+        "resolved_complaints": 20,
+        "partial": false
       },
       {
         "created_month": "2026-05",
         "total_complaints": 56,
-        "resolved_complaints": 37
+        "resolved_complaints": 37,
+        "partial": false
       },
       {
         "created_month": "2026-06",
         "total_complaints": 59,
-        "resolved_complaints": 37
+        "resolved_complaints": 37,
+        "partial": false
       },
       {
         "created_month": "2026-07",
         "total_complaints": 53,
-        "resolved_complaints": 33
+        "resolved_complaints": 33,
+        "partial": false
       },
       {
         "created_month": "2026-08",
         "total_complaints": 52,
-        "resolved_complaints": 36
+        "resolved_complaints": 36,
+        "partial": false
       },
       {
         "created_month": "2026-09",
         "total_complaints": 60,
-        "resolved_complaints": 32
+        "resolved_complaints": 32,
+        "partial": false
       },
       {
         "created_month": "2026-10",
         "total_complaints": 4,
-        "resolved_complaints": 1
+        "resolved_complaints": 1,
+        "partial": true
       }
     ],
-    "trend_slope": -0.14,
+    "partial_months": [
+      "2026-10"
+    ],
+    "trend_slope": 0.34,
     "trend_direction": "stable",
     "rising_categories": [
       "Damaged Footpath",
@@ -861,6 +888,9 @@
       }
     ],
     "correlation_volume_resolution": 0.47,
+    "correlation_n": 12,
+    "correlation_p_value": 0.1253,
+    "correlation_significant": false,
     "scatter_points": [
       {
         "ward_name": "Ward 1 - Central Market",

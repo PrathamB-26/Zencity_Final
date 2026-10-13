@@ -1,7 +1,6 @@
 # ZenCity: Smart City Complaint & Analytics Platform
 
-![CI](https://github.com/YOUR_USERNAME/zencity/actions/workflows/ci.yml/badge.svg)
-![Tests](https://img.shields.io/badge/tests-passing-brightgreen)
+<!-- After pushing to GitHub, add the CI badge: ![CI](https://github.com/<owner>/<repo>/actions/workflows/ci.yml/badge.svg) -->
 ![License](https://img.shields.io/badge/license-MIT-blue)
 
 ZenCity is an end-to-end municipal complaint management and data analytics platform designed as a comprehensive mini project for **DBMS and Data Visualization**. It combines relational database integrity with statistical computing and interactive web dashboards.
@@ -59,7 +58,7 @@ React Admin Dashboard (Interactive Recharts + Python Seaborn Toggle)
 
 ## 3. Demo Login Credentials
 
-All seed accounts share the default password: **`password123`**
+All seed accounts share the default password: **`password123`** (demo data only; never deploy with these accounts, and note that new passwords must be at least 8 characters).
 
 | Role | Email Address | Password | Access Scope |
 | :--- | :--- | :--- | :--- |
@@ -91,6 +90,8 @@ Follow these step-by-step instructions to run ZenCity on your local machine:
    psql -U postgres -d zencity_db -f database/seed.sql
    ```
    *(Note: `database/seed.sql` loads 1,100 synthetic complaints with realistic seasonal spikes, status history, and feedback entries).*
+
+   **Upgrading an existing database?** Do not re-run the three files above (they would reset your data). From `backend/`, run `npm run migrate` instead; it applies the pending migrations (for example `009_withdrawn_in_views.sql` and `010_persistent_auth_state.sql`, which add the password-reset and session-revocation tables).
 
 ### Step 2: Backend Setup (Express.js)
 1. Navigate to the `backend/` folder:

@@ -14,6 +14,11 @@ Format: [Semantic Version] — YYYY-MM-DD
 - Analytics overdue flag ignores WITHDRAWN complaints
 - Creating a complaint with an unknown ward or category returns 400 instead of 500
 - Assignment requires a SUBMITTED or ASSIGNED complaint and an active OFFICER, and no longer clears the department
+- Monthly trend chart and slope exclude a partially elapsed newest month (annotated), instead of showing a false collapse; `monthly_series` flags it as `partial`
+- Ward workload vs resolution scatter now reports n and a p-value, and is labelled exploratory when not significant at 5%
+- Python `requirements.txt` pinned to the tested versions
+- Interactive "Complaints Over Time" chart hides the in-progress month, matching the Python chart
+- README: removed the static tests badge and placeholder CI badge, added the `npm run migrate` upgrade path
 
 ### Security
 - JWT is accepted only from the Authorization header (no `?token=`); chart images are fetched as blobs

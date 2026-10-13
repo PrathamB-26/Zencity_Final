@@ -333,3 +333,35 @@ def test_safe_ward_name_splitting(tmp_path):
     assert "avg_resolution_hours" in res_res
 
 
+
+
+# =============================================================================
+# Audit regressions: statistical honesty of charts
+# =============================================================================
+
+def test_correlation_p_value_helper():
+    from analysis.resolution_analysis import _correlation_p_value
+    assert _correlation_p_value(0.0, 10) == pytest.approx(1.0, abs=1e-9)
+    assert _correlation_p_value(0.47, 12) == pytest.approx(0.123, abs=0.005)
+    assert _correlation_p_value(0.9, 12) < 0.001
+
+
+def test_time_analysis_flags_partial_latest_month(tmp_path):
+    import pandas as pd
+    from analysis.time_analysis import run_time_analysis
+
+    dates = (
+        list(pd.date_range("2026-06-02", periods=10, freq="2D"))
+        + list(pd.date_range("2026-07-01", periods=12, freq="2D"))
+        + list(pd.date_range("2026-08-01", periods=14, freq="2D"))
+        + [pd.Timestamp("2026-09-02"), pd.Timestamp("2026-09-03")]
+    )
+    df = pd.DataFrame({"created_at": pd.to_datetime(dates, utc=True)})
+    df["complaint_id"] = range(1, len(df) + 1)
+    df["resolved_at"] = pd.NaT
+    df["category_name"] = "Roads"
+    df["created_month"] = df["created_at"].dt.strftime("%Y-%m")
+    result = run_time_analysis(df, str(tmp_path))
+    assert result["partial_months"], "newest month should be flagged as incomplete"
+    flags = [row.get("partial") for row in result["monthly_series"]]
+    assert flags[-1] is True and not any(flags[:-1])

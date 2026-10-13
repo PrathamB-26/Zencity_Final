@@ -1,3 +1,4 @@
+import math
 import os
 import matplotlib
 matplotlib.use("Agg")
@@ -5,6 +6,55 @@ import matplotlib.pyplot as plt
 import seaborn as sns
 import pandas as pd
 import numpy as np
+
+def _betacf(a, b, x, max_iter=200, eps=3e-12):
+    """Continued fraction for the regularized incomplete beta function (Lentz's method)."""
+    qab, qap, qam = a + b, a + 1.0, a - 1.0
+    c, d = 1.0, 1.0 - qab * x / qap
+    d = 1.0 / (d if abs(d) > 1e-300 else 1e-300)
+    h = d
+    for m in range(1, max_iter + 1):
+        m2 = 2 * m
+        aa = m * (b - m) * x / ((qam + m2) * (a + m2))
+        d = 1.0 + aa * d
+        d = 1.0 / (d if abs(d) > 1e-300 else 1e-300)
+        c = 1.0 + aa / c
+        c = c if abs(c) > 1e-300 else 1e-300
+        h *= d * c
+        aa = -(a + m) * (qab + m) * x / ((a + m2) * (qap + m2))
+        d = 1.0 + aa * d
+        d = 1.0 / (d if abs(d) > 1e-300 else 1e-300)
+        c = 1.0 + aa / c
+        c = c if abs(c) > 1e-300 else 1e-300
+        delta = d * c
+        h *= delta
+        if abs(delta - 1.0) < eps:
+            break
+    return h
+
+
+def _betainc(a, b, x):
+    if x <= 0.0:
+        return 0.0
+    if x >= 1.0:
+        return 1.0
+    bt = math.exp(math.lgamma(a + b) - math.lgamma(a) - math.lgamma(b)
+                  + a * math.log(x) + b * math.log(1.0 - x))
+    if x < (a + 1.0) / (a + b + 2.0):
+        return bt * _betacf(a, b, x) / a
+    return 1.0 - bt * _betacf(b, a, 1.0 - x) / b
+
+
+def _correlation_p_value(r, n):
+    """Two-sided p-value for Pearson r with n points (None when it cannot be computed)."""
+    if n < 3 or r is None or math.isnan(r):
+        return None
+    if abs(r) >= 1.0:
+        return 0.0
+    df = n - 2
+    t_sq = r * r * df / (1.0 - r * r)
+    return float(_betainc(df / 2.0, 0.5, df / (df + t_sq)))
+
 
 def run_resolution_analysis(df, output_dir):
     """
@@ -150,11 +200,14 @@ def run_resolution_analysis(df, output_dir):
         ax.annotate(short_name, (row["volume"] + 0.8, row["avg_res_days"]),
                     fontsize=8.5, color="#374151")
 
-    # Correlation calculation with NumPy
-    if len(ward_stats) > 1:
+    # Correlation calculation with NumPy, plus a two-sided p-value (Student t, n-2 df)
+    n_points = len(ward_stats)
+    if n_points > 1:
         corr = np.corrcoef(ward_stats["volume"], ward_stats["avg_res_days"])[0, 1]
     else:
         corr = 0.0
+    p_value = _correlation_p_value(corr, n_points)
+    significant = p_value is not None and p_value < 0.05
 
     ax.spines["top"].set_visible(False)
     ax.spines["right"].set_visible(False)
@@ -162,8 +215,13 @@ def run_resolution_analysis(df, output_dir):
     ax.spines["bottom"].set_color("#d1d5db")
     ax.grid(True, linestyle="--", alpha=0.3, color="#9ca3af")
 
-    plt.title(f"Ward Workload vs Avg Resolution Duration (Correlation: {corr:+.2f})",
-              fontsize=13, fontweight="bold", pad=15, color="#111827")
+    p_text = f"p = {p_value:.2f}" if p_value is not None else "p n/a"
+    plt.title(f"Ward Workload vs Avg Resolution Duration (r = {corr:+.2f}, n = {n_points} wards, {p_text})",
+              fontsize=12, fontweight="bold", pad=15, color="#111827")
+    if not significant:
+        ax.annotate("Exploratory only: not statistically significant at the 5% level",
+                    xy=(0.01, 0.97), xycoords="axes fraction", fontsize=8.5, va="top",
+                    color="#6b7280", style="italic")
     plt.xlabel("Ward Complaint Volume", fontsize=10, fontweight="600", labelpad=10, color="#374151")
     plt.ylabel("Average Resolution Time (Days)", fontsize=10, fontweight="600", labelpad=10, color="#374151")
     plt.tight_layout()
@@ -186,5 +244,8 @@ def run_resolution_analysis(df, output_dir):
         "priority_resolution_hours": priority_res,
         "box_plot_data": box_plot_data,
         "correlation_volume_resolution": round(float(corr), 2),
+        "correlation_n": int(n_points),
+        "correlation_p_value": round(float(p_value), 4) if p_value is not None else None,
+        "correlation_significant": bool(significant),
         "scatter_points": scatter_points
     }

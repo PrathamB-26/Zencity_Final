@@ -106,7 +106,10 @@ export default function AdminAnalyticsDashboard() {
 
   const kpis = data?.kpis || {};
   const catStats = data?.category_statistics?.category_breakdown || [];
-  const monthlyStats = data?.time_statistics?.monthly_series || [];
+  const allMonthlyStats = data?.time_statistics?.monthly_series || [];
+  // The newest month is hidden while it is still in progress, so the line does not show a false collapse.
+  const monthlyStats = allMonthlyStats.filter((m) => !m.partial);
+  const partialMonths = data?.time_statistics?.partial_months || [];
   const wardStats = data?.ward_statistics?.ward_breakdown || [];
   const deptStats = data?.department_statistics?.department_breakdown || [];
   const resStats = data?.resolution_statistics || {};
@@ -211,7 +214,7 @@ export default function AdminAnalyticsDashboard() {
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           <ChartPanel
             title="Complaints Over Time"
-            description={`Monthly volume with regression slope: ${data?.time_statistics?.trend_slope || '0.0'} (${data?.time_statistics?.trend_direction || 'neutral'})`}
+            description={`Monthly volume with regression slope: ${data?.time_statistics?.trend_slope || '0.0'} (${data?.time_statistics?.trend_direction || 'neutral'})${partialMonths.length ? `. ${partialMonths.join(', ')} omitted: month incomplete` : ''}`}
             pythonChartName="complaints_over_time.png"
             isPythonMode={chartMode.time === 'python'}
             onToggleMode={() => toggleChartMode('time')}
