@@ -44,8 +44,8 @@ export function ProtectedRoute({ children, allowedRoles }) {
 
   if (loading) {
     return (
-      <div data-testid="auth-loading" className="min-h-screen flex items-center justify-center bg-civic-surface">
-        <div className="w-8 h-8 border-4 border-civic border-t-transparent rounded-full animate-spin"></div>
+      <div data-testid="auth-loading" className="min-h-screen flex items-center justify-center bg-page">
+        <div className="w-8 h-8 border-4 border-brand border-t-transparent rounded-full animate-spin"></div>
       </div>
     );
   }

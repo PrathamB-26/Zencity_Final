@@ -82,10 +82,10 @@ export default function ReportsPage() {
   return (
     <div className="space-y-6 max-w-4xl mx-auto">
       {/* Top Header Card */}
-      <div className="bg-white border border-gray-200 rounded-xl p-6 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4 no-print">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 no-print">
         <div>
-          <h1 className="text-xl font-bold text-gray-900">Municipal Summary Report</h1>
-          <p className="text-xs text-gray-500 mt-1">Exportable executive summary of civic operations and resolution metrics</p>
+          <h1 className="font-display text-3xl font-bold text-ink">Summary report</h1>
+          <p className="text-muted mt-1">Totals for complaints and resolution times, ready to export or print.</p>
         </div>
         <div className="flex items-center gap-2">
           <Button
@@ -103,35 +103,35 @@ export default function ReportsPage() {
       </div>
 
       {/* Dataset CSV Export Card */}
-      <div className="bg-white border border-gray-200 rounded-xl p-6 shadow-sm no-print">
+      <div className="bg-panel border border-line rounded-panel p-6 no-print">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
-            <h2 className="text-sm font-bold text-gray-900 flex items-center gap-2">
-              <HiArrowDownTray className="w-4 h-4 text-civic" /> Export Raw Complaints Dataset
+            <h2 className="font-display text-sm font-bold text-ink flex items-center gap-2">
+              <HiArrowDownTray className="w-4 h-4 text-brand-ink" /> Export Raw Complaints Dataset
             </h2>
-            <p className="text-xs text-gray-500 mt-0.5">
+            <p className="text-xs text-muted mt-0.5">
               Download comprehensive tabular records including ward, department, priority, and resolution duration.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2 text-xs">
             <div className="flex items-center gap-1.5">
-              <label htmlFor="export-from" className="text-gray-500 font-medium">From:</label>
+              <label htmlFor="export-from" className="text-muted font-medium">From:</label>
               <input
                 id="export-from"
                 type="date"
                 value={exportFrom}
                 onChange={(e) => setExportFrom(e.target.value)}
-                className="px-2.5 py-1.5 border border-gray-300 rounded-lg text-xs bg-white focus:ring-1 focus:ring-civic"
+                className="px-2.5 py-1.5 border border-line-strong rounded-control text-xs bg-panel focus:ring-1 focus:ring-brand-ink"
               />
             </div>
             <div className="flex items-center gap-1.5">
-              <label htmlFor="export-to" className="text-gray-500 font-medium">To:</label>
+              <label htmlFor="export-to" className="text-muted font-medium">To:</label>
               <input
                 id="export-to"
                 type="date"
                 value={exportTo}
                 onChange={(e) => setExportTo(e.target.value)}
-                className="px-2.5 py-1.5 border border-gray-300 rounded-lg text-xs bg-white focus:ring-1 focus:ring-civic"
+                className="px-2.5 py-1.5 border border-line-strong rounded-control text-xs bg-panel focus:ring-1 focus:ring-brand-ink"
               />
             </div>
             <Button
@@ -147,44 +147,44 @@ export default function ReportsPage() {
       </div>
 
       {/* Printable Report Canvas */}
-      <div className="bg-white border border-gray-200 rounded-xl p-8 shadow-sm space-y-6 print:border-none print:shadow-none print:p-0">
-        <div className="border-b border-gray-200 pb-4">
+      <div className="bg-panel border border-line rounded-panel p-8 space-y-6 print:border-none print:shadow-none print:p-0">
+        <div className="border-b border-line pb-4">
           <div className="flex items-center justify-between">
-            <h2 className="text-2xl font-black text-gray-900">ZenCity Municipal Report</h2>
-            <span className="text-xs text-gray-500">Date: {new Date().toLocaleDateString()}</span>
+            <h2 className="font-display text-2xl font-black text-ink">ZenCity Municipal Report</h2>
+            <span className="text-xs text-muted">Date: {new Date().toLocaleDateString()}</span>
           </div>
-          <p className="text-xs text-gray-500 mt-1">Smart City Complaint & DBMS Analytics Platform</p>
+          <p className="text-xs text-muted mt-1">Smart City Complaint & DBMS Analytics Platform</p>
         </div>
 
         {/* Executive KPIs */}
         <div>
-          <h3 className="text-sm font-bold uppercase text-gray-700 tracking-wider mb-3">1. Executive Overview</h3>
-          <div className="grid grid-cols-4 gap-4 text-center border border-gray-200 rounded-lg p-4 bg-gray-50/50">
+          <h3 className="font-display text-sm font-bold text-ink-soft mb-3">1. Executive Overview</h3>
+          <div className="grid grid-cols-4 gap-4 text-center border border-line rounded-control p-4 bg-sunken/50">
             <div>
-              <span className="text-xl font-bold text-gray-900 block">{kpis.total_complaints}</span>
-              <span className="text-xs text-gray-500">Total Cases</span>
+              <span className="text-xl font-bold text-ink block">{kpis.total_complaints}</span>
+              <span className="text-xs text-muted">Total Cases</span>
             </div>
             <div>
-              <span className="text-xl font-bold text-emerald-700 block">{kpis.resolution_rate}%</span>
-              <span className="text-xs text-gray-500">Resolution Rate</span>
+              <span className="text-xl font-bold text-cleared-ink block">{kpis.resolution_rate}%</span>
+              <span className="text-xs text-muted">Resolution Rate</span>
             </div>
             <div>
-              <span className="text-xl font-bold text-gray-900 block">{kpis.average_resolution_time_days} days</span>
-              <span className="text-xs text-gray-500">Avg Resolution Speed</span>
+              <span className="text-xl font-bold text-ink block">{kpis.average_resolution_time_days} days</span>
+              <span className="text-xs text-muted">Avg Resolution Speed</span>
             </div>
             <div>
-              <span className="text-xl font-bold text-amber-600 block">{kpis.average_citizen_rating} ★</span>
-              <span className="text-xs text-gray-500">Citizen Rating</span>
+              <span className="text-xl font-bold text-warn-ink block">{kpis.average_citizen_rating} ★</span>
+              <span className="text-xs text-muted">Citizen Rating</span>
             </div>
           </div>
         </div>
 
         {/* Department Table */}
         <div>
-          <h3 className="text-sm font-bold uppercase text-gray-700 tracking-wider mb-3">2. Department Performance</h3>
+          <h3 className="font-display text-sm font-bold text-ink-soft mb-3">2. Department Performance</h3>
           <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-gray-200 text-xs border border-gray-200">
-              <thead className="bg-gray-50 text-gray-600 font-semibold">
+            <table className="min-w-full divide-y divide-line text-xs border border-line">
+              <thead className="bg-sunken text-ink-soft font-semibold">
                 <tr>
                   <th className="p-2 text-left">Department</th>
                   <th className="p-2 text-right">Assigned</th>
@@ -194,13 +194,13 @@ export default function ReportsPage() {
                   <th className="p-2 text-right">Avg Days</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-gray-100">
+              <tbody className="divide-y divide-line-soft">
                 {deptStats.map((d) => (
                   <tr key={d.department_name}>
                     <td className="p-2 font-medium">{d.department_name}</td>
                     <td className="p-2 text-right">{d.total_assigned}</td>
-                    <td className="p-2 text-right text-emerald-600 font-semibold">{d.resolved_count}</td>
-                    <td className="p-2 text-right text-amber-600">{d.pending_count}</td>
+                    <td className="p-2 text-right text-cleared-ink font-semibold">{d.resolved_count}</td>
+                    <td className="p-2 text-right text-warn-ink">{d.pending_count}</td>
                     <td className="p-2 text-right font-bold">{d.resolution_rate}%</td>
                     <td className="p-2 text-right">{d.avg_res_days}d</td>
                   </tr>
@@ -212,22 +212,22 @@ export default function ReportsPage() {
 
         {/* Top Problem Categories */}
         <div>
-          <h3 className="text-sm font-bold uppercase text-gray-700 tracking-wider mb-3">3. Major Civic Categories</h3>
+          <h3 className="font-display text-sm font-bold text-ink-soft mb-3">3. Major Civic Categories</h3>
           <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-gray-200 text-xs border border-gray-200">
-              <thead className="bg-gray-50 text-gray-600 font-semibold">
+            <table className="min-w-full divide-y divide-line text-xs border border-line">
+              <thead className="bg-sunken text-ink-soft font-semibold">
                 <tr>
                   <th className="p-2 text-left">Category</th>
                   <th className="p-2 text-right">Complaint Count</th>
                   <th className="p-2 text-right">Share of Total</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-gray-100">
+              <tbody className="divide-y divide-line-soft">
                 {catStats.slice(0, 6).map((c) => (
                   <tr key={c.category_name}>
                     <td className="p-2 font-medium">{c.category_name}</td>
-                    <td className="p-2 text-right font-bold text-gray-900">{c.count}</td>
-                    <td className="p-2 text-right text-gray-600">{c.percentage}%</td>
+                    <td className="p-2 text-right font-bold text-ink">{c.count}</td>
+                    <td className="p-2 text-right text-ink-soft">{c.percentage}%</td>
                   </tr>
                 ))}
               </tbody>

@@ -14,19 +14,17 @@ export default function MobileDrawer({ isOpen, onClose }) {
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 lg:hidden flex" role="dialog" aria-modal="true" aria-label="Mobile Navigation Menu">
-      {/* Backdrop */}
-      <div className="fixed inset-0 bg-black/40 backdrop-blur-sm" onClick={onClose} aria-hidden="true" />
-
-      {/* Drawer */}
-      <div className="relative w-64 max-w-[80%] bg-white shadow-xl flex flex-col h-full z-10 animate-slide-right">
-        <div className="p-4 flex items-center justify-between border-b border-gray-200">
-          <span className="font-bold text-gray-900">ZenCity Menu</span>
-          <button onClick={onClose} className="p-1 rounded text-gray-400 hover:text-gray-700" aria-label="Close navigation menu">
-            <HiXMark className="w-6 h-6" />
-          </button>
-        </div>
-        <div className="flex-1 overflow-y-auto">
+    <div className="fixed inset-0 z-50 lg:hidden flex" role="dialog" aria-modal="true" aria-label="Navigation menu">
+      <div className="fixed inset-0 bg-black/55 animate-fade-in" onClick={onClose} aria-hidden="true" />
+      <div className="relative bg-rail flex flex-col h-full z-10 animate-slide-right shadow-overlay">
+        <button
+          onClick={onClose}
+          className="absolute top-3 right-3 p-1.5 rounded-control text-rail-muted hover:text-white z-10"
+          aria-label="Close navigation menu"
+        >
+          <HiXMark className="w-5 h-5" />
+        </button>
+        <div className="flex-1 overflow-y-auto pt-8 [&>aside]:h-full [&>aside]:static">
           <Sidebar onClose={onClose} />
         </div>
       </div>

@@ -8,7 +8,7 @@ import PriorityBadge from '../../components/PriorityBadge';
 import Button from '../../components/Button';
 import LoadingSkeleton from '../../components/LoadingSkeleton';
 import { getMapDefaultCenter, getMapDefaultZoom } from '../../config/mapConfig';
-import { HiMapPin, HiXMark } from 'react-icons/hi2';
+import { HiXMark } from 'react-icons/hi2';
 
 // Leaflet custom marker icons by priority
 const createPin = (color) =>
@@ -20,10 +20,10 @@ const createPin = (color) =>
   });
 
 const PIN_ICONS = {
-  CRITICAL: createPin('#dc2626'), // red
-  HIGH: createPin('#ea580c'),     // orange
-  MEDIUM: createPin('#2d6a4f'),   // civic green
-  LOW: createPin('#6b7280'),      // gray
+  CRITICAL: createPin('#be3228'), // red
+  HIGH: createPin('#d98a00'),     // orange
+  MEDIUM: createPin('#174a8b'),   // civic green
+  LOW: createPin('#6b7a8d'),      // gray
 };
 
 /**
@@ -121,13 +121,13 @@ export default function CityComplaintMap() {
   return (
     <div className="space-y-4">
       {/* Header & Filter Controls */}
-      <div className="bg-white border border-gray-200 rounded-xl p-4 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div>
-          <h1 className="text-xl font-bold text-gray-900 flex items-center gap-2">
-            <HiMapPin className="w-5 h-5 text-civic" /> City Complaint Map
+          <h1 className="font-display text-3xl font-bold text-ink">
+            City map
           </h1>
-          <p className="text-xs text-gray-500 mt-0.5">
-            Geographic spatial distribution showing {complaints.length} geo-tagged civic cases
+          <p className="text-muted mt-1">
+            {complaints.length} complaints with a location on the map
           </p>
         </div>
 
@@ -135,7 +135,7 @@ export default function CityComplaintMap() {
           <select
             value={status}
             onChange={(e) => setStatus(e.target.value)}
-            className="px-2.5 py-1.5 border border-gray-300 rounded-lg bg-white"
+            className="px-2.5 py-1.5 border border-line-strong rounded-control bg-panel"
           >
             <option value="">All Statuses</option>
             <option value="SUBMITTED">Submitted</option>
@@ -148,7 +148,7 @@ export default function CityComplaintMap() {
           <select
             value={priority}
             onChange={(e) => setPriority(e.target.value)}
-            className="px-2.5 py-1.5 border border-gray-300 rounded-lg bg-white"
+            className="px-2.5 py-1.5 border border-line-strong rounded-control bg-panel"
           >
             <option value="">All Priorities</option>
             <option value="CRITICAL">Critical</option>
@@ -160,7 +160,7 @@ export default function CityComplaintMap() {
           <select
             value={wardId}
             onChange={(e) => setWardId(e.target.value)}
-            className="px-2.5 py-1.5 border border-gray-300 rounded-lg bg-white"
+            className="px-2.5 py-1.5 border border-line-strong rounded-control bg-panel"
           >
             <option value="">All Wards</option>
             {wards.map((w) => (
@@ -182,15 +182,15 @@ export default function CityComplaintMap() {
       </div>
 
       {/* Map Canvas */}
-      <div className="bg-white border border-gray-200 rounded-xl overflow-hidden shadow-sm relative h-[680px]">
+      <div className="bg-panel border border-line rounded-panel overflow-hidden relative h-[680px]">
         {loading && (
-          <div className="absolute top-4 right-4 z-[1000] bg-white/90 backdrop-blur-sm px-3 py-1.5 rounded-lg border border-gray-200 shadow text-xs text-gray-600 flex items-center gap-2">
-            <span className="w-2 h-2 rounded-full bg-civic animate-ping" />
+          <div className="absolute top-4 right-4 z-[1000] bg-panel/90 backdrop-blur-sm px-3 py-1.5 rounded-control border border-line shadow text-xs text-ink-soft flex items-center gap-2">
+            <span className="w-2 h-2 rounded-full bg-brand animate-ping" />
             Updating viewport...
           </div>
         )}
         {!loading && complaints.length === 0 && (
-          <div className="absolute top-4 left-1/2 -translate-x-1/2 z-[1000] bg-white/95 backdrop-blur-sm px-4 py-2 rounded-lg border border-gray-200 shadow-md text-xs text-gray-600 font-medium">
+          <div className="absolute top-4 left-1/2 -translate-x-1/2 z-[1000] bg-panel/95 backdrop-blur-sm px-4 py-2 rounded-control border border-line text-xs text-ink-soft font-medium">
             No geo-tagged complaints match the selected filter criteria or visible viewport.
           </div>
         )}
@@ -211,23 +211,23 @@ export default function CityComplaintMap() {
               <Marker key={c.complaint_id} position={[lat, lon]} icon={icon}>
                 <Popup>
                   <div className="p-1 space-y-1.5 max-w-xs text-xs font-sans">
-                    <div className="flex items-center justify-between gap-2 border-b border-gray-100 pb-1">
-                      <span className="font-bold text-gray-900">Case #{c.complaint_id}</span>
+                    <div className="flex items-center justify-between gap-2 border-b border-line-soft pb-1">
+                      <span className="font-bold text-ink">Case #{c.complaint_id}</span>
                       <StatusBadge status={c.status} />
                     </div>
-                    <h4 className="font-semibold text-gray-800 text-xs">{c.title}</h4>
-                    <p className="text-[11px] text-gray-600 line-clamp-2">{c.description}</p>
-                    <div className="text-[10px] text-gray-400 space-y-0.5 pt-1">
+                    <h4 className="font-semibold text-ink text-xs">{c.title}</h4>
+                    <p className="text-[11px] text-ink-soft line-clamp-2">{c.description}</p>
+                    <div className="text-[10px] text-faint space-y-0.5 pt-1">
                       <div>Category: <strong>{c.category_name}</strong></div>
                       <div>Ward: <strong>{c.ward_name}</strong></div>
                       <div>Reported: {new Date(c.created_at).toLocaleDateString()}</div>
                     </div>
-                    <div className="pt-1.5 border-t border-gray-100">
+                    <div className="pt-1.5 border-t border-line-soft">
                       <Link
                         to={`/citizen/complaints/${c.complaint_id}`}
-                        className="font-bold text-civic hover:underline block text-right"
+                        className="font-bold text-brand-ink hover:underline block text-right"
                       >
-                        View Case Record →
+                        Open complaint
                       </Link>
                     </div>
                   </div>
@@ -238,22 +238,22 @@ export default function CityComplaintMap() {
         </MapContainer>
 
         {/* Floating Map Legend */}
-        <div className="absolute bottom-5 right-5 z-[1000] bg-white/95 backdrop-blur-sm p-3 rounded-lg border border-gray-200 shadow-md text-xs space-y-1.5 pointer-events-auto">
-          <span className="font-bold text-gray-700 block uppercase text-[10px] tracking-wider">Priority Legend</span>
+        <div className="absolute bottom-5 right-5 z-[1000] bg-panel/95 backdrop-blur-sm p-3 rounded-control border border-line text-xs space-y-1.5 pointer-events-auto">
+          <span className="font-bold text-ink-soft block text-[10px]">Priority Legend</span>
           <div className="flex items-center gap-2">
-            <span className="w-3 h-3 rounded-full bg-red-600" />
+            <span className="w-3 h-3 rounded-full bg-signal" />
             <span>Critical SLA (24h)</span>
           </div>
           <div className="flex items-center gap-2">
-            <span className="w-3 h-3 rounded-full bg-orange-500" />
+            <span className="w-3 h-3 rounded-full bg-warn" />
             <span>High (48h)</span>
           </div>
           <div className="flex items-center gap-2">
-            <span className="w-3 h-3 rounded-full bg-civic" />
+            <span className="w-3 h-3 rounded-full bg-brand" />
             <span>Medium Priority</span>
           </div>
           <div className="flex items-center gap-2">
-            <span className="w-3 h-3 rounded-full bg-gray-500" />
+            <span className="w-3 h-3 rounded-full bg-faint" />
             <span>Low Priority</span>
           </div>
         </div>

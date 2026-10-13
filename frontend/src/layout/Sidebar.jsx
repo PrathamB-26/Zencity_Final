@@ -18,74 +18,107 @@ import {
   HiMagnifyingGlass,
 } from 'react-icons/hi2';
 
+const citizenNav = [
+  {
+    items: [
+      { label: 'Overview', to: '/citizen/dashboard', icon: HiChartBar },
+      { label: 'Report a problem', to: '/citizen/report', icon: HiPlusCircle },
+      { label: 'My complaints', to: '/citizen/complaints', icon: HiClipboardDocumentList },
+      { label: 'Track by number', to: '/citizen/track', icon: HiMagnifyingGlass },
+    ],
+  },
+  {
+    items: [
+      { label: 'Notifications', to: '/citizen/notifications', icon: HiBell },
+      { label: 'Profile', to: '/citizen/profile', icon: HiUserCircle },
+    ],
+  },
+];
+
+const officerNav = [
+  {
+    items: [
+      { label: 'Overview', to: '/officer/dashboard', icon: HiChartBar },
+      { label: 'Assigned complaints', to: '/officer/assigned', icon: HiBriefcase },
+      { label: 'Profile', to: '/officer/profile', icon: HiUserCircle },
+    ],
+  },
+];
+
+const adminNav = [
+  {
+    title: 'Operations',
+    items: [
+      { label: 'Dashboard', to: '/admin/dashboard', icon: HiChartBar },
+      { label: 'Complaints', to: '/admin/complaints', icon: HiClipboardDocumentList },
+      { label: 'City map', to: '/admin/map', icon: HiMapPin },
+    ],
+  },
+  {
+    title: 'People and places',
+    items: [
+      { label: 'Users', to: '/admin/users', icon: HiUsers },
+      { label: 'Officers', to: '/admin/officers', icon: HiBriefcase },
+      { label: 'Departments', to: '/admin/departments', icon: HiBuildingOffice2 },
+      { label: 'Categories', to: '/admin/categories', icon: HiTag },
+      { label: 'Wards', to: '/admin/wards', icon: HiMap },
+    ],
+  },
+  {
+    title: 'System',
+    items: [
+      { label: 'Reports', to: '/admin/reports', icon: HiDocumentText },
+      { label: 'Settings', to: '/admin/settings', icon: HiCog6Tooth },
+    ],
+  },
+];
+
 export default function Sidebar({ onClose }) {
   const { role } = useAuth();
-
-  const citizenNav = [
-    { label: 'Dashboard', to: '/citizen/dashboard', icon: HiChartBar },
-    { label: 'Report a Problem', to: '/citizen/report', icon: HiPlusCircle },
-    { label: 'My Complaints', to: '/citizen/complaints', icon: HiClipboardDocumentList },
-    { label: 'Track Complaint', to: '/citizen/track', icon: HiMagnifyingGlass },
-    { label: 'Notifications', to: '/citizen/notifications', icon: HiBell },
-    { label: 'Profile', to: '/citizen/profile', icon: HiUserCircle },
-  ];
-
-  const officerNav = [
-    { label: 'Operational Dashboard', to: '/officer/dashboard', icon: HiChartBar },
-    { label: 'Assigned Complaints', to: '/officer/assigned', icon: HiBriefcase },
-    { label: 'Profile', to: '/officer/profile', icon: HiUserCircle },
-  ];
-
-  const adminNav = [
-    { label: 'Analytics Dashboard', to: '/admin/dashboard', icon: HiChartBar },
-    { label: 'Complaint Management', to: '/admin/complaints', icon: HiClipboardDocumentList },
-    { label: 'City Complaint Map', to: '/admin/map', icon: HiMapPin },
-    { label: 'Users Directory', to: '/admin/users', icon: HiUsers },
-    { label: 'Municipal Officers', to: '/admin/officers', icon: HiBriefcase },
-    { label: 'Departments', to: '/admin/departments', icon: HiBuildingOffice2 },
-    { label: 'Categories', to: '/admin/categories', icon: HiTag },
-    { label: 'Wards & Zones', to: '/admin/wards', icon: HiMap },
-    { label: 'Summary Reports', to: '/admin/reports', icon: HiDocumentText },
-    { label: 'System Settings', to: '/admin/settings', icon: HiCog6Tooth },
-  ];
-
-  const items = role === 'ADMIN' ? adminNav : role === 'OFFICER' ? officerNav : citizenNav;
+  const groups = role === 'ADMIN' ? adminNav : role === 'OFFICER' ? officerNav : citizenNav;
 
   return (
-    <aside className="w-64 bg-white border-r border-gray-200 flex flex-col h-[calc(100vh-4rem)] sticky top-16 select-none">
-      <div className="p-4 border-b border-gray-100 flex items-center justify-between">
-        <span className="text-xs font-bold uppercase tracking-wider text-gray-400">
-          {role === 'ADMIN' ? 'MUNICIPAL ADMIN' : role === 'OFFICER' ? 'DEPARTMENT WORKFLOW' : 'CITIZEN PORTAL'}
-        </span>
-      </div>
-
-      <nav className="flex-1 px-3 py-4 space-y-1 overflow-y-auto">
-        {items.map((item) => {
-          const Icon = item.icon;
-          return (
-            <NavLink
-              key={item.to}
-              to={item.to}
-              onClick={onClose}
-              className={({ isActive }) =>
-                `flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition ${
-                  isActive
-                    ? 'bg-civic-pale text-civic-dark font-semibold'
-                    : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50'
-                }`
-              }
-            >
-              <Icon className="w-5 h-5 flex-shrink-0" />
-              <span>{item.label}</span>
-            </NavLink>
-          );
-        })}
+    <aside className="w-60 bg-rail text-rail-ink flex flex-col h-[calc(100vh-3.5rem)] sticky top-14 select-none border-r border-rail-line">
+      <nav className="flex-1 px-3 py-4 overflow-y-auto" aria-label="Main">
+        {groups.map((group, gi) => (
+          <div key={gi} className={gi > 0 ? 'mt-5 pt-4 border-t border-rail-line' : ''}>
+            {group.title && <p className="px-3 mb-1.5 text-xs font-semibold text-rail-muted">{group.title}</p>}
+            <ul className="space-y-0.5">
+              {group.items.map((item) => {
+                const Icon = item.icon;
+                return (
+                  <li key={item.to}>
+                    <NavLink
+                      to={item.to}
+                      onClick={onClose}
+                      className={({ isActive }) =>
+                        `relative flex items-center gap-3 pl-4 pr-3 py-2 rounded-control text-sm transition-colors ${
+                          isActive
+                            ? 'bg-rail-active/10 text-white font-semibold'
+                            : 'text-rail-ink/80 hover:text-white hover:bg-rail-active/5'
+                        }`
+                      }
+                    >
+                      {({ isActive }) => (
+                        <>
+                          {isActive && (
+                            <span
+                              aria-hidden="true"
+                              className="absolute left-1 top-1/2 -translate-y-1/2 w-[3px] h-5 rounded-sm bg-lane"
+                            />
+                          )}
+                          <Icon className={`w-5 h-5 flex-shrink-0 ${isActive ? 'text-lane' : 'text-rail-muted'}`} />
+                          <span>{item.label}</span>
+                        </>
+                      )}
+                    </NavLink>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        ))}
       </nav>
-
-      <div className="p-4 border-t border-gray-100 text-xs text-gray-400">
-        <p className="font-semibold text-gray-600">ZenCity Platform</p>
-        <p>DBMS & Data Visualization</p>
-      </div>
     </aside>
   );
 }

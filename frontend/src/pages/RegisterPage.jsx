@@ -77,25 +77,24 @@ export default function RegisterPage() {
   };
 
   return (
-    <div className="max-w-md mx-auto my-10 bg-white border border-gray-200 rounded-2xl p-8 shadow-sm">
-      <div className="text-center mb-6">
-        <h2 className="text-2xl font-bold text-gray-900">Create Citizen Account</h2>
-        <p className="text-xs text-gray-500 mt-1">Join municipal civic monitoring and problem reporting</p>
-      </div>
+    <div className="max-w-md mx-auto my-6 sm:my-12">
+      <h1 className="font-display text-3xl font-bold text-ink">Create an account</h1>
+      <p className="text-muted mt-1.5 mb-6">Report problems in your ward and follow each one until it is fixed.</p>
+      <div className="bg-panel border border-line rounded-panel p-6 sm:p-8">
 
       {error && (
-        <div role="alert" aria-live="polite" className="mb-5 p-3 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 text-xs font-medium">
+        <div role="alert" aria-live="polite" className="mb-5 p-3 rounded-control bg-signal-soft border border-signal-line text-signal-ink text-sm font-medium">
           {error}
         </div>
       )}
 
       <form onSubmit={handleSubmit} className="space-y-4">
         <div>
-          <label className="block text-xs font-semibold text-gray-700 mb-1" htmlFor="reg-name">
-            Full Name <span className="text-rose-500">*</span>
+          <label className="block text-sm font-semibold text-ink mb-1.5" htmlFor="reg-name">
+            Full Name <span className="text-signal-ink">*</span>
           </label>
           <div className="relative">
-            <span className="absolute inset-y-0 left-0 pl-3 flex items-center text-gray-400">
+            <span className="absolute inset-y-0 left-0 pl-3 flex items-center text-faint">
               <HiUser className="w-4 h-4" />
             </span>
             <input
@@ -106,17 +105,17 @@ export default function RegisterPage() {
               value={formData.name}
               onChange={handleChange}
               placeholder="e.g. Aarav Sharma"
-              className="w-full pl-9 pr-3 py-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-civic focus:border-civic"
+              className="w-full pl-9 pr-3 py-2.5 text-sm border border-line-strong rounded-control focus:outline-none focus:ring-2 focus:ring-brand-ink focus:border-brand"
             />
           </div>
         </div>
 
         <div>
-          <label className="block text-xs font-semibold text-gray-700 mb-1" htmlFor="reg-email">
-            Email address <span className="text-rose-500">*</span>
+          <label className="block text-sm font-semibold text-ink mb-1.5" htmlFor="reg-email">
+            Email address <span className="text-signal-ink">*</span>
           </label>
           <div className="relative">
-            <span className="absolute inset-y-0 left-0 pl-3 flex items-center text-gray-400">
+            <span className="absolute inset-y-0 left-0 pl-3 flex items-center text-faint">
               <HiEnvelope className="w-4 h-4" />
             </span>
             <input
@@ -127,17 +126,17 @@ export default function RegisterPage() {
               value={formData.email}
               onChange={handleChange}
               placeholder="name@example.com"
-              className="w-full pl-9 pr-3 py-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-civic focus:border-civic"
+              className="w-full pl-9 pr-3 py-2.5 text-sm border border-line-strong rounded-control focus:outline-none focus:ring-2 focus:ring-brand-ink focus:border-brand"
             />
           </div>
         </div>
 
         <div>
-          <label className="block text-xs font-semibold text-gray-700 mb-1" htmlFor="reg-phone">
+          <label className="block text-sm font-semibold text-ink mb-1.5" htmlFor="reg-phone">
             Phone Number
           </label>
           <div className="relative">
-            <span className="absolute inset-y-0 left-0 pl-3 flex items-center text-gray-400">
+            <span className="absolute inset-y-0 left-0 pl-3 flex items-center text-faint">
               <HiPhone className="w-4 h-4" />
             </span>
             <input
@@ -147,17 +146,17 @@ export default function RegisterPage() {
               value={formData.phone}
               onChange={handleChange}
               placeholder="+91 98000 00000"
-              className="w-full pl-9 pr-3 py-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-civic focus:border-civic"
+              className="w-full pl-9 pr-3 py-2.5 text-sm border border-line-strong rounded-control focus:outline-none focus:ring-2 focus:ring-brand-ink focus:border-brand"
             />
           </div>
         </div>
 
         <div>
-          <label className="block text-xs font-semibold text-gray-700 mb-1" htmlFor="reg-password">
-            Password <span className="text-rose-500">*</span>
+          <label className="block text-sm font-semibold text-ink mb-1.5" htmlFor="reg-password">
+            Password <span className="text-signal-ink">*</span>
           </label>
           <div className="relative">
-            <span className="absolute inset-y-0 left-0 pl-3 flex items-center text-gray-400">
+            <span className="absolute inset-y-0 left-0 pl-3 flex items-center text-faint">
               <HiLockClosed className="w-4 h-4" />
             </span>
             <input
@@ -168,17 +167,17 @@ export default function RegisterPage() {
               value={formData.password}
               onChange={handleChange}
               placeholder="••••••••"
-              className="w-full pl-9 pr-3 py-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-civic focus:border-civic"
+              className="w-full pl-9 pr-3 py-2.5 text-sm border border-line-strong rounded-control focus:outline-none focus:ring-2 focus:ring-brand-ink focus:border-brand"
             />
           </div>
         </div>
 
         <div>
-          <label className="block text-xs font-semibold text-gray-700 mb-1" htmlFor="reg-confirm">
-            Confirm Password <span className="text-rose-500">*</span>
+          <label className="block text-sm font-semibold text-ink mb-1.5" htmlFor="reg-confirm">
+            Confirm Password <span className="text-signal-ink">*</span>
           </label>
           <div className="relative">
-            <span className="absolute inset-y-0 left-0 pl-3 flex items-center text-gray-400">
+            <span className="absolute inset-y-0 left-0 pl-3 flex items-center text-faint">
               <HiLockClosed className="w-4 h-4" />
             </span>
             <input
@@ -189,7 +188,7 @@ export default function RegisterPage() {
               value={formData.confirmPassword}
               onChange={handleChange}
               placeholder="••••••••"
-              className="w-full pl-9 pr-3 py-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-civic focus:border-civic"
+              className="w-full pl-9 pr-3 py-2.5 text-sm border border-line-strong rounded-control focus:outline-none focus:ring-2 focus:ring-brand-ink focus:border-brand"
             />
           </div>
         </div>
@@ -199,9 +198,10 @@ export default function RegisterPage() {
         </Button>
       </form>
 
-      <p className="text-xs text-center text-gray-500 mt-6">
+      </div>
+      <p className="text-sm text-muted mt-6">
         Already registered?{' '}
-        <Link to="/login" className="font-semibold text-civic hover:underline">
+        <Link to="/login" className="font-semibold text-brand-ink hover:underline">
           Sign in
         </Link>
       </p>

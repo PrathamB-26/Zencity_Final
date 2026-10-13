@@ -62,16 +62,16 @@ export default function UsersManagement() {
 
   return (
     <div className="space-y-6">
-      <div className="bg-white border border-gray-200 rounded-xl p-6 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
-          <h1 className="text-xl font-bold text-gray-900">User Directory</h1>
-          <p className="text-xs text-gray-500 mt-1">Manage platform accounts, roles, and authorization states</p>
+          <h1 className="font-display text-3xl font-bold text-ink">Users</h1>
+          <p className="text-muted mt-1">Accounts, roles and whether each account is active.</p>
         </div>
         <div className="flex gap-2 text-xs">
           <select
             value={roleFilter}
             onChange={(e) => setRoleFilter(e.target.value)}
-            className="px-3 py-2 border border-gray-300 rounded-lg bg-white"
+            className="px-3 py-2 border border-line-strong rounded-control bg-panel"
           >
             <option value="">All Roles</option>
             <option value="CITIZEN">Citizens</option>
@@ -81,7 +81,7 @@ export default function UsersManagement() {
         </div>
       </div>
 
-      <div className="bg-white border border-gray-200 rounded-xl overflow-hidden shadow-sm">
+      <div className="bg-panel border border-line rounded-panel overflow-hidden">
         {loading ? (
           <div className="p-6">
             <LoadingSkeleton type="table" count={6} />
@@ -91,37 +91,37 @@ export default function UsersManagement() {
         ) : (
           <>
             <div className="hidden md:block overflow-x-auto">
-              <table className="min-w-full divide-y divide-gray-200 text-sm">
-                <thead className="bg-gray-50 text-gray-500 text-xs uppercase font-semibold">
+              <table className="min-w-full text-sm">
+                <thead className="bg-sunken text-muted text-left">
                   <tr>
-                    <th className="px-4 py-3 text-left">User ID</th>
-                    <th className="px-4 py-3 text-left">Full Name</th>
-                    <th className="px-4 py-3 text-left">Email Address</th>
-                    <th className="px-4 py-3 text-left">Phone</th>
-                    <th className="px-4 py-3 text-left">Role</th>
-                    <th className="px-4 py-3 text-left">Department</th>
-                    <th className="px-4 py-3 text-left">Status</th>
-                    <th className="px-4 py-3 text-right">Actions</th>
+                    <th className="px-4 py-2.5 font-semibold">User ID</th>
+                    <th className="px-4 py-2.5 font-semibold">Full Name</th>
+                    <th className="px-4 py-2.5 font-semibold">Email Address</th>
+                    <th className="px-4 py-2.5 font-semibold">Phone</th>
+                    <th className="px-4 py-2.5 font-semibold">Role</th>
+                    <th className="px-4 py-2.5 font-semibold">Department</th>
+                    <th className="px-4 py-2.5 font-semibold">Status</th>
+                    <th className="px-4 py-2.5 font-semibold text-right">Actions</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-gray-100 bg-white">
+                <tbody className="divide-y divide-line-soft bg-panel">
                   {users.map((u) => (
-                    <tr key={u.user_id} className="hover:bg-gray-50/60 transition">
-                      <td className="px-4 py-3 font-semibold text-gray-900">#{u.user_id}</td>
-                      <td className="px-4 py-3 font-medium text-gray-800">{u.name}</td>
-                      <td className="px-4 py-3 text-gray-600">{u.email}</td>
-                      <td className="px-4 py-3 text-gray-500 text-xs">{u.phone || 'N/A'}</td>
+                    <tr key={u.user_id} className="hover:bg-sunken/60 transition">
+                      <td className="px-4 py-3 font-display font-semibold text-ink num whitespace-nowrap">#{u.user_id}</td>
+                      <td className="px-4 py-3 font-medium text-ink">{u.name}</td>
+                      <td className="px-4 py-3 text-ink-soft">{u.email}</td>
+                      <td className="px-4 py-3 text-muted text-sm whitespace-nowrap">{u.phone || 'N/A'}</td>
                       <td className="px-4 py-3">
-                        <span className={`px-2 py-0.5 rounded text-[11px] font-semibold uppercase ${
-                          u.role === 'ADMIN' ? 'bg-purple-100 text-purple-800' : u.role === 'OFFICER' ? 'bg-blue-100 text-blue-800' : 'bg-gray-100 text-gray-700'
-                        }`}>
+                        <span className={`px-2 py-0.5 rounded text-[11px] font-semibold ${
+ u.role === 'ADMIN' ? 'bg-ink text-page' : u.role === 'OFFICER' ? 'bg-brand-soft text-brand-ink' : 'bg-sunken text-ink-soft'
+ }`}>
                           {u.role}
                         </span>
                       </td>
-                      <td className="px-4 py-3 text-xs text-gray-600">{u.department_name || 'N/A'}</td>
+                      <td className="px-4 py-3 text-ink-soft">{u.department_name || 'N/A'}</td>
                       <td className="px-4 py-3">
                         <span className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-medium ${
-                          u.is_active ? 'bg-emerald-50 text-emerald-800' : 'bg-rose-50 text-rose-700'
+                          u.is_active ? 'bg-cleared-soft text-cleared-ink' : 'bg-signal-soft text-signal-ink'
                         }`}>
                           {u.is_active ? 'Active' : 'Suspended'}
                         </span>
@@ -130,12 +130,12 @@ export default function UsersManagement() {
                         {u.user_id !== currentUser?.user_id ? (
                           <button
                             onClick={() => promptToggleUser(u)}
-                            className="text-xs font-semibold text-gray-600 hover:text-gray-900 underline"
+                            className="text-xs font-semibold text-ink-soft hover:text-ink underline"
                           >
                             {u.is_active ? 'Deactivate' : 'Activate'}
                           </button>
                         ) : (
-                          <span className="text-[11px] text-gray-400 font-medium italic">
+                          <span className="text-[11px] text-faint font-medium italic">
                             Current Account
                           </span>
                         )}
@@ -146,37 +146,37 @@ export default function UsersManagement() {
               </table>
             </div>
 
-            <div className="block md:hidden divide-y divide-gray-100">
+            <div className="block md:hidden divide-y divide-line-soft">
               {users.map((u) => (
                 <div key={u.user_id} className="p-4 space-y-2.5">
                   <div className="flex items-center justify-between">
-                    <span className="font-bold text-xs text-gray-900">User #{u.user_id}</span>
+                    <span className="font-bold text-xs text-ink">User #{u.user_id}</span>
                     <span className={`inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium ${
-                      u.is_active ? 'bg-emerald-50 text-emerald-800' : 'bg-rose-50 text-rose-700'
+                      u.is_active ? 'bg-cleared-soft text-cleared-ink' : 'bg-signal-soft text-signal-ink'
                     }`}>
                       {u.is_active ? 'Active' : 'Suspended'}
                     </span>
                   </div>
                   <div>
-                    <h4 className="text-sm font-semibold text-gray-900">{u.name}</h4>
-                    <p className="text-xs text-gray-500">{u.email}</p>
-                    {u.phone && <p className="text-[11px] text-gray-400 mt-0.5">{u.phone}</p>}
+                    <h4 className="text-sm font-semibold text-ink">{u.name}</h4>
+                    <p className="text-xs text-muted">{u.email}</p>
+                    {u.phone && <p className="text-[11px] text-faint mt-0.5">{u.phone}</p>}
                   </div>
-                  <div className="flex items-center justify-between text-xs text-gray-600 pt-1">
-                    <span className={`px-2 py-0.5 rounded text-[10px] font-semibold uppercase ${
-                      u.role === 'ADMIN' ? 'bg-purple-100 text-purple-800' : u.role === 'OFFICER' ? 'bg-blue-100 text-blue-800' : 'bg-gray-100 text-gray-700'
-                    }`}>
+                  <div className="flex items-center justify-between text-xs text-ink-soft pt-1">
+                    <span className={`px-2 py-0.5 rounded text-[10px] font-semibold ${
+ u.role === 'ADMIN' ? 'bg-ink text-page' : u.role === 'OFFICER' ? 'bg-brand-soft text-brand-ink' : 'bg-sunken text-ink-soft'
+ }`}>
                       {u.role} {u.department_name ? `• ${u.department_name}` : ''}
                     </span>
                     {u.user_id !== currentUser?.user_id ? (
                       <button
                         onClick={() => promptToggleUser(u)}
-                        className="text-xs font-semibold text-gray-600 hover:text-gray-900 underline"
+                        className="text-xs font-semibold text-ink-soft hover:text-ink underline"
                       >
                         {u.is_active ? 'Deactivate' : 'Activate'}
                       </button>
                     ) : (
-                      <span className="text-[10px] text-gray-400 italic">Current User</span>
+                      <span className="text-[10px] text-faint italic">Current User</span>
                     )}
                   </div>
                 </div>
@@ -194,8 +194,8 @@ export default function UsersManagement() {
         maxWidth="max-w-md"
       >
         <div className="space-y-4">
-          <div className="flex items-start gap-3 p-3 bg-amber-50 rounded-lg border border-amber-200 text-amber-900 text-xs">
-            <HiExclamationTriangle className="w-5 h-5 text-amber-600 flex-shrink-0 mt-0.5" />
+          <div className="flex items-start gap-3 p-3 bg-warn-soft rounded-control border border-warn-line text-warn-ink text-xs">
+            <HiExclamationTriangle className="w-5 h-5 text-warn-ink flex-shrink-0 mt-0.5" />
             <div>
               <p className="font-semibold text-sm">
                 Deactivate {confirmModal.user?.name || confirmModal.user?.email}? They will lose access immediately.

@@ -26,14 +26,14 @@ export default function AppLayout() {
   }, []);
 
   return (
-    <div className="min-h-screen flex flex-col bg-civic-surface">
+    <div className="min-h-screen flex flex-col bg-page">
       <Navbar onToggleSidebar={() => setMobileSidebarOpen(true)} />
 
       {!isOnline && (
         <div
           role="status"
           aria-live="polite"
-          className="bg-amber-600 text-white px-4 py-2 text-xs font-semibold flex items-center justify-center gap-2 shadow-sm text-center"
+          className="bg-warn text-white px-4 py-2 text-xs font-semibold flex items-center justify-center gap-2 text-center"
         >
           <svg className="w-4 h-4 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
@@ -42,7 +42,7 @@ export default function AppLayout() {
         </div>
       )}
       
-      <div className="flex-1 flex max-w-7xl w-full mx-auto">
+      <div className="flex-1 flex w-full">
         {user && (
           <div className="hidden lg:block flex-shrink-0">
             <Sidebar />
@@ -56,13 +56,14 @@ export default function AppLayout() {
           />
         )}
 
-        <main className="flex-1 min-w-0 p-4 sm:p-6 lg:p-8 overflow-y-auto">
+        <main className="flex-1 min-w-0 p-4 sm:p-6 lg:p-8">
+          <div className="max-w-6xl mx-auto">
           <ErrorBoundary>
             <Suspense
               fallback={
                 <div className="flex items-center justify-center py-24 min-h-[350px]">
                   <div
-                    className="w-8 h-8 border-4 border-civic border-t-transparent rounded-full animate-spin"
+                    className="w-8 h-8 border-4 border-brand border-t-transparent rounded-full animate-spin"
                     role="status"
                     aria-label="Loading page content"
                   />
@@ -72,6 +73,7 @@ export default function AppLayout() {
               <Outlet />
             </Suspense>
           </ErrorBoundary>
+          </div>
         </main>
       </div>
 

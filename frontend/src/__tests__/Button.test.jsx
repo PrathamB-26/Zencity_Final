@@ -35,6 +35,6 @@ describe('Button Component', () => {
 
   it('applies danger variant classes', () => {
     render(<Button variant="danger">Delete</Button>);
-    expect(screen.getByRole('button').className).toContain('bg-rose-600');
+    expect(screen.getByRole('button').className).toContain('bg-signal');
   });
 });

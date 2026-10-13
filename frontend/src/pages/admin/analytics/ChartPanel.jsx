@@ -39,35 +39,35 @@ export default function ChartPanel({
   }, [isPythonMode, pythonChartName, retryKey]);
 
   return (
-    <div className={`bg-white border border-gray-200 rounded-xl p-5 shadow-sm space-y-4 ${className}`}>
+    <div className={`bg-panel border border-line rounded-panel p-5 space-y-4 ${className}`}>
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
         <div>
-          <h3 className="text-sm font-bold text-gray-900">{title}</h3>
-          {description && <p className="text-xs text-gray-500">{description}</p>}
+          <h3 className="font-display text-lg font-bold text-ink">{title}</h3>
+          {description && <p className="text-sm text-muted">{description}</p>}
         </div>
         {pythonChartName && (
           <button
             type="button"
             onClick={onToggleMode}
-            className="self-start sm:self-auto text-xs px-2.5 py-1 border border-gray-200 rounded text-gray-600 hover:bg-gray-50 font-medium transition"
+            className="self-start sm:self-auto text-sm px-3 py-1 border border-line-strong rounded-control text-ink-soft hover:bg-sunken font-semibold transition"
           >
-            {isPythonMode ? 'View Interactive' : 'View Python PNG'}
+            {isPythonMode ? 'Interactive chart' : 'Python image'}
           </button>
         )}
       </div>
 
       {isPythonMode && pythonChartName ? (
-        <div className="border border-gray-100 rounded-lg overflow-hidden flex items-center justify-center p-2 bg-white min-h-[300px]">
+        <div className="border border-line-soft rounded-control overflow-hidden flex items-center justify-center p-2 bg-white min-h-[300px]">
           {imgError ? (
             <div className="text-center p-8 space-y-2">
-              <HiPhoto className="w-8 h-8 text-gray-300 mx-auto" />
-              <p className="text-xs text-gray-500">Python static chart not yet generated</p>
+              <HiPhoto className="w-8 h-8 text-faint mx-auto" />
+              <p className="text-sm text-muted">The Python chart has not been generated yet</p>
               <button
                 type="button"
                 onClick={() => setRetryKey((k) => k + 1)}
-                className="text-xs text-civic font-semibold hover:underline"
+                className="text-xs text-brand-ink font-semibold hover:underline"
               >
-                Retry Loading
+                Try again
               </button>
             </div>
           ) : (
@@ -75,7 +75,7 @@ export default function ChartPanel({
               <img
                 src={imgSrc}
                 alt={title}
-                className="max-h-96 w-auto object-contain mx-auto rounded shadow-sm"
+                className="max-h-96 w-auto object-contain mx-auto rounded"
                 onError={() => setImgError(true)}
               />
             )
@@ -87,7 +87,7 @@ export default function ChartPanel({
         </div>
       )}
 
-      {footer && <div className="pt-2 border-t border-gray-100">{footer}</div>}
+      {footer && <div className="pt-2 border-t border-line-soft">{footer}</div>}
     </div>
   );
 }

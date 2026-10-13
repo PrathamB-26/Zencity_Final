@@ -5,7 +5,15 @@ Format: [Semantic Version] — YYYY-MM-DD
 
 ## [Unreleased]
 
+### Changed
+- Front end redesigned around a "complaint register" look: signboard blue, lane-marking yellow, Archivo + Public Sans (self-hosted), a road-centreline progress line for complaint status, sentence-case copy, no numbered or all-caps labels
+- Dark mode (follows the OS, switchable from the top bar, remembered per browser, applied before first paint); charts and the map follow the theme
+- Citizen-facing landing page copy; admin dashboard summary replaces eight identical tiles; complaint tables are single-line with fewer columns
+- Design tokens and rationale documented in `docs/UI_REDESIGN.md`
+
 ### Fixed
+- Admin "Cases by department" chart was empty because it read the wrong field names
+- Citizen dashboard totals counted only the six most recent complaints
 - Login rate limit now applies only to failed `/api/auth/login` attempts (10 per 15 minutes); `/auth/me` no longer locks users out, and the SPA keeps the session on 429 or network errors
 - `/api/departments` counts were multiplied by a double join; now computed with separate subqueries
 - `schema.sql` now creates `revoked_tokens`; `reset.sql` drops it

@@ -39,10 +39,10 @@ export default function NotificationsPage() {
 
   return (
     <div className="max-w-3xl mx-auto space-y-6">
-      <div className="bg-white border border-gray-200 rounded-xl p-6 shadow-sm flex items-center justify-between">
+      <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-xl font-bold text-gray-900">Activity Notifications</h1>
-          <p className="text-xs text-gray-500 mt-1">Real-time alerts regarding status updates and assignments</p>
+          <h1 className="font-display text-3xl font-bold text-ink">Notifications</h1>
+          <p className="text-muted mt-1">Alerts about status changes and assignments.</p>
         </div>
         {notifications.some((n) => !n.is_read) && (
           <Button variant="outline" size="sm" onClick={markAllRead} icon={HiCheck}>
@@ -51,7 +51,7 @@ export default function NotificationsPage() {
         )}
       </div>
 
-      <div className="bg-white border border-gray-200 rounded-xl p-6 shadow-sm">
+      <div className="bg-panel border border-line rounded-panel p-6">
         {loading ? (
           <LoadingSkeleton count={4} />
         ) : notifications.length === 0 ? (
@@ -61,31 +61,31 @@ export default function NotificationsPage() {
             icon={HiBell}
           />
         ) : (
-          <div className="divide-y divide-gray-100">
+          <div className="divide-y divide-line-soft">
             {notifications.map((n) => (
               <div
                 key={n.notification_id}
                 className={`py-4 flex items-start justify-between gap-4 transition ${
-                  !n.is_read ? 'bg-civic-surface/80 px-3 rounded-lg' : ''
-                }`}
+ !n.is_read ? 'bg-page/80 px-3 rounded-control' : ''
+ }`}
               >
                 <div className="space-y-1">
                   <div className="flex items-center gap-2">
-                    <span className={`w-2 h-2 rounded-full ${!n.is_read ? 'bg-civic' : 'bg-gray-300'}`} />
-                    <span className="text-xs font-semibold uppercase tracking-wider text-gray-500">
+                    <span className={`w-2 h-2 rounded-full ${!n.is_read ? 'bg-brand' : 'bg-line'}`} />
+                    <span className="text-xs font-semibold text-muted">
                       {n.type.replace('_', ' ')}
                     </span>
-                    <time className="text-[11px] text-gray-400">
+                    <time className="text-[11px] text-faint">
                       {new Date(n.created_at).toLocaleString()}
                     </time>
                   </div>
-                  <p className="text-sm text-gray-800 font-medium">{n.message}</p>
+                  <p className="text-sm text-ink font-medium">{n.message}</p>
                   {n.complaint_id && (
                     <Link
                       to={`/citizen/complaints/${n.complaint_id}`}
-                      className="inline-block text-xs font-semibold text-civic hover:underline"
+                      className="inline-block text-xs font-semibold text-brand-ink hover:underline"
                     >
-                      View Complaint #{n.complaint_id} →
+                      View Complaint #{n.complaint_id}
                     </Link>
                   )}
                 </div>
@@ -93,7 +93,7 @@ export default function NotificationsPage() {
                 {!n.is_read && (
                   <button
                     onClick={() => markSingleRead(n.notification_id)}
-                    className="text-xs text-gray-400 hover:text-civic flex-shrink-0"
+                    className="text-xs text-faint hover:text-brand-ink flex-shrink-0"
                     title="Mark as read"
                   >
                     Mark read

@@ -1,189 +1,157 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import Button from '../components/Button';
-import {
-  HiPlusCircle,
-  HiClipboardDocumentCheck,
-  HiChartBarSquare,
-  HiMapPin,
-  HiShieldCheck,
-  HiArrowRight,
-  HiClock,
-  HiCheckCircle,
-} from 'react-icons/hi2';
+import LaneTrack from '../components/LaneTrack';
+import PriorityBadge from '../components/PriorityBadge';
+
+const CATEGORIES = [
+  { name: 'Roads and footpaths', examples: 'Potholes, worn tar, broken pavers' },
+  { name: 'Water and drainage', examples: 'Pipe leaks, waterlogging, blocked gutters' },
+  { name: 'Solid waste', examples: 'Missed pickups, overflowing bins' },
+  { name: 'Street lighting', examples: 'Dark lamps, flickering poles' },
+  { name: 'Trees and gardens', examples: 'Fallen trees, broken branches' },
+  { name: 'Public safety', examples: 'Stray cattle, hazardous obstructions' },
+];
+
+const STEPS = [
+  {
+    title: 'You report it',
+    desc: 'Drop a pin on the map, pick a category and attach a photo. It takes about a minute.',
+  },
+  {
+    title: 'A department takes it',
+    desc: 'The complaint is routed to the right department and a field officer, with a due date based on its priority.',
+  },
+  {
+    title: 'A crew fixes it',
+    desc: 'The officer inspects, does the work and records what was done. You get a notification at each change.',
+  },
+  {
+    title: 'You confirm',
+    desc: 'Rate the repair or reopen the complaint if the problem is still there.',
+  },
+];
+
+function SampleDocket() {
+  return (
+    <figure className="bg-panel border border-line rounded-panel p-5 sm:p-6 w-full max-w-md">
+      <figcaption className="text-xs text-muted mb-4">Sample complaint</figcaption>
+      <div className="flex items-start justify-between gap-4">
+        <div>
+          <p className="font-display text-4xl font-bold text-ink num leading-none">#280</p>
+          <p className="mt-3 text-base font-semibold text-ink leading-snug">Broken pavers on pedestrian pathway</p>
+          <p className="mt-1 text-sm text-muted">Ward 2, Riverside North</p>
+        </div>
+        <PriorityBadge priority="HIGH" />
+      </div>
+
+      <LaneTrack status="IN_PROGRESS" labels draw className="mt-6" />
+
+      <dl className="mt-6 pt-4 border-t border-line-soft grid grid-cols-3 gap-3 text-sm">
+        <div>
+          <dt className="text-muted">Department</dt>
+          <dd className="font-semibold text-ink mt-0.5">Roads</dd>
+        </div>
+        <div>
+          <dt className="text-muted">Officer</dt>
+          <dd className="font-semibold text-ink mt-0.5">R. Shinde</dd>
+        </div>
+        <div>
+          <dt className="text-muted">Due</dt>
+          <dd className="font-semibold text-ink mt-0.5">In 2 days</dd>
+        </div>
+      </dl>
+    </figure>
+  );
+}
 
 export default function LandingPage() {
-  const steps = [
-    {
-      num: '01',
-      title: 'Report Civic Issue',
-      desc: 'Pinpoint problem location on map, attach evidence photo, and select category.',
-    },
-    {
-      num: '02',
-      title: 'Municipal Assignment',
-      desc: 'Complaints route automatically to departments and field officers with SLA targets.',
-    },
-    {
-      num: '03',
-      title: 'Field Resolution',
-      desc: 'Crews inspect, perform repair work, and document completion remarks.',
-    },
-    {
-      num: '04',
-      title: 'Citizen Feedback & Closure',
-      desc: 'Citizens rate resolution quality and verify repair before ticket closes.',
-    },
-  ];
-
-  const categories = [
-    { name: 'Roads and Footpaths', group: 'Infrastructure', count: 'Potholes, Tar Erosion, Pavers' },
-    { name: 'Water and Drainage', group: 'Utilities', count: 'Pipeline Leaks, Waterlogging, Gutters' },
-    { name: 'Solid Waste', group: 'Sanitation', count: 'Missed Pickups, Overflowing Bins' },
-    { name: 'Street Lighting', group: 'Electricity', count: 'Dark Lamps, Flickering Sodium Poles' },
-    { name: 'Urban Horticulture', group: 'Environment', count: 'Fallen Trees, Broken Branches' },
-    { name: 'Public Safety', group: 'Civic Safety', count: 'Stray Cattle, Hazardous Obstructions' },
-  ];
-
   return (
-    <div className="space-y-16 py-6">
-      {/* Hero Section */}
-      <section className="bg-white border border-gray-200 rounded-2xl p-8 sm:p-12 shadow-sm text-center max-w-4xl mx-auto">
-        <span className="inline-block px-3 py-1 rounded-full text-xs font-semibold uppercase tracking-wider bg-civic-pale text-civic-dark mb-4">
-          Municipal Operations Platform
-        </span>
-        <h1 className="text-3xl sm:text-5xl font-extrabold text-gray-900 tracking-tight leading-tight">
-          Report civic problems. Track resolutions. Improve the city.
-        </h1>
-        <p className="mt-4 text-base sm:text-lg text-gray-600 max-w-2xl mx-auto leading-relaxed">
-          ZenCity allows citizens to report local civic issues while municipal authorities manage complaints and utilize PostgreSQL analytics to understand recurring problems and improve response time.
-        </p>
-
-        <div className="mt-8 flex flex-col sm:flex-row items-center justify-center gap-4">
-          <Link to="/register">
-            <Button size="lg" variant="primary" icon={HiPlusCircle}>
-              Submit a Complaint
-            </Button>
-          </Link>
-          <Link to="/login">
-            <Button size="lg" variant="outline" icon={HiChartBarSquare}>
-              Explore Demo Dashboards
-            </Button>
-          </Link>
-        </div>
-
-        <div className="mt-10 pt-6 border-t border-gray-100 grid grid-cols-2 sm:grid-cols-4 gap-4 text-left">
-          <div>
-            <span className="text-2xl font-bold text-gray-900">1,100+</span>
-            <p className="text-xs text-gray-500">Seed Complaints Analyzed</p>
+    <div className="space-y-20 sm:space-y-24 py-4 sm:py-10">
+      <section className="grid lg:grid-cols-[1.15fr_1fr] gap-10 lg:gap-14 items-center">
+        <div>
+          <h1 className="font-display text-4xl sm:text-6xl font-bold text-ink leading-[1.02]">
+            Report it once. Follow it until it&rsquo;s fixed.
+          </h1>
+          <p className="mt-6 text-lg text-ink-soft max-w-xl leading-relaxed">
+            Pin the problem on the map, add a photo, and see which ward office has it, who is working on it and when it is due.
+          </p>
+          <div className="mt-8 flex flex-wrap items-center gap-3">
+            <Link to="/register">
+              <Button size="lg" variant="primary">Report a problem</Button>
+            </Link>
+            <Link to="/login">
+              <Button size="lg" variant="outline">Sign in</Button>
+            </Link>
           </div>
-          <div>
-            <span className="text-2xl font-bold text-civic">6</span>
-            <p className="text-xs text-gray-500">Municipal Departments</p>
-          </div>
-          <div>
-            <span className="text-2xl font-bold text-gray-900">12</span>
-            <p className="text-xs text-gray-500">City Administrative Wards</p>
-          </div>
-          <div>
-            <span className="text-2xl font-bold text-civic">8</span>
-            <p className="text-xs text-gray-500">Seaborn Statistical Charts</p>
-          </div>
-        </div>
-      </section>
-
-      {/* How It Works Lifecycle */}
-      <section className="max-w-5xl mx-auto">
-        <div className="text-center mb-10">
-          <h2 className="text-2xl font-bold text-gray-900">Complaint Resolution Lifecycle</h2>
-          <p className="text-sm text-gray-500 mt-1">End-to-end transparent process from citizen report to verified closure</p>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-          {steps.map((st) => (
-            <div key={st.num} className="bg-white border border-gray-200 rounded-xl p-6 shadow-sm relative">
-              <span className="text-3xl font-black text-civic-pale">{st.num}</span>
-              <h3 className="text-base font-semibold text-gray-900 mt-2">{st.title}</h3>
-              <p className="text-xs text-gray-600 mt-2 leading-relaxed">{st.desc}</p>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      {/* Main Categories Section */}
-      <section className="bg-white border border-gray-200 rounded-2xl p-8 max-w-5xl mx-auto shadow-sm">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-6 border-b border-gray-100 gap-4">
-          <div>
-            <h2 className="text-xl font-bold text-gray-900">Civic Problem Categories</h2>
-            <p className="text-xs text-gray-500 mt-0.5">Structured classification enables rapid department routing</p>
-          </div>
-          <span className="text-xs px-2.5 py-1 bg-gray-100 text-gray-700 rounded font-medium self-start sm:self-auto">
-            14 Active Seed Categories
-          </span>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mt-6">
-          {categories.map((c) => (
-            <div key={c.name} className="p-4 rounded-lg border border-gray-100 bg-civic-surface hover:border-civic-light transition">
-              <span className="text-[11px] font-semibold uppercase text-civic-dark">{c.group}</span>
-              <h4 className="text-sm font-bold text-gray-900 mt-1">{c.name}</h4>
-              <p className="text-xs text-gray-500 mt-1">{c.count}</p>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      {/* Architecture & Analytics Demo Preview */}
-      <section className="bg-white border border-gray-200 rounded-2xl p-8 max-w-5xl mx-auto shadow-sm">
-        <div className="text-center max-w-2xl mx-auto mb-8">
-          <span className="text-xs font-bold uppercase tracking-wider text-civic">Technical Foundation</span>
-          <h2 className="text-2xl font-bold text-gray-900 mt-1">PostgreSQL DBMS + Python Data Visualization</h2>
-          <p className="text-xs text-gray-500 mt-2">
-            The platform combines relational database integrity with statistical computing using Pandas, NumPy, Matplotlib, and Seaborn.
+          <p className="mt-4 text-sm text-muted">
+            Just looking around? The sign-in page has demo accounts for a resident, an officer and an administrator.
           </p>
         </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 text-left">
-          <div className="p-5 border border-gray-100 rounded-xl bg-gray-50">
-            <h4 className="font-bold text-sm text-gray-900 mb-2">1. Relational DBMS</h4>
-            <p className="text-xs text-gray-600 leading-relaxed">
-              PostgreSQL stores normalized complaints, wards, departments, and history logs with transactions, foreign keys, and indexes.
-            </p>
-          </div>
-          <div className="p-5 border border-gray-100 rounded-xl bg-gray-50">
-            <h4 className="font-bold text-sm text-gray-900 mb-2">2. Statistical Processing</h4>
-            <p className="text-xs text-gray-600 leading-relaxed">
-              Pandas and NumPy clean data, compute correlation coefficients, trend slopes, and quartile distributions for box plots.
-            </p>
-          </div>
-          <div className="p-5 border border-gray-100 rounded-xl bg-gray-50">
-            <h4 className="font-bold text-sm text-gray-900 mb-2">3. Civic Dashboards</h4>
-            <p className="text-xs text-gray-600 leading-relaxed">
-              React dashboards render interactive Recharts and toggle to high-resolution Python-generated Seaborn visualizations.
-            </p>
-          </div>
+        <div className="lg:justify-self-end w-full flex lg:block justify-center">
+          <SampleDocket />
         </div>
       </section>
 
-      {/* Citizen Call to Action */}
-      <section className="bg-civic-dark text-white rounded-2xl p-8 sm:p-12 text-center max-w-4xl mx-auto shadow-md">
-        <h2 className="text-2xl sm:text-3xl font-bold">Ready to participate in city improvement?</h2>
-        <p className="text-sm text-civic-pale mt-2 max-w-lg mx-auto">
-          Create an account to report civic issues, track field crew progress, and view neighborhood analytics.
+      <section className="grid lg:grid-cols-[1fr_1.4fr] gap-8 lg:gap-14">
+        <div>
+          <h2 className="font-display text-3xl font-bold text-ink">How a complaint moves</h2>
+          <p className="mt-3 text-muted max-w-sm">
+            Every complaint travels the same road, and you can see where it is at any time.
+          </p>
+        </div>
+        <ol className="relative pl-10 space-y-8">
+          <div className="lane lane-vertical absolute left-1.5 top-1.5 bottom-1.5" style={{ '--progress': '100%' }} aria-hidden="true">
+            <div className="lane-fill" />
+          </div>
+          {STEPS.map((s) => (
+            <li key={s.title}>
+              <h3 className="font-display text-lg font-semibold text-ink">{s.title}</h3>
+              <p className="mt-1 text-ink-soft max-w-prose">{s.desc}</p>
+            </li>
+          ))}
+        </ol>
+      </section>
+
+      <section>
+        <h2 className="font-display text-3xl font-bold text-ink">What you can report</h2>
+        <ul className="mt-6 grid sm:grid-cols-2 gap-x-12 border-t border-line">
+          {CATEGORIES.map((c) => (
+            <li key={c.name} className="py-4 border-b border-line">
+              <p className="font-semibold text-ink">{c.name}</p>
+              <p className="text-sm text-muted mt-0.5">{c.examples}</p>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section className="rounded-panel bg-rail text-rail-ink p-8 sm:p-12 border border-rail-line">
+        <div className="lane mb-8 max-w-xs" style={{ '--progress': '100%' }} aria-hidden="true">
+          <div className="lane-fill" />
+        </div>
+        <h2 className="font-display text-3xl sm:text-4xl font-bold text-white max-w-xl leading-tight">
+          Something broken on your street?
+        </h2>
+        <p className="mt-3 text-rail-ink/80 max-w-lg">
+          Create a free account and file your first complaint in a minute. Officers and administrators sign in with the accounts their department issues.
         </p>
-        <div className="mt-6 flex flex-wrap justify-center gap-4">
+        <div className="mt-7 flex flex-wrap gap-3">
           <Link to="/register">
-            <button className="bg-white text-civic-dark font-semibold text-sm px-6 py-2.5 rounded-lg shadow-sm hover:bg-gray-100 transition">
-              Create Citizen Account
+            <button className="bg-white text-brand-strong font-semibold text-sm px-5 py-2.5 rounded-control hover:bg-white/90 transition">
+              Create an account
             </button>
           </Link>
           <Link to="/login">
-            <button className="border border-white/40 text-white font-medium text-sm px-6 py-2.5 rounded-lg hover:bg-white/10 transition">
-              Sign In to Portal
+            <button className="border border-white/35 text-white font-semibold text-sm px-5 py-2.5 rounded-control hover:bg-white/10 transition">
+              Sign in
             </button>
           </Link>
         </div>
       </section>
+
+      <p className="text-sm text-muted max-w-2xl">
+        Under the hood, PostgreSQL stores every complaint and each change of status. A Python service (Pandas, NumPy, Seaborn) turns that history into the analytics administrators see on their dashboard.
+      </p>
     </div>
   );
 }

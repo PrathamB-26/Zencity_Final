@@ -136,28 +136,28 @@ export default function ComplaintManagement() {
 
   return (
     <div className="space-y-6">
-      <div className="bg-white border border-gray-200 rounded-xl p-6 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div>
-          <h1 className="text-xl font-bold text-gray-900">Municipal Complaint Desk</h1>
-          <p className="text-xs text-gray-500 mt-1">Review cases, dispatch departments, and assign field officers</p>
+          <h1 className="font-display text-3xl font-bold text-ink">Complaints</h1>
+          <p className="text-muted mt-1">Review cases, route them to departments and assign field officers.</p>
         </div>
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
           <form onSubmit={handleSearchSubmit} className="relative flex-1 sm:w-64">
-            <span className="absolute inset-y-0 left-0 pl-2.5 flex items-center text-gray-400">
+            <span className="absolute inset-y-0 left-0 pl-2.5 flex items-center text-faint">
               <HiMagnifyingGlass className="w-4 h-4" />
             </span>
             <input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search ID, title, keyword..."
-              className="w-full pl-8 pr-7 py-2 text-xs border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-civic bg-white"
+              placeholder="Search by number or title"
+              className="w-full pl-8 pr-7 py-2 text-sm border border-line-strong rounded-control focus:outline-none focus:ring-2 focus:ring-brand-ink bg-panel"
             />
             {search && (
               <button
                 type="button"
                 onClick={() => { setSearch(''); setPage(1); }}
-                className="absolute inset-y-0 right-0 pr-2 flex items-center text-gray-400 hover:text-gray-600"
+                className="absolute inset-y-0 right-0 pr-2 flex items-center text-faint hover:text-ink-soft"
               >
                 <HiXMark className="w-3.5 h-3.5" />
               </button>
@@ -166,12 +166,12 @@ export default function ComplaintManagement() {
           <select
             value={statusFilter}
             onChange={(e) => { setStatusFilter(e.target.value); setPage(1); }}
-            className="text-xs px-3 py-2 border border-gray-300 rounded-lg bg-white"
+            className="text-sm px-3 py-2 border border-line-strong rounded-control bg-panel"
           >
-            <option value="">All Statuses</option>
-            <option value="SUBMITTED">Submitted (Unassigned)</option>
+            <option value="">All statuses</option>
+            <option value="SUBMITTED">Submitted (not assigned)</option>
             <option value="ASSIGNED">Assigned</option>
-            <option value="IN_PROGRESS">In Progress</option>
+            <option value="IN_PROGRESS">In progress</option>
             <option value="RESOLVED">Resolved</option>
             <option value="CLOSED">Closed</option>
             <option value="REJECTED">Rejected</option>
@@ -180,7 +180,7 @@ export default function ComplaintManagement() {
       </div>
 
       {/* Table & Mobile Cards */}
-      <div className="bg-white border border-gray-200 rounded-xl overflow-hidden shadow-sm">
+      <div className="bg-panel border border-line rounded-panel overflow-hidden">
         {loading ? (
           <div className="p-6">
             <LoadingSkeleton type="table" count={5} />
@@ -194,53 +194,53 @@ export default function ComplaintManagement() {
           <>
             {/* Desktop Table View (md:block) */}
             <div className="hidden md:block overflow-x-auto">
-              <table className="min-w-full divide-y divide-gray-200 text-sm">
-                <thead className="bg-gray-50 text-gray-500 text-xs uppercase font-semibold">
+              <table className="min-w-full text-sm">
+                <thead className="bg-sunken text-muted text-left">
                   <tr>
-                    <th className="px-4 py-3 text-left">Case ID</th>
-                    <th className="px-4 py-3 text-left">Problem Title</th>
-                    <th className="px-4 py-3 text-left">Ward Area</th>
-                    <th className="px-4 py-3 text-left">Priority</th>
-                    <th className="px-4 py-3 text-left">Status</th>
-                    <th className="px-4 py-3 text-left">Department</th>
-                    <th className="px-4 py-3 text-left">Handling Officer</th>
-                    <th className="px-4 py-3 text-right">Actions</th>
+                    <th className="px-4 py-2.5 font-semibold">No.</th>
+                    <th className="px-4 py-2.5 font-semibold">Complaint</th>
+                    <th className="px-4 py-2.5 font-semibold">Priority</th>
+                    <th className="px-4 py-2.5 font-semibold">Status</th>
+                    <th className="px-4 py-2.5 font-semibold">Handled by</th>
+                    <th className="px-4 py-2.5 font-semibold text-right">Actions</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-gray-100 bg-white">
+                <tbody className="divide-y divide-line-soft">
                   {complaints.map((c) => (
-                    <tr key={c.complaint_id} className="hover:bg-gray-50/60 transition">
-                      <td className="px-4 py-3 font-semibold text-gray-900">#{c.complaint_id}</td>
-                      <td className="px-4 py-3 font-medium text-gray-800 max-w-xs truncate">{c.title}</td>
-                      <td className="px-4 py-3 text-xs text-gray-600">{c.ward_name}</td>
-                      <td className="px-4 py-3"><PriorityBadge priority={c.priority} /></td>
-                      <td className="px-4 py-3"><StatusBadge status={c.status} /></td>
-                      <td className="px-4 py-3 text-xs text-gray-700">{c.department_name || 'Unassigned'}</td>
-                      <td className="px-4 py-3 text-xs text-gray-700">{c.officer_name || 'None'}</td>
-                      <td className="px-4 py-3 text-right space-x-2">
-                        <Link
-                          to={`/citizen/complaints/${c.complaint_id}`}
-                          className="text-xs font-semibold text-gray-600 hover:text-gray-900"
-                        >
-                          Inspect
+                    <tr key={c.complaint_id} className="hover:bg-sunken/60 transition">
+                      <td className="px-4 py-3 font-display font-semibold text-ink num whitespace-nowrap">#{c.complaint_id}</td>
+                      <td className="px-4 py-3 max-w-xs lg:max-w-sm">
+                        <Link to={`/citizen/complaints/${c.complaint_id}`} className="font-medium text-ink hover:text-brand-ink hover:underline block truncate">
+                          {c.title}
                         </Link>
-                        <button
-                          onClick={() => handleOpenAssignModal(c)}
-                          className="inline-flex items-center gap-1 text-xs font-semibold text-civic bg-civic-pale px-2.5 py-1 rounded hover:bg-civic hover:text-white transition"
-                        >
-                          <HiUserPlus className="w-3.5 h-3.5" /> Assign
-                        </button>
-                        {!['RESOLVED', 'CLOSED', 'REJECTED'].includes(c.status) && (
+                        <p className="text-xs text-muted truncate">{c.ward_name}</p>
+                      </td>
+                      <td className="px-4 py-3 whitespace-nowrap"><PriorityBadge priority={c.priority} /></td>
+                      <td className="px-4 py-3 whitespace-nowrap"><StatusBadge status={c.status} /></td>
+                      <td className="px-4 py-3 max-w-[11rem]">
+                        <p className="text-ink-soft truncate">{c.officer_name || 'No officer yet'}</p>
+                        <p className="text-xs text-muted truncate">{c.department_name || 'No department'}</p>
+                      </td>
+                      <td className="px-4 py-3 text-right whitespace-nowrap">
+                        <div className="inline-flex items-center gap-1.5">
                           <button
-                            onClick={() => {
-                              setRejectingComplaint(c);
-                              setRejectRemarks('');
-                            }}
-                            className="inline-flex items-center text-xs font-semibold text-rose-600 bg-rose-50 px-2 py-1 rounded hover:bg-rose-600 hover:text-white transition"
+                            onClick={() => handleOpenAssignModal(c)}
+                            className="inline-flex items-center gap-1 text-sm font-semibold text-brand-ink border border-brand-line px-2.5 py-1 rounded-control hover:bg-brand-soft transition"
                           >
-                            Reject
+                            <HiUserPlus className="w-4 h-4" /> Assign
                           </button>
-                        )}
+                          {!['RESOLVED', 'CLOSED', 'REJECTED'].includes(c.status) && (
+                            <button
+                              onClick={() => {
+                                setRejectingComplaint(c);
+                                setRejectRemarks('');
+                              }}
+                              className="text-sm font-semibold text-signal-ink px-2 py-1 rounded-control hover:bg-signal-soft transition"
+                            >
+                              Reject
+                            </button>
+                          )}
+                        </div>
                       </td>
                     </tr>
                   ))}
@@ -249,34 +249,34 @@ export default function ComplaintManagement() {
             </div>
 
             {/* Mobile Card / List View (block md:hidden) */}
-            <div className="block md:hidden divide-y divide-gray-100">
+            <div className="block md:hidden divide-y divide-line-soft">
               {complaints.map((c) => (
                 <div key={c.complaint_id} className="p-4 space-y-3">
                   <div className="flex items-center justify-between">
-                    <span className="font-bold text-xs text-gray-900">Case #{c.complaint_id}</span>
+                    <span className="font-display font-semibold text-ink num">#{c.complaint_id}</span>
                     <StatusBadge status={c.status} />
                   </div>
                   <div>
-                    <h3 className="text-sm font-semibold text-gray-900 leading-snug">{c.title}</h3>
-                    <p className="text-xs text-gray-500 mt-1">
-                      {c.ward_name || 'Ward Area'} &bull; {c.department_name || 'Unassigned Dept'}
+                    <h3 className="font-display text-sm font-semibold text-ink leading-snug">{c.title}</h3>
+                    <p className="text-xs text-muted mt-1">
+                      {c.ward_name || 'Ward not set'}, {c.department_name || 'no department yet'}
                     </p>
                   </div>
-                  <div className="flex items-center justify-between text-xs text-gray-600">
+                  <div className="flex items-center justify-between text-xs text-ink-soft">
                     <PriorityBadge priority={c.priority} />
-                    <span>Officer: <strong className="text-gray-800">{c.officer_name || 'None'}</strong></span>
+                    <span>Officer: <strong className="text-ink">{c.officer_name || 'None'}</strong></span>
                   </div>
-                  <div className="flex items-center justify-end gap-2 pt-1 border-t border-gray-50">
+                  <div className="flex items-center justify-end gap-2 pt-1 border-t border-line-soft">
                     <Link
                       to={`/citizen/complaints/${c.complaint_id}`}
-                      className="text-xs font-semibold text-gray-600 bg-gray-100 px-2.5 py-1.5 rounded hover:bg-gray-200 transition"
+                      className="text-xs font-semibold text-ink-soft bg-sunken px-2.5 py-1.5 rounded hover:bg-line transition"
                     >
                       Inspect
                     </Link>
                     <button
                       type="button"
                       onClick={() => handleOpenAssignModal(c)}
-                      className="inline-flex items-center gap-1 text-xs font-semibold text-civic bg-civic-pale px-2.5 py-1.5 rounded hover:bg-civic hover:text-white transition"
+                      className="inline-flex items-center gap-1 text-xs font-semibold text-brand-ink bg-brand-soft px-2.5 py-1.5 rounded hover:bg-brand hover:text-white transition"
                     >
                       <HiUserPlus className="w-3.5 h-3.5" /> Assign
                     </button>
@@ -287,7 +287,7 @@ export default function ComplaintManagement() {
                           setRejectingComplaint(c);
                           setRejectRemarks('');
                         }}
-                        className="inline-flex items-center text-xs font-semibold text-rose-600 bg-rose-50 px-2.5 py-1.5 rounded hover:bg-rose-600 hover:text-white transition"
+                        className="inline-flex items-center text-xs font-semibold text-signal-ink bg-signal-soft px-2.5 py-1.5 rounded hover:bg-signal hover:text-white transition"
                       >
                         Reject
                       </button>
@@ -300,7 +300,7 @@ export default function ComplaintManagement() {
         )}
 
         {totalPages > 1 && (
-          <div className="p-4 border-t border-gray-100 flex items-center justify-between text-xs text-gray-500">
+          <div className="p-4 border-t border-line-soft flex items-center justify-between text-xs text-muted">
             <span>Page {page} of {totalPages}</span>
             <div className="flex gap-2">
               <Button size="sm" variant="outline" disabled={page <= 1} onClick={() => setPage(page - 1)}>
@@ -323,18 +323,18 @@ export default function ComplaintManagement() {
         >
           <form onSubmit={handleConfirmAssignment} className="space-y-4">
             {assignError && (
-              <div className="p-3 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 text-xs font-medium">
+              <div className="p-3 rounded-control bg-signal-soft border border-signal-line text-signal-ink text-xs font-medium">
                 {assignError}
               </div>
             )}
             <div>
-              <span className="text-xs text-gray-400 font-semibold uppercase block">Problem Title</span>
-              <p className="text-sm font-bold text-gray-800">{assigningComplaint.title}</p>
+              <span className="text-xs text-faint font-semibold block">Complaint</span>
+              <p className="text-sm font-bold text-ink">{assigningComplaint.title}</p>
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-gray-700 mb-1" htmlFor="assign-dept">
-                Municipal Department <span className="text-rose-500">*</span>
+              <label className="block text-sm font-semibold text-ink mb-1.5" htmlFor="assign-dept">
+                Municipal Department <span className="text-signal-ink">*</span>
               </label>
               <select
                 id="assign-dept"
@@ -344,7 +344,7 @@ export default function ComplaintManagement() {
                   setSelectedDept(e.target.value);
                   setSelectedOfficer('');
                 }}
-                className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-civic bg-white"
+                className="w-full px-3 py-2 text-sm border border-line-strong rounded-control focus:outline-none focus:ring-2 focus:ring-brand-ink bg-panel"
               >
                 <option value="">Select Department</option>
                 {departments.map((d) => (
@@ -356,14 +356,14 @@ export default function ComplaintManagement() {
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-gray-700 mb-1" htmlFor="assign-officer">
+              <label className="block text-sm font-semibold text-ink mb-1.5" htmlFor="assign-officer">
                 Assign Field Officer
               </label>
               <select
                 id="assign-officer"
                 value={selectedOfficer}
                 onChange={(e) => setSelectedOfficer(e.target.value)}
-                className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-civic bg-white"
+                className="w-full px-3 py-2 text-sm border border-line-strong rounded-control focus:outline-none focus:ring-2 focus:ring-brand-ink bg-panel"
               >
                 <option value="">Allocate later (Queue for Department)</option>
                 {deptOfficers.map((o) => (
@@ -375,14 +375,14 @@ export default function ComplaintManagement() {
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-gray-700 mb-1" htmlFor="assign-priority">
+              <label className="block text-sm font-semibold text-ink mb-1.5" htmlFor="assign-priority">
                 Priority (sets the SLA deadline)
               </label>
               <select
                 id="assign-priority"
                 value={selectedPriority}
                 onChange={(e) => setSelectedPriority(e.target.value)}
-                className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-civic bg-white"
+                className="w-full px-3 py-2 text-sm border border-line-strong rounded-control focus:outline-none focus:ring-2 focus:ring-brand-ink bg-panel"
               >
                 <option value="LOW">Low (7 days)</option>
                 <option value="MEDIUM">Medium (4 days)</option>
@@ -392,7 +392,7 @@ export default function ComplaintManagement() {
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-gray-700 mb-1" htmlFor="assign-remarks">
+              <label className="block text-sm font-semibold text-ink mb-1.5" htmlFor="assign-remarks">
                 Assignment Remarks / Instructions
               </label>
               <textarea
@@ -401,7 +401,7 @@ export default function ComplaintManagement() {
                 value={assignRemarks}
                 onChange={(e) => setAssignRemarks(e.target.value)}
                 placeholder="Dispatched team, priority instructions, site notes..."
-                className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-civic"
+                className="w-full px-3 py-2 text-sm border border-line-strong rounded-control focus:outline-none focus:ring-2 focus:ring-brand-ink"
               />
             </div>
 
@@ -426,17 +426,17 @@ export default function ComplaintManagement() {
           maxWidth="max-w-md"
         >
           <form onSubmit={handleConfirmReject} className="space-y-4">
-            <div className="p-3 bg-rose-50 border border-rose-200 rounded-lg text-rose-900 text-xs">
+            <div className="p-3 bg-signal-soft border border-signal-line rounded-control text-signal-ink text-xs">
               <p className="font-semibold text-sm">
                 Reject complaint #{rejectingComplaint.complaint_id}? This cannot be undone.
               </p>
-              <p className="mt-1 text-rose-800">
+              <p className="mt-1 text-signal-ink">
                 The citizen will be notified that this report was determined to be invalid or out of municipal jurisdiction.
               </p>
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-gray-700 mb-1" htmlFor="reject-remarks">
+              <label className="block text-sm font-semibold text-ink mb-1.5" htmlFor="reject-remarks">
                 Rejection Remarks (Optional)
               </label>
               <textarea
@@ -445,7 +445,7 @@ export default function ComplaintManagement() {
                 value={rejectRemarks}
                 onChange={(e) => setRejectRemarks(e.target.value)}
                 placeholder="Reason for rejecting this complaint (e.g., duplicate submission, outside municipal jurisdiction)..."
-                className="w-full px-3 py-2 text-xs border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-rose-500"
+                className="w-full px-3 py-2 text-xs border border-line-strong rounded-control focus:outline-none focus:ring-2 focus:ring-signal"
               />
             </div>
 

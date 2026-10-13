@@ -39,19 +39,19 @@ export default function ForgotPasswordPage() {
   };
 
   return (
-    <div className="max-w-md mx-auto my-12 bg-white border border-gray-200 rounded-2xl p-8 shadow-sm">
-      <h2 className="text-xl font-bold text-gray-900 text-center">Reset Password</h2>
-      <p className="text-xs text-gray-500 text-center mt-1">
-        Enter your registered email to receive a password reset link.
+    <div className="max-w-md mx-auto my-6 sm:my-12 bg-panel border border-line rounded-panel p-6 sm:p-8">
+      <h1 className="font-display text-3xl font-bold text-ink">Reset your password</h1>
+      <p className="text-muted mt-1.5">
+        Enter the email you registered with and we will send you a reset link.
       </p>
 
       {status.message && (
         <div
           role={status.success ? 'status' : 'alert'}
           aria-live="polite"
-          className={`mt-4 p-3 rounded-lg text-xs font-medium border ${
-            status.success ? 'bg-emerald-50 text-emerald-800 border-emerald-200' : 'bg-rose-50 text-rose-700 border-rose-200'
-          }`}
+          className={`mt-4 p-3 rounded-control text-sm font-medium border ${
+ status.success ? 'bg-cleared-soft text-cleared-ink border-cleared-line' : 'bg-signal-soft text-signal-ink border-signal-line'
+ }`}
         >
           {status.message}
         </div>
@@ -59,11 +59,11 @@ export default function ForgotPasswordPage() {
 
       <form onSubmit={handleSubmit} className="mt-5 space-y-4">
         <div>
-          <label className="block text-xs font-semibold text-gray-700 mb-1" htmlFor="forgot-email">
+          <label className="block text-sm font-semibold text-ink mb-1.5" htmlFor="forgot-email">
             Email address
           </label>
           <div className="relative">
-            <span className="absolute inset-y-0 left-0 pl-3 flex items-center text-gray-400">
+            <span className="absolute inset-y-0 left-0 pl-3 flex items-center text-faint">
               <HiEnvelope className="w-4 h-4" />
             </span>
             <input
@@ -73,7 +73,7 @@ export default function ForgotPasswordPage() {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="name@example.com"
-              className="w-full pl-9 pr-3 py-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-civic focus:border-civic"
+              className="w-full pl-9 pr-3 py-2.5 text-sm border border-line-strong rounded-control focus:outline-none focus:ring-2 focus:ring-brand-ink focus:border-brand"
             />
           </div>
         </div>
@@ -83,9 +83,9 @@ export default function ForgotPasswordPage() {
         </Button>
       </form>
 
-      <p className="text-xs text-center text-gray-500 mt-6">
+      <p className="text-xs text-center text-muted mt-6">
         Remembered password?{' '}
-        <Link to="/login" className="text-civic font-semibold hover:underline">
+        <Link to="/login" className="text-brand-ink font-semibold hover:underline">
           Return to login
         </Link>
       </p>

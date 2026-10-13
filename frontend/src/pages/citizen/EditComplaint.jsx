@@ -161,11 +161,11 @@ export default function EditComplaint() {
 
   if (error && !complaint) {
     return (
-      <div className="max-w-xl mx-auto text-center py-12 bg-white rounded-xl border border-gray-200 p-8">
-        <HiExclamationCircle className="w-10 h-10 text-rose-500 mx-auto mb-2" />
-        <h2 className="text-base font-bold text-gray-900">Error Loading Ticket</h2>
-        <p className="text-xs text-gray-500 mt-1">{error}</p>
-        <Link to="/citizen/complaints" className="inline-block mt-4 text-xs font-semibold text-civic">
+      <div className="max-w-xl mx-auto text-center py-12 bg-panel rounded-panel border border-line p-8">
+        <HiExclamationCircle className="w-10 h-10 text-signal-ink mx-auto mb-2" />
+        <h2 className="font-display text-base font-bold text-ink">Error Loading Ticket</h2>
+        <p className="text-xs text-muted mt-1">{error}</p>
+        <Link to="/citizen/complaints" className="inline-block mt-4 text-xs font-semibold text-brand-ink">
           ← Back to complaints list
         </Link>
       </div>
@@ -176,15 +176,15 @@ export default function EditComplaint() {
   if (complaint && complaint.status !== 'SUBMITTED') {
     return (
       <div className="max-w-2xl mx-auto space-y-6">
-        <div className="bg-white border border-gray-200 rounded-xl p-6 shadow-sm">
-          <Link to={`/citizen/complaints/${id}`} className="text-xs text-gray-500 hover:text-civic flex items-center gap-1 mb-4">
+        <div className="bg-panel border border-line rounded-panel p-6">
+          <Link to={`/citizen/complaints/${id}`} className="text-xs text-muted hover:text-brand-ink flex items-center gap-1 mb-4">
             <HiArrowLeft className="w-3.5 h-3.5" /> Back to Complaint Details
           </Link>
           <div className="flex items-center gap-3 mb-4">
-            <h1 className="text-xl font-bold text-gray-900">Complaint #{id}</h1>
+            <h1 className="font-display text-3xl font-bold text-ink">Complaint #{id}</h1>
             <StatusBadge status={complaint.status} />
           </div>
-          <div className="p-4 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 text-xs font-medium flex items-center gap-2">
+          <div className="p-4 rounded-control bg-warn-soft border border-warn-line text-warn-ink text-xs font-medium flex items-center gap-2">
             <HiExclamationTriangle className="w-5 h-5 flex-shrink-0" />
             <span>
               This complaint is currently in <strong>{complaint.status}</strong> status. Only complaints in <strong>SUBMITTED</strong> status can be edited by citizens.
@@ -202,13 +202,13 @@ export default function EditComplaint() {
 
   return (
     <div className="max-w-3xl mx-auto space-y-6">
-      <div className="bg-white border border-gray-200 rounded-xl p-6 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="bg-panel border border-line rounded-panel p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <Link to={`/citizen/complaints/${id}`} className="text-xs text-gray-500 hover:text-civic flex items-center gap-1 mb-2">
+          <Link to={`/citizen/complaints/${id}`} className="text-xs text-muted hover:text-brand-ink flex items-center gap-1 mb-2">
             <HiArrowLeft className="w-3.5 h-3.5" /> Back to Complaint Details
           </Link>
-          <h1 className="text-xl font-bold text-gray-900">Edit Complaint #{id}</h1>
-          <p className="text-xs text-gray-500 mt-1">
+          <h1 className="font-display text-3xl font-bold text-ink">Edit complaint #{id}</h1>
+          <p className="text-muted mt-1">
             Update problem title, description, locality, or attachment before municipal dispatch.
           </p>
         </div>
@@ -224,17 +224,17 @@ export default function EditComplaint() {
       </div>
 
       {error && (
-        <div role="alert" className="p-4 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 text-xs font-medium flex items-center gap-2">
+        <div role="alert" className="p-4 rounded-control bg-signal-soft border border-signal-line text-signal-ink text-xs font-medium flex items-center gap-2">
           <HiExclamationCircle className="w-5 h-5 flex-shrink-0" />
           <span>{error}</span>
         </div>
       )}
 
       <form onSubmit={handleSubmit} className="space-y-6">
-        <div className="bg-white border border-gray-200 rounded-xl p-6 shadow-sm space-y-4">
+        <div className="bg-panel border border-line rounded-panel p-6 space-y-4">
           <div>
-            <label className="block text-xs font-semibold text-gray-700 mb-1" htmlFor="edit-title">
-              Complaint Title <span className="text-rose-500">*</span>
+            <label className="block text-sm font-semibold text-ink mb-1.5" htmlFor="edit-title">
+              Complaint Title <span className="text-signal-ink">*</span>
             </label>
             <input
               id="edit-title"
@@ -243,16 +243,16 @@ export default function EditComplaint() {
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="e.g. Deep pothole causing two-wheeler skidding"
-              className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-civic focus:border-civic"
+              className="w-full px-3 py-2 text-sm border border-line-strong rounded-control focus:outline-none focus:ring-2 focus:ring-brand-ink focus:border-brand"
             />
-            <p className="text-xs text-right mt-1" style={{ color: title.length > 180 ? '#ef4444' : '#9ca3af' }}>
+            <p className="text-xs text-right mt-1" style={{ color: title.length > 180 ? 'rgb(var(--c-signal-ink))' : 'rgb(var(--c-faint))' }}>
               {title.length} / 200
             </p>
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-gray-700 mb-1" htmlFor="edit-desc">
-              Detailed Problem Description <span className="text-rose-500">*</span>
+            <label className="block text-sm font-semibold text-ink mb-1.5" htmlFor="edit-desc">
+              Detailed Problem Description <span className="text-signal-ink">*</span>
             </label>
             <textarea
               id="edit-desc"
@@ -261,15 +261,15 @@ export default function EditComplaint() {
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               placeholder="Provide exact landmarks, dimensions of damage, and safety hazards..."
-              className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-civic focus:border-civic"
+              className="w-full px-3 py-2 text-sm border border-line-strong rounded-control focus:outline-none focus:ring-2 focus:ring-brand-ink focus:border-brand"
             />
-            <p className="text-xs text-right mt-1" style={{ color: description.length > 1900 ? '#ef4444' : '#9ca3af' }}>
+            <p className="text-xs text-right mt-1" style={{ color: description.length > 1900 ? 'rgb(var(--c-signal-ink))' : 'rgb(var(--c-faint))' }}>
               {description.length} / 2000
             </p>
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-gray-700 mb-1" htmlFor="edit-location">
+            <label className="block text-sm font-semibold text-ink mb-1.5" htmlFor="edit-location">
               Reported Locality / Address
             </label>
             <input
@@ -278,17 +278,17 @@ export default function EditComplaint() {
               value={locationText}
               onChange={(e) => setLocationText(e.target.value)}
               placeholder="e.g. Near Shivajinagar Railway Gate, JM Road"
-              className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-civic focus:border-civic"
+              className="w-full px-3 py-2 text-sm border border-line-strong rounded-control focus:outline-none focus:ring-2 focus:ring-brand-ink focus:border-brand"
             />
           </div>
 
           {/* Media Re-upload / Preview */}
           <div>
-            <label className="block text-xs font-semibold text-gray-700 mb-2">
+            <label className="block text-xs font-semibold text-ink-soft mb-2">
               Issue Photo
             </label>
             {imagePreview ? (
-              <div className="relative inline-block border border-gray-200 rounded-lg overflow-hidden">
+              <div className="relative inline-block border border-line rounded-control overflow-hidden">
                 <img src={imagePreview} alt="New upload preview" className="h-40 w-auto object-cover" />
                 <button
                   type="button"
@@ -301,15 +301,15 @@ export default function EditComplaint() {
               </div>
             ) : existingImage ? (
               <div className="space-y-2">
-                <div className="relative inline-block border border-gray-200 rounded-lg overflow-hidden">
+                <div className="relative inline-block border border-line rounded-control overflow-hidden">
                   <img src={getImageUrl(existingImage)} alt="Current complaint photo" className="h-40 w-auto object-cover" />
                 </div>
                 <div>
                   <label
                     htmlFor="edit-image-upload"
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-gray-700 bg-gray-50 border border-gray-300 rounded-lg cursor-pointer hover:bg-gray-100"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-ink-soft bg-sunken border border-line-strong rounded-control cursor-pointer hover:bg-sunken"
                   >
-                    <HiPhoto className="w-4 h-4 text-civic" /> Replace Photo
+                    <HiPhoto className="w-4 h-4 text-brand-ink" /> Replace Photo
                   </label>
                   <input
                     id="edit-image-upload"
@@ -324,11 +324,11 @@ export default function EditComplaint() {
               <div>
                 <label
                   htmlFor="edit-image-upload"
-                  className="flex flex-col items-center justify-center p-6 border-2 border-dashed border-gray-300 rounded-xl cursor-pointer hover:border-civic transition bg-gray-50/50"
+                  className="flex flex-col items-center justify-center p-6 border-2 border-dashed border-line-strong rounded-panel cursor-pointer hover:border-brand transition bg-sunken/50"
                 >
-                  <HiPhoto className="w-8 h-8 text-gray-400 mb-1" />
-                  <span className="text-xs font-semibold text-gray-700">Attach Photo</span>
-                  <span className="text-[11px] text-gray-400">JPEG, PNG, WebP up to 5MB</span>
+                  <HiPhoto className="w-8 h-8 text-faint mb-1" />
+                  <span className="text-xs font-semibold text-ink-soft">Attach Photo</span>
+                  <span className="text-[11px] text-faint">JPEG, PNG, WebP up to 5MB</span>
                 </label>
                 <input
                   id="edit-image-upload"
@@ -359,7 +359,7 @@ export default function EditComplaint() {
         title="Withdraw Complaint"
       >
         <div className="space-y-4">
-          <p className="text-xs text-gray-600">
+          <p className="text-xs text-ink-soft">
             Are you sure you want to withdraw this complaint? Once withdrawn, municipal crews will not process this ticket and it will be closed.
           </p>
           <div className="flex justify-end gap-3 pt-2">

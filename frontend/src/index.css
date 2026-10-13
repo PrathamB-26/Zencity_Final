@@ -1,37 +1,173 @@
+@import '@fontsource-variable/archivo/wdth.css';
+@import '@fontsource-variable/public-sans/index.css';
+@import './styles/tokens.css';
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 @layer base {
+  html {
+    font-family: 'Public Sans Variable', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    -webkit-text-size-adjust: 100%;
+  }
+
   body {
-    @apply bg-civic-surface text-gray-900;
-    font-family: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    @apply bg-page text-ink antialiased;
+  }
+
+  input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']),
+  select,
+  textarea {
+    @apply bg-inset text-ink border-line-strong;
+  }
+
+  input::placeholder,
+  textarea::placeholder {
+    @apply text-faint;
+    opacity: 1;
+  }
+
+  :focus-visible {
+    outline: 2px solid rgb(var(--c-brand-ink));
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background: rgb(var(--c-lane) / 0.45);
+    color: rgb(var(--c-ink));
   }
 }
 
-/* Custom Leaflet overrides for seamless civic aesthetic */
+@layer components {
+  /* Headings and case numbers: Archivo at a semi-condensed width, like road signage. */
+  .font-display {
+    font-family: 'Archivo Variable', 'Public Sans Variable', system-ui, sans-serif;
+    font-stretch: 88%;
+    letter-spacing: -0.006em;
+    word-spacing: 0.08em;
+  }
+
+  .num {
+    font-variant-numeric: tabular-nums;
+  }
+
+  /*
+   * The lane line: a road centreline made of dashes. The grey dashes are the road still
+   * to travel, the yellow dashes (clipped to --progress) are the stage a complaint has reached.
+   */
+  .lane {
+    position: relative;
+    height: 6px;
+    --lane-dash: 14px;
+    --lane-gap: 9px;
+  }
+  .lane::before,
+  .lane-fill {
+    content: '';
+    position: absolute;
+    inset: 0;
+    /* One dash and one gap per tile; "round" rescales the tile so the line never ends on a cut-off dash. */
+    background-image: linear-gradient(90deg, var(--lane-color) 0 var(--lane-dash), transparent var(--lane-dash));
+    background-size: calc(var(--lane-dash) + var(--lane-gap)) 100%;
+    background-repeat: round no-repeat;
+  }
+  .lane::before {
+    --lane-color: rgb(var(--c-line-strong));
+  }
+  .lane-fill {
+    --lane-color: rgb(var(--c-lane));
+    clip-path: inset(0 calc(100% - var(--progress, 0%)) 0 0);
+  }
+  .lane-draw .lane-fill {
+    animation: lane-draw 1.5s cubic-bezier(0.22, 0.7, 0.2, 1) 0.25s both;
+  }
+  .lane-vertical {
+    width: 6px;
+    height: auto;
+  }
+  .lane-vertical::before,
+  .lane-vertical .lane-fill {
+    background-image: linear-gradient(180deg, var(--lane-color) 0 var(--lane-dash), transparent var(--lane-dash));
+    background-size: 100% calc(var(--lane-dash) + var(--lane-gap));
+    background-repeat: no-repeat round;
+  }
+  .lane-vertical .lane-fill {
+    clip-path: inset(0 0 calc(100% - var(--progress, 0%)) 0);
+  }
+}
+
+@keyframes lane-draw {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+}
+
+/* Leaflet: follow the theme without adding a second tile provider (CSP only allows OSM). */
 .leaflet-container {
   width: 100%;
   height: 100%;
-  border-radius: 0.5rem;
+  border-radius: 8px;
   z-index: 10;
+  background: rgb(var(--c-sunken));
+  font-family: inherit;
+}
+[data-theme='dark'] .leaflet-tile-pane {
+  filter: invert(1) hue-rotate(180deg) brightness(0.95) contrast(0.88) saturate(0.55);
+}
+.leaflet-popup-content-wrapper,
+.leaflet-popup-tip {
+  background: rgb(var(--c-panel));
+  color: rgb(var(--c-ink));
+  box-shadow: 0 10px 28px -8px rgb(var(--c-shadow) / 0.5);
+}
+.leaflet-container a.leaflet-popup-close-button {
+  color: rgb(var(--c-muted));
+}
+.leaflet-bar a,
+.leaflet-bar a:hover {
+  background-color: rgb(var(--c-panel));
+  color: rgb(var(--c-ink));
+  border-bottom-color: rgb(var(--c-line));
+}
+.leaflet-bar {
+  border: 1px solid rgb(var(--c-line-strong));
+  box-shadow: none;
+}
+.leaflet-control-attribution {
+  background: rgb(var(--c-panel) / 0.85) !important;
+  color: rgb(var(--c-muted)) !important;
+}
+.leaflet-control-attribution a {
+  color: rgb(var(--c-brand-ink)) !important;
 }
 
-/* Custom scrollbars */
+/* Scrollbars */
+* {
+  scrollbar-color: rgb(var(--c-line-strong)) transparent;
+}
 ::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+  width: 8px;
+  height: 8px;
 }
-
 ::-webkit-scrollbar-track {
-  background: #f1f5f9;
+  background: transparent;
 }
-
 ::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
-  border-radius: 3px;
+  background: rgb(var(--c-line-strong));
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgb(var(--c-faint));
 }
 
-::-webkit-scrollbar-thumb:hover {
-  background: #94a3b8;
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

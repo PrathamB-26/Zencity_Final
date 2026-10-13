@@ -7,56 +7,47 @@ import EmptyState from '../../../components/EmptyState';
 export default function RecentComplaintsTable({ complaints = [] }) {
   return (
     <section className="space-y-3">
-      <div className="flex items-center justify-between">
-        <h2 className="text-xs font-bold uppercase tracking-wider text-gray-500">
-          8. High Priority & Critical Action Queue
-        </h2>
-        <Link to="/admin/complaints" className="text-xs font-semibold text-civic hover:underline">
-          Manage All in Complaint Desk &rarr;
+      <div className="flex items-end justify-between gap-4">
+        <h2 className="font-display text-2xl font-bold text-ink">Critical complaints</h2>
+        <Link to="/admin/complaints" className="text-sm font-semibold text-brand-ink hover:underline">
+          Open the complaint desk
         </Link>
       </div>
 
-      <div className="bg-white border border-gray-200 rounded-xl overflow-hidden shadow-sm">
+      <div className="bg-panel border border-line rounded-panel overflow-hidden">
         {complaints.length === 0 ? (
           <EmptyState
-            title="No high-priority cases"
-            description="All critical and high-priority complaints have been dispatched or addressed."
+            title="No critical complaints"
+            description="Every critical complaint has been assigned or resolved."
           />
         ) : (
           <>
-            {/* Desktop Table View (md and up) */}
             <div className="hidden md:block overflow-x-auto">
-              <table className="min-w-full divide-y divide-gray-200 text-sm">
-                <thead className="bg-gray-50 text-gray-500 text-xs uppercase font-semibold">
+              <table className="min-w-full text-sm">
+                <thead className="bg-sunken text-muted text-left">
                   <tr>
-                    <th className="px-4 py-3 text-left">Case ID</th>
-                    <th className="px-4 py-3 text-left">Title</th>
-                    <th className="px-4 py-3 text-left">Ward Area</th>
-                    <th className="px-4 py-3 text-left">Category</th>
-                    <th className="px-4 py-3 text-left">Priority</th>
-                    <th className="px-4 py-3 text-left">Status</th>
-                    <th className="px-4 py-3 text-right">Action</th>
+                    <th className="px-4 py-2.5 font-semibold">No.</th>
+                    <th className="px-4 py-2.5 font-semibold">Complaint</th>
+                    <th className="px-4 py-2.5 font-semibold">Ward</th>
+                    <th className="px-4 py-2.5 font-semibold">Priority</th>
+                    <th className="px-4 py-2.5 font-semibold">Status</th>
+                    <th className="px-4 py-2.5"><span className="sr-only">Open</span></th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-gray-100 bg-white">
+                <tbody className="divide-y divide-line-soft">
                   {complaints.map((c) => (
-                    <tr key={c.complaint_id} className="hover:bg-gray-50/60 transition">
-                      <td className="px-4 py-3 font-semibold text-gray-900">#{c.complaint_id}</td>
-                      <td className="px-4 py-3 font-medium text-gray-800 max-w-xs truncate">{c.title}</td>
-                      <td className="px-4 py-3 text-gray-600 text-xs">{c.ward_name}</td>
-                      <td className="px-4 py-3 text-gray-600">{c.category_name}</td>
-                      <td className="px-4 py-3">
-                        <PriorityBadge priority={c.priority} />
+                    <tr key={c.complaint_id} className="hover:bg-sunken/60 transition">
+                      <td className="px-4 py-3 font-display font-semibold text-ink num">#{c.complaint_id}</td>
+                      <td className="px-4 py-3 max-w-sm">
+                        <p className="font-medium text-ink truncate">{c.title}</p>
+                        <p className="text-xs text-muted truncate">{c.category_name}</p>
                       </td>
-                      <td className="px-4 py-3">
-                        <StatusBadge status={c.status} />
-                      </td>
+                      <td className="px-4 py-3 text-ink-soft whitespace-nowrap">{c.ward_name}</td>
+                      <td className="px-4 py-3"><PriorityBadge priority={c.priority} /></td>
+                      <td className="px-4 py-3"><StatusBadge status={c.status} /></td>
                       <td className="px-4 py-3 text-right">
-                        <Link
-                          to={`/citizen/complaints/${c.complaint_id}`}
-                          className="text-xs font-semibold text-civic hover:underline"
-                        >
-                          Inspect
+                        <Link to={`/citizen/complaints/${c.complaint_id}`} className="text-sm font-semibold text-brand-ink hover:underline">
+                          Open
                         </Link>
                       </td>
                     </tr>
@@ -65,32 +56,24 @@ export default function RecentComplaintsTable({ complaints = [] }) {
               </table>
             </div>
 
-            {/* Mobile Card / List View (< md) */}
-            <div className="block md:hidden divide-y divide-gray-100">
+            <ul className="md:hidden divide-y divide-line-soft">
               {complaints.map((c) => (
-                <div key={c.complaint_id} className="p-4 space-y-2.5">
-                  <div className="flex items-center justify-between">
-                    <span className="font-bold text-xs text-gray-900">Case #{c.complaint_id}</span>
+                <li key={c.complaint_id} className="p-4 space-y-2">
+                  <div className="flex items-center justify-between gap-3">
+                    <span className="font-display font-semibold text-ink num">#{c.complaint_id}</span>
                     <StatusBadge status={c.status} />
                   </div>
-                  <div>
-                    <h4 className="text-sm font-semibold text-gray-900 leading-snug">{c.title}</h4>
-                    <p className="text-xs text-gray-500 mt-0.5">
-                      {c.category_name} &bull; {c.ward_name || 'Ward Area'}
-                    </p>
-                  </div>
+                  <p className="text-sm font-semibold text-ink leading-snug">{c.title}</p>
+                  <p className="text-sm text-muted">{c.category_name}, {c.ward_name || 'ward not set'}</p>
                   <div className="flex items-center justify-between pt-1">
                     <PriorityBadge priority={c.priority} />
-                    <Link
-                      to={`/citizen/complaints/${c.complaint_id}`}
-                      className="text-xs font-semibold text-civic hover:underline"
-                    >
-                      Inspect Case &rarr;
+                    <Link to={`/citizen/complaints/${c.complaint_id}`} className="text-sm font-semibold text-brand-ink hover:underline">
+                      Open
                     </Link>
                   </div>
-                </div>
+                </li>
               ))}
-            </div>
+            </ul>
           </>
         )}
       </div>

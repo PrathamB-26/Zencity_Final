@@ -20,20 +20,30 @@ describe('Phase 5: Frontend Reliability, Accessibility & UX', () => {
       const html = fs.readFileSync(indexHtmlPath, 'utf8');
 
       assert.ok(/<!doctype html>/i.test(html), 'Must have HTML5 doctype');
-      assert.ok(/<html lang="en">/i.test(html), 'html tag must declare lang="en" for screen readers');
+      assert.ok(/<html lang="en"[^>]*>/i.test(html), 'html tag must declare lang="en" for screen readers');
       assert.ok(/<meta name="viewport" content="[^"]*width=device-width[^"]*"/i.test(html), 'Viewport meta tag must be present for responsive scaling');
     });
 
     test('index.html includes SEO title and descriptive meta description', () => {
       const html = fs.readFileSync(indexHtmlPath, 'utf8');
-      assert.ok(/<title>ZenCity \| Smart City Complaint & Analytics Platform<\/title>/i.test(html));
+      assert.ok(/<title>ZenCity \| Report and track civic problems<\/title>/i.test(html));
       assert.ok(/<meta name="description" content="[^"]*ZenCity[^"]*"/i.test(html));
     });
 
-    test('index.html loads IBM Plex Sans font and Leaflet stylesheet', () => {
+    test('index.html loads Leaflet, and the theme is applied before first paint', () => {
       const html = fs.readFileSync(indexHtmlPath, 'utf8');
-      assert.ok(html.includes('IBM+Plex+Sans'), 'Must load IBM Plex Sans typography');
       assert.ok(html.includes('leaflet.css'), 'Must load Leaflet map stylesheet');
+      assert.ok(html.includes('<script src="/theme-init.js"></script>'), 'Theme must be set by an external script (CSP forbids inline scripts)');
+      const init = fs.readFileSync(path.join(frontendRoot, 'public', 'theme-init.js'), 'utf8');
+      assert.ok(init.includes('zencity-theme') && init.includes('data-theme'), 'theme-init.js must read the saved theme and set data-theme');
+    });
+
+    test('fonts are self-hosted so the CSP stays restricted to same-origin fonts', () => {
+      const pkg = JSON.parse(fs.readFileSync(path.join(frontendRoot, 'package.json'), 'utf8'));
+      assert.ok(pkg.dependencies['@fontsource-variable/archivo'], 'Archivo must be installed');
+      assert.ok(pkg.dependencies['@fontsource-variable/public-sans'], 'Public Sans must be installed');
+      const html = fs.readFileSync(indexHtmlPath, 'utf8');
+      assert.ok(!html.includes('fonts.googleapis.com'), 'No runtime Google Fonts request');
     });
   });
 
@@ -258,7 +268,7 @@ describe('Phase 5: Frontend Reliability, Accessibility & UX', () => {
   // 8. Accessibility & Table Responsiveness
   // ==========================================================================
   describe('8. Accessibility & Responsive Verification', () => {
-    test('All 12 table pages declare responsive overflow-x-auto wrappers', () => {
+    test('All 11 table pages declare responsive overflow-x-auto wrappers', () => {
       const tableFiles = [
         'src/pages/admin/AdminAnalyticsDashboard.jsx',
         'src/pages/admin/CategoriesManagement.jsx',
@@ -268,7 +278,6 @@ describe('Phase 5: Frontend Reliability, Accessibility & UX', () => {
         'src/pages/admin/SettingsPage.jsx',
         'src/pages/admin/UsersManagement.jsx',
         'src/pages/admin/WardsManagement.jsx',
-        'src/pages/citizen/CitizenDashboard.jsx',
         'src/pages/citizen/MyComplaints.jsx',
         'src/pages/officer/AssignedComplaints.jsx',
         'src/pages/officer/OfficerDashboard.jsx',

@@ -1,27 +1,77 @@
 /** @type {import('tailwindcss').Config} */
+// Every colour is a CSS variable (see src/styles/tokens.css) so a theme change
+// is one attribute on <html>, and opacity modifiers (bg-brand/10) still work.
+const token = (name) => `rgb(var(--c-${name}) / <alpha-value>)`;
+
 export default {
-  content: [
-    "./index.html",
-    "./src/**/*.{js,ts,jsx,tsx}",
-  ],
+  content: ['./index.html', './src/**/*.{js,ts,jsx,tsx}'],
+  darkMode: ['selector', '[data-theme="dark"]'],
   theme: {
     extend: {
       colors: {
-        civic: {
-          dark: '#1b4332',
-          DEFAULT: '#2d6a4f',
-          accent: '#40916c',
-          light: '#52b788',
-          soft: '#74c69d',
-          pale: '#d8f3dc',
-          surface: '#f8faf9',
-          border: '#e2e8f0',
+        page: token('page'),
+        panel: token('panel'),
+        sunken: token('sunken'),
+        inset: token('inset'),
+        line: { DEFAULT: token('line'), soft: token('line-soft'), strong: token('line-strong') },
+        ink: { DEFAULT: token('ink'), soft: token('ink-soft') },
+        muted: token('muted'),
+        faint: token('faint'),
+        brand: {
+          DEFAULT: token('brand'),
+          strong: token('brand-strong'),
+          ink: token('brand-ink'),
+          soft: token('brand-soft'),
+          line: token('brand-line'),
+        },
+        lane: token('lane'),
+        signal: {
+          DEFAULT: token('signal'),
+          strong: token('signal-strong'),
+          ink: token('signal-ink'),
+          soft: token('signal-soft'),
+          line: token('signal-line'),
+        },
+        cleared: {
+          DEFAULT: token('cleared'),
+          ink: token('cleared-ink'),
+          soft: token('cleared-soft'),
+          line: token('cleared-line'),
+        },
+        warn: {
+          DEFAULT: token('warn'),
+          ink: token('warn-ink'),
+          soft: token('warn-soft'),
+          line: token('warn-line'),
+        },
+        rail: {
+          DEFAULT: token('rail'),
+          ink: token('rail-ink'),
+          muted: token('rail-muted'),
+          line: token('rail-line'),
+          active: token('rail-active'),
         },
       },
       fontFamily: {
-        sans: ['"IBM Plex Sans"', 'system-ui', '-apple-system', 'BlinkMacSystemFont', '"Segoe UI"', 'Roboto', 'sans-serif'],
+        sans: ['"Public Sans Variable"', 'system-ui', '-apple-system', '"Segoe UI"', 'Roboto', 'sans-serif'],
+      },
+      borderRadius: {
+        control: '6px',
+        panel: '10px',
+        badge: '4px',
+      },
+      keyframes: {
+        'fade-in': { from: { opacity: '0' }, to: { opacity: '1' } },
+        'slide-right': { from: { transform: 'translateX(-100%)' }, to: { transform: 'translateX(0)' } },
+      },
+      animation: {
+        'fade-in': 'fade-in 0.15s ease-out',
+        'slide-right': 'slide-right 0.2s ease-out',
+      },
+      boxShadow: {
+        overlay: '0 18px 40px -12px rgb(var(--c-shadow) / 0.45), 0 2px 6px rgb(var(--c-shadow) / 0.2)',
       },
     },
   },
   plugins: [],
-}
+};

@@ -11,14 +11,15 @@ export default function Button({
   className = '',
   icon: Icon,
 }) {
-  const baseStyles = 'inline-flex items-center justify-center font-medium rounded-lg transition-colors focus:outline-none focus:ring-2 focus:ring-offset-1 disabled:opacity-50 disabled:cursor-not-allowed';
+  const baseStyles =
+    'inline-flex items-center justify-center font-semibold rounded-control transition-colors disabled:opacity-50 disabled:cursor-not-allowed';
 
   const variants = {
-    primary: 'bg-civic hover:bg-civic-dark text-white focus:ring-civic shadow-sm',
-    secondary: 'bg-gray-100 hover:bg-gray-200 text-gray-800 focus:ring-gray-300',
-    outline: 'border border-gray-300 bg-white hover:bg-gray-50 text-gray-700 focus:ring-civic',
-    danger: 'bg-rose-600 hover:bg-rose-700 text-white focus:ring-rose-500 shadow-sm',
-    ghost: 'text-gray-600 hover:text-gray-900 hover:bg-gray-100',
+    primary: 'bg-brand hover:bg-brand-strong text-white',
+    secondary: 'bg-sunken hover:bg-line text-ink',
+    outline: 'border border-line-strong bg-panel hover:bg-sunken text-ink',
+    danger: 'bg-signal hover:bg-signal-strong text-white',
+    ghost: 'text-ink-soft hover:text-ink hover:bg-sunken',
   };
 
   const sizes = {

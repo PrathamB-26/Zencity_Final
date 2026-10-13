@@ -73,10 +73,10 @@ export default function OfficerDashboard() {
 
   return (
     <div className="space-y-6">
-      <div className="bg-white border border-gray-200 rounded-xl p-6 shadow-sm">
-        <h1 className="text-xl font-bold text-gray-900">Field Operations Dashboard</h1>
-        <p className="text-xs text-gray-500 mt-1">
-          Manage assigned complaints, coordinate repair work, and document resolution remarks.
+      <div>
+        <h1 className="font-display text-3xl font-bold text-ink">Your work queue</h1>
+        <p className="text-muted mt-1">
+          Complaints assigned to you, what is due next, and the remarks you have recorded.
         </p>
       </div>
 
@@ -90,8 +90,8 @@ export default function OfficerDashboard() {
       </div>
 
       {/* Assigned Cases Table */}
-      <div className="bg-white border border-gray-200 rounded-xl p-6 shadow-sm">
-        <h2 className="text-base font-bold text-gray-900 mb-4">Assigned Work Queue</h2>
+      <div className="bg-panel border border-line rounded-panel p-6">
+        <h2 className="font-display text-base font-bold text-ink mb-4">Assigned to you</h2>
 
         {loading ? (
           <LoadingSkeleton type="table" count={5} />
@@ -103,39 +103,39 @@ export default function OfficerDashboard() {
           />
         ) : (
           <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-gray-200 text-sm">
-              <thead className="bg-gray-50 text-gray-500 text-xs uppercase font-semibold">
+            <table className="min-w-full text-sm">
+              <thead className="bg-sunken text-muted text-left">
                 <tr>
-                  <th className="px-4 py-3 text-left">Case ID</th>
-                  <th className="px-4 py-3 text-left">Title</th>
-                  <th className="px-4 py-3 text-left">Ward Area</th>
-                  <th className="px-4 py-3 text-left">Category</th>
-                  <th className="px-4 py-3 text-left">Priority</th>
-                  <th className="px-4 py-3 text-left">Status</th>
-                  <th className="px-4 py-3 text-left">Target Due</th>
-                  <th className="px-4 py-3 text-right">Operational Actions</th>
+                  <th className="px-4 py-2.5 font-semibold">No.</th>
+                  <th className="px-4 py-2.5 font-semibold">Complaint</th>
+                  <th className="px-4 py-2.5 font-semibold">Ward</th>
+                  <th className="px-4 py-2.5 font-semibold">Category</th>
+                  <th className="px-4 py-2.5 font-semibold">Priority</th>
+                  <th className="px-4 py-2.5 font-semibold">Status</th>
+                  <th className="px-4 py-2.5 font-semibold">Due</th>
+                  <th className="px-4 py-2.5 font-semibold text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-gray-100 bg-white">
+              <tbody className="divide-y divide-line-soft bg-panel">
                 {complaints.map((c) => (
-                  <tr key={c.complaint_id} className="hover:bg-gray-50/60 transition">
-                    <td className="px-4 py-3 font-semibold text-gray-900">#{c.complaint_id}</td>
-                    <td className="px-4 py-3 font-medium text-gray-800 max-w-xs truncate">{c.title}</td>
-                    <td className="px-4 py-3 text-gray-600 text-xs">{c.ward_name}</td>
-                    <td className="px-4 py-3 text-gray-600">{c.category_name}</td>
+                  <tr key={c.complaint_id} className="hover:bg-sunken/60 transition">
+                    <td className="px-4 py-3 font-display font-semibold text-ink num whitespace-nowrap">#{c.complaint_id}</td>
+                    <td className="px-4 py-3 font-medium text-ink max-w-xs truncate">{c.title}</td>
+                    <td className="px-4 py-3 text-ink-soft text-xs">{c.ward_name}</td>
+                    <td className="px-4 py-3 text-ink-soft">{c.category_name}</td>
                     <td className="px-4 py-3">
                       <PriorityBadge priority={c.priority} />
                     </td>
                     <td className="px-4 py-3">
                       <StatusBadge status={c.status} />
                     </td>
-                    <td className="px-4 py-3 text-xs text-gray-500">
+                    <td className="px-4 py-3 text-sm text-muted whitespace-nowrap">
                       {c.due_date ? new Date(c.due_date).toLocaleDateString() : 'N/A'}
                     </td>
                     <td className="px-4 py-3 text-right space-x-2">
                       <Link
                         to={`/citizen/complaints/${c.complaint_id}`}
-                        className="text-xs font-semibold text-gray-600 hover:text-gray-900"
+                        className="text-xs font-semibold text-ink-soft hover:text-ink"
                       >
                         Inspect
                       </Link>
@@ -146,7 +146,7 @@ export default function OfficerDashboard() {
                             setTargetStatus(c.status === 'ASSIGNED' ? 'IN_PROGRESS' : 'RESOLVED');
                             setUpdateError('');
                           }}
-                          className="inline-flex items-center gap-1 text-xs font-semibold text-civic bg-civic-pale px-2.5 py-1 rounded hover:bg-civic hover:text-white transition"
+                          className="inline-flex items-center gap-1 text-xs font-semibold text-brand-ink bg-brand-soft px-2.5 py-1 rounded hover:bg-brand hover:text-white transition"
                         >
                           <HiPencilSquare className="w-3.5 h-3.5" /> Update Status
                         </button>
@@ -169,24 +169,24 @@ export default function OfficerDashboard() {
         >
           <form onSubmit={handleUpdateStatus} className="space-y-4">
             {updateError && (
-              <div className="p-3 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 text-xs font-medium">
+              <div className="p-3 rounded-control bg-signal-soft border border-signal-line text-signal-ink text-xs font-medium">
                 {updateError}
               </div>
             )}
             <div>
-              <span className="text-xs text-gray-400 font-semibold uppercase block">Problem Title</span>
-              <p className="text-sm font-bold text-gray-800">{activeComplaint.title}</p>
+              <span className="text-xs text-faint font-semibold block">Complaint</span>
+              <p className="text-sm font-bold text-ink">{activeComplaint.title}</p>
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-gray-700 mb-1" htmlFor="status-select">
+              <label className="block text-sm font-semibold text-ink mb-1.5" htmlFor="status-select">
                 Target Transition Status
               </label>
               <select
                 id="status-select"
                 value={targetStatus}
                 onChange={(e) => setTargetStatus(e.target.value)}
-                className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-civic bg-white"
+                className="w-full px-3 py-2 text-sm border border-line-strong rounded-control focus:outline-none focus:ring-2 focus:ring-brand-ink bg-panel"
               >
                 {activeComplaint.status === 'ASSIGNED' && (
                   <option value="IN_PROGRESS">IN_PROGRESS (Dispatched work crew)</option>
@@ -199,7 +199,7 @@ export default function OfficerDashboard() {
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-gray-700 mb-1" htmlFor="status-remarks">
+              <label className="block text-sm font-semibold text-ink mb-1.5" htmlFor="status-remarks">
                 Work Remarks & Resolution Information
               </label>
               <textarea
@@ -209,7 +209,7 @@ export default function OfficerDashboard() {
                 value={remarks}
                 onChange={(e) => setRemarks(e.target.value)}
                 placeholder="Document repairs completed, materials used, or inspection outcome..."
-                className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-civic"
+                className="w-full px-3 py-2 text-sm border border-line-strong rounded-control focus:outline-none focus:ring-2 focus:ring-brand-ink"
               />
             </div>
 

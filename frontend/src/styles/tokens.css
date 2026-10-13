@@ -1,0 +1,123 @@
+/*
+ * ZenCity design tokens.
+ * Values are space-separated RGB triplets so Tailwind can apply opacity.
+ * Light = "Daylight" (survey sheet + signboard blue); dark = "Night shift" (asphalt).
+ * Yellow (--c-lane) is the road centreline: it only marks progress and the active nav item.
+ */
+:root {
+  color-scheme: light;
+
+  --c-page: 228 234 240;        /* survey sheet */
+  --c-panel: 250 252 253;
+  --c-sunken: 239 243 247;
+  --c-inset: 255 255 255;       /* form fields */
+  --c-line: 205 214 224;
+  --c-line-soft: 224 231 238;
+  --c-line-strong: 174 187 203;
+
+  --c-ink: 15 27 45;
+  --c-ink-soft: 47 63 84;
+  --c-muted: 79 94 114;
+  --c-faint: 102 117 138;
+
+  --c-brand: 23 74 139;         /* signboard blue */
+  --c-brand-strong: 15 58 112;
+  --c-brand-ink: 23 74 139;
+  --c-brand-soft: 220 232 247;
+  --c-brand-line: 183 205 235;
+
+  --c-lane: 232 168 0;          /* lane marking */
+
+  --c-signal: 190 50 40;
+  --c-signal-strong: 156 38 30;
+  --c-signal-ink: 168 42 33;
+  --c-signal-soft: 251 233 231;
+  --c-signal-line: 240 189 183;
+
+  --c-cleared: 29 122 88;
+  --c-cleared-ink: 20 104 74;
+  --c-cleared-soft: 225 243 234;
+  --c-cleared-line: 174 219 197;
+
+  --c-warn: 180 83 9;
+  --c-warn-ink: 138 90 0;
+  --c-warn-soft: 255 243 209;
+  --c-warn-line: 240 213 138;
+
+  --c-rail: 16 41 74;
+  --c-rail-ink: 224 235 249;
+  --c-rail-muted: 150 173 204;
+  --c-rail-line: 41 70 109;
+  --c-rail-active: 255 255 255;
+
+  --c-shadow: 15 27 45;
+
+  --chart-1: #174a8b;
+  --chart-2: #3f86d6;
+  --chart-3: #e8a800;
+  --chart-4: #1d7a58;
+  --chart-5: #be3228;
+  --chart-6: #7b8aa0;
+  --chart-grid: #d5dde6;
+  --chart-axis: #4f5e72;
+  --chart-tooltip-bg: #ffffff;
+}
+
+[data-theme='dark'] {
+  color-scheme: dark;
+
+  --c-page: 13 19 26;           /* asphalt */
+  --c-panel: 20 28 38;
+  --c-sunken: 26 36 49;
+  --c-inset: 15 22 32;
+  --c-line: 42 54 67;
+  --c-line-soft: 32 43 55;
+  --c-line-strong: 60 75 92;
+
+  --c-ink: 231 236 242;
+  --c-ink-soft: 195 205 217;
+  --c-muted: 150 165 183;
+  --c-faint: 127 142 161;
+
+  --c-brand: 47 107 201;
+  --c-brand-strong: 63 125 221;
+  --c-brand-ink: 141 180 243;
+  --c-brand-soft: 27 45 71;
+  --c-brand-line: 44 74 120;
+
+  --c-lane: 244 196 48;
+
+  --c-signal: 194 59 50;
+  --c-signal-strong: 214 78 68;
+  --c-signal-ink: 244 149 141;
+  --c-signal-soft: 58 27 28;
+  --c-signal-line: 107 46 45;
+
+  --c-cleared: 46 143 108;
+  --c-cleared-ink: 111 208 165;
+  --c-cleared-soft: 18 48 42;
+  --c-cleared-line: 31 88 70;
+
+  --c-warn: 183 121 31;
+  --c-warn-ink: 244 196 48;
+  --c-warn-soft: 51 40 12;
+  --c-warn-line: 92 72 18;
+
+  --c-rail: 10 16 23;
+  --c-rail-ink: 214 224 237;
+  --c-rail-muted: 126 142 163;
+  --c-rail-line: 32 44 57;
+  --c-rail-active: 255 255 255;
+
+  --c-shadow: 0 0 0;
+
+  --chart-1: #6ea2ee;
+  --chart-2: #3b7bd6;
+  --chart-3: #f4c430;
+  --chart-4: #4cbf93;
+  --chart-5: #ef7d73;
+  --chart-6: #8a9bb0;
+  --chart-grid: #2a3643;
+  --chart-axis: #96a5b7;
+  --chart-tooltip-bg: #1b2531;
+}

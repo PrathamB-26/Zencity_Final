@@ -217,10 +217,10 @@ export default function CategoriesManagement() {
 
   return (
     <div className="space-y-6">
-      <div className="bg-white border border-gray-200 rounded-xl p-6 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
-          <h1 className="text-xl font-bold text-gray-900">Complaint Categories</h1>
-          <p className="text-xs text-gray-500 mt-1">Manage municipal civic problem categories, groups, and SLAs.</p>
+          <h1 className="font-display text-3xl font-bold text-ink">Categories</h1>
+          <p className="text-muted mt-1">Problem types, how they are grouped and which department handles each.</p>
         </div>
         <Button variant="primary" icon={HiPlusCircle} onClick={() => setShowAddModal(true)}>
           Add New Category
@@ -229,53 +229,53 @@ export default function CategoriesManagement() {
 
       {/* Inline Feedback Alerts */}
       {errorMessage && (
-        <div role="alert" className="p-4 bg-rose-50 border border-rose-200 rounded-lg text-rose-700 text-sm flex items-center justify-between">
+        <div role="alert" className="p-4 bg-signal-soft border border-signal-line rounded-control text-signal-ink text-sm flex items-center justify-between">
           <span>{errorMessage}</span>
-          <button onClick={() => setErrorMessage('')} className="text-rose-500 hover:text-rose-800 font-bold ml-2">×</button>
+          <button onClick={() => setErrorMessage('')} className="text-signal-ink hover:text-signal-ink font-bold ml-2">×</button>
         </div>
       )}
       {successMessage && (
-        <div role="alert" className="p-4 bg-emerald-50 border border-emerald-200 rounded-lg text-emerald-800 text-sm flex items-center justify-between">
+        <div role="alert" className="p-4 bg-cleared-soft border border-cleared-line rounded-control text-cleared-ink text-sm flex items-center justify-between">
           <span>{successMessage}</span>
-          <button onClick={() => setSuccessMessage('')} className="text-emerald-500 hover:text-emerald-900 font-bold ml-2">×</button>
+          <button onClick={() => setSuccessMessage('')} className="text-cleared-ink hover:text-cleared-ink font-bold ml-2">×</button>
         </div>
       )}
 
-      <div className="bg-white border border-gray-200 rounded-xl overflow-hidden shadow-sm">
+      <div className="bg-panel border border-line rounded-panel overflow-hidden">
         {loading ? (
           <div className="p-6"><LoadingSkeleton type="table" count={7} /></div>
         ) : (
           <>
             {/* Desktop Table View */}
             <div className="hidden md:block overflow-x-auto">
-              <table className="min-w-full divide-y divide-gray-200 text-sm">
-                <thead className="bg-gray-50 text-gray-500 text-xs uppercase font-semibold">
+              <table className="min-w-full text-sm">
+                <thead className="bg-sunken text-muted text-left">
                   <tr>
-                    <th className="px-4 py-3 text-left">ID</th>
-                    <th className="px-4 py-3 text-left">Category Name</th>
-                    <th className="px-4 py-3 text-left">Group</th>
-                    <th className="px-4 py-3 text-left">Default Department</th>
-                    <th className="px-4 py-3 text-left">Description</th>
+                    <th className="px-4 py-2.5 font-semibold">ID</th>
+                    <th className="px-4 py-2.5 font-semibold">Category Name</th>
+                    <th className="px-4 py-2.5 font-semibold">Group</th>
+                    <th className="px-4 py-2.5 font-semibold">Default Department</th>
+                    <th className="px-4 py-2.5 font-semibold">Description</th>
                     <th className="px-4 py-3 text-center">Status</th>
-                    <th className="px-4 py-3 text-right">Filed Cases</th>
-                    <th className="px-4 py-3 text-right">Actions</th>
+                    <th className="px-4 py-2.5 font-semibold text-right">Filed Cases</th>
+                    <th className="px-4 py-2.5 font-semibold text-right">Actions</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-gray-100 bg-white">
+                <tbody className="divide-y divide-line-soft bg-panel">
                   {categories.map((c) => {
                     const isEditing = editingId === c.category_id;
                     return (
-                      <tr key={c.category_id} className={`transition ${isEditing ? 'bg-amber-50/40' : 'hover:bg-gray-50/60'}`}>
-                        <td className="px-4 py-3 font-semibold text-gray-900">#{c.category_id}</td>
+                      <tr key={c.category_id} className={`transition ${isEditing ? 'bg-warn-soft/40' : 'hover:bg-sunken/60'}`}>
+                        <td className="px-4 py-3 font-display font-semibold text-ink num whitespace-nowrap">#{c.category_id}</td>
                         
                         {/* Category Name */}
-                        <td className="px-4 py-3 font-medium text-gray-800">
+                        <td className="px-4 py-3 font-medium text-ink">
                           {isEditing ? (
                             <input
                               type="text"
                               value={editForm.category_name}
                               onChange={(e) => setEditForm({ ...editForm, category_name: e.target.value })}
-                              className="px-2 py-1 text-sm border border-gray-300 rounded focus:ring-2 focus:ring-civic focus:outline-none w-full"
+                              className="px-2 py-1 text-sm border border-line-strong rounded focus:ring-2 focus:ring-brand-ink focus:outline-none w-full"
                             />
                           ) : (
                             c.category_name
@@ -288,7 +288,7 @@ export default function CategoriesManagement() {
                             <select
                               value={editForm.category_group}
                               onChange={(e) => setEditForm({ ...editForm, category_group: e.target.value })}
-                              className="px-2 py-1 text-xs border border-gray-300 rounded focus:ring-2 focus:ring-civic focus:outline-none bg-white"
+                              className="px-2 py-1 text-xs border border-line-strong rounded focus:ring-2 focus:ring-brand-ink focus:outline-none bg-panel"
                             >
                               <option value="Infrastructure">Infrastructure</option>
                               <option value="Water and Drainage">Water and Drainage</option>
@@ -298,19 +298,19 @@ export default function CategoriesManagement() {
                               <option value="Public Safety and Other">Public Safety and Other</option>
                             </select>
                           ) : (
-                            <span className="px-2 py-0.5 rounded text-[11px] font-semibold uppercase bg-gray-100 text-gray-700">
+                            <span className="px-2 py-0.5 rounded text-[11px] font-semibold bg-sunken text-ink-soft">
                               {c.category_group}
                             </span>
                           )}
                         </td>
 
                         {/* Department */}
-                        <td className="px-4 py-3 text-xs text-civic font-semibold">
+                        <td className="px-4 py-3 text-xs text-brand-ink font-semibold">
                           {isEditing ? (
                             <select
                               value={editForm.default_department_id}
                               onChange={(e) => setEditForm({ ...editForm, default_department_id: e.target.value })}
-                              className="px-2 py-1 text-xs border border-gray-300 rounded focus:ring-2 focus:ring-civic focus:outline-none bg-white"
+                              className="px-2 py-1 text-xs border border-line-strong rounded focus:ring-2 focus:ring-brand-ink focus:outline-none bg-panel"
                             >
                               <option value="">None</option>
                               {departments.map((d) => (
@@ -325,13 +325,13 @@ export default function CategoriesManagement() {
                         </td>
 
                         {/* Description */}
-                        <td className="px-4 py-3 text-xs text-gray-500 max-w-xs">
+                        <td className="px-4 py-3 text-xs text-muted max-w-xs">
                           {isEditing ? (
                             <input
                               type="text"
                               value={editForm.description}
                               onChange={(e) => setEditForm({ ...editForm, description: e.target.value })}
-                              className="px-2 py-1 text-xs border border-gray-300 rounded focus:ring-2 focus:ring-civic focus:outline-none w-full"
+                              className="px-2 py-1 text-xs border border-line-strong rounded focus:ring-2 focus:ring-brand-ink focus:outline-none w-full"
                             />
                           ) : (
                             <span className="truncate block" title={c.description}>{c.description || '—'}</span>
@@ -346,8 +346,8 @@ export default function CategoriesManagement() {
                             title={`Click to ${c.is_active ? 'deactivate' : 'activate'}`}
                             className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium border cursor-pointer transition hover:opacity-80 ${
                               c.is_active
-                                ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
-                                : 'bg-rose-50 text-rose-700 border-rose-200'
+                                ? 'bg-cleared-soft text-cleared-ink border-cleared-line'
+                                : 'bg-signal-soft text-signal-ink border-signal-line'
                             }`}
                           >
                             <span className="w-1.5 h-1.5 rounded-full bg-current mr-1.5 opacity-75"></span>
@@ -356,7 +356,7 @@ export default function CategoriesManagement() {
                         </td>
 
                         {/* Filed Cases */}
-                        <td className="px-4 py-3 text-right font-bold text-gray-900">
+                        <td className="px-4 py-3 text-right font-bold text-ink">
                           {c.complaint_count || 0}
                         </td>
 
@@ -367,14 +367,14 @@ export default function CategoriesManagement() {
                               <button
                                 onClick={() => handleSaveEdit(c.category_id)}
                                 disabled={savingEdit}
-                                className="px-2.5 py-1 text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white rounded flex items-center gap-1 shadow-sm transition disabled:opacity-50"
+                                className="px-2.5 py-1 text-xs font-semibold bg-cleared hover:bg-cleared/90 text-white rounded flex items-center gap-1 transition disabled:opacity-50"
                               >
                                 <HiCheck className="w-3.5 h-3.5" /> Save
                               </button>
                               <button
                                 onClick={handleCancelEdit}
                                 disabled={savingEdit}
-                                className="px-2 py-1 text-xs font-medium bg-gray-100 hover:bg-gray-200 text-gray-700 rounded flex items-center gap-1 transition"
+                                className="px-2 py-1 text-xs font-medium bg-sunken hover:bg-line text-ink-soft rounded flex items-center gap-1 transition"
                               >
                                 <HiXMark className="w-3.5 h-3.5" /> Cancel
                               </button>
@@ -382,7 +382,7 @@ export default function CategoriesManagement() {
                           ) : (
                             <button
                               onClick={() => handleStartEdit(c)}
-                              className="px-2.5 py-1 text-xs font-medium text-gray-600 hover:text-civic hover:bg-civic-pale rounded border border-gray-200 inline-flex items-center gap-1 transition"
+                              className="px-2.5 py-1 text-xs font-medium text-ink-soft hover:text-brand-ink hover:bg-brand-soft rounded border border-line inline-flex items-center gap-1 transition"
                             >
                               <HiPencilSquare className="w-3.5 h-3.5" /> Edit
                             </button>
@@ -396,27 +396,27 @@ export default function CategoriesManagement() {
             </div>
 
             {/* Mobile Card / List View */}
-            <div className="block md:hidden divide-y divide-gray-100">
+            <div className="block md:hidden divide-y divide-line-soft">
               {categories.map((c) => {
                 const isEditing = editingId === c.category_id;
                 return (
-                  <div key={c.category_id} className={`p-4 space-y-3 transition ${isEditing ? 'bg-amber-50/30' : 'hover:bg-gray-50/60'}`}>
+                  <div key={c.category_id} className={`p-4 space-y-3 transition ${isEditing ? 'bg-warn-soft/30' : 'hover:bg-sunken/60'}`}>
                     <div className="flex items-center justify-between">
-                      <span className="text-xs font-semibold text-gray-500">#{c.category_id}</span>
+                      <span className="text-xs font-semibold text-muted">#{c.category_id}</span>
                       <div className="flex items-center gap-2">
                         <button
                           type="button"
                           onClick={() => handleToggleStatus(c)}
                           className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium border cursor-pointer ${
                             c.is_active
-                              ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
-                              : 'bg-rose-50 text-rose-700 border-rose-200'
+                              ? 'bg-cleared-soft text-cleared-ink border-cleared-line'
+                              : 'bg-signal-soft text-signal-ink border-signal-line'
                           }`}
                         >
                           <span className="w-1.5 h-1.5 rounded-full bg-current mr-1 opacity-75"></span>
                           {c.is_active ? 'Active' : 'Inactive'}
                         </button>
-                        <span className="text-xs font-bold text-gray-900 bg-gray-100 px-2 py-0.5 rounded">
+                        <span className="text-xs font-bold text-ink bg-sunken px-2 py-0.5 rounded">
                           {c.complaint_count || 0} cases
                         </span>
                       </div>
@@ -425,21 +425,21 @@ export default function CategoriesManagement() {
                     {isEditing ? (
                       <div className="space-y-2 pt-1">
                         <div>
-                          <label className="text-[10px] uppercase font-bold text-gray-500">Name</label>
+                          <label className="text-[10px] font-bold text-muted">Name</label>
                           <input
                             type="text"
                             value={editForm.category_name}
                             onChange={(e) => setEditForm({ ...editForm, category_name: e.target.value })}
-                            className="px-2 py-1 text-xs border border-gray-300 rounded focus:ring-2 focus:ring-civic w-full"
+                            className="px-2 py-1 text-xs border border-line-strong rounded focus:ring-2 focus:ring-brand-ink w-full"
                           />
                         </div>
                         <div className="grid grid-cols-2 gap-2">
                           <div>
-                            <label className="text-[10px] uppercase font-bold text-gray-500">Group</label>
+                            <label className="text-[10px] font-bold text-muted">Group</label>
                             <select
                               value={editForm.category_group}
                               onChange={(e) => setEditForm({ ...editForm, category_group: e.target.value })}
-                              className="px-2 py-1 text-xs border border-gray-300 rounded focus:ring-2 focus:ring-civic w-full bg-white"
+                              className="px-2 py-1 text-xs border border-line-strong rounded focus:ring-2 focus:ring-brand-ink w-full bg-panel"
                             >
                               <option value="Infrastructure">Infrastructure</option>
                               <option value="Water and Drainage">Water and Drainage</option>
@@ -450,11 +450,11 @@ export default function CategoriesManagement() {
                             </select>
                           </div>
                           <div>
-                            <label className="text-[10px] uppercase font-bold text-gray-500">Department</label>
+                            <label className="text-[10px] font-bold text-muted">Department</label>
                             <select
                               value={editForm.default_department_id}
                               onChange={(e) => setEditForm({ ...editForm, default_department_id: e.target.value })}
-                              className="px-2 py-1 text-xs border border-gray-300 rounded focus:ring-2 focus:ring-civic w-full bg-white"
+                              className="px-2 py-1 text-xs border border-line-strong rounded focus:ring-2 focus:ring-brand-ink w-full bg-panel"
                             >
                               <option value="">None</option>
                               {departments.map((d) => (
@@ -466,26 +466,26 @@ export default function CategoriesManagement() {
                           </div>
                         </div>
                         <div>
-                          <label className="text-[10px] uppercase font-bold text-gray-500">Description</label>
+                          <label className="text-[10px] font-bold text-muted">Description</label>
                           <input
                             type="text"
                             value={editForm.description}
                             onChange={(e) => setEditForm({ ...editForm, description: e.target.value })}
-                            className="px-2 py-1 text-xs border border-gray-300 rounded focus:ring-2 focus:ring-civic w-full"
+                            className="px-2 py-1 text-xs border border-line-strong rounded focus:ring-2 focus:ring-brand-ink w-full"
                           />
                         </div>
                         <div className="flex justify-end gap-2 pt-1">
                           <button
                             onClick={() => handleSaveEdit(c.category_id)}
                             disabled={savingEdit}
-                            className="px-3 py-1 text-xs font-semibold bg-emerald-600 text-white rounded flex items-center gap-1 shadow-sm"
+                            className="px-3 py-1 text-xs font-semibold bg-cleared text-white rounded flex items-center gap-1"
                           >
                             <HiCheck className="w-3.5 h-3.5" /> Save
                           </button>
                           <button
                             onClick={handleCancelEdit}
                             disabled={savingEdit}
-                            className="px-2.5 py-1 text-xs bg-gray-100 text-gray-700 rounded flex items-center gap-1"
+                            className="px-2.5 py-1 text-xs bg-sunken text-ink-soft rounded flex items-center gap-1"
                           >
                             <HiXMark className="w-3.5 h-3.5" /> Cancel
                           </button>
@@ -495,31 +495,31 @@ export default function CategoriesManagement() {
                       <>
                         <div className="flex items-start justify-between gap-2">
                           <div>
-                            <h3 className="font-semibold text-sm text-gray-900">{c.category_name}</h3>
+                            <h3 className="font-display font-semibold text-sm text-ink">{c.category_name}</h3>
                             <div className="flex items-center gap-2 mt-1">
-                              <span className="px-2 py-0.5 rounded text-[10px] font-semibold uppercase bg-gray-100 text-gray-700">
+                              <span className="px-2 py-0.5 rounded text-[10px] font-semibold bg-sunken text-ink-soft">
                                 {c.category_group}
                               </span>
-                              <span className="text-xs text-civic font-medium">
+                              <span className="text-xs text-brand-ink font-medium">
                                 Dept: {c.department_name || 'None'}
                               </span>
                             </div>
                           </div>
                           <button
                             onClick={() => handleStartEdit(c)}
-                            className="px-2 py-1 text-xs font-medium text-gray-600 hover:text-civic hover:bg-civic-pale rounded border border-gray-200 inline-flex items-center gap-1"
+                            className="px-2 py-1 text-xs font-medium text-ink-soft hover:text-brand-ink hover:bg-brand-soft rounded border border-line inline-flex items-center gap-1"
                           >
                             <HiPencilSquare className="w-3.5 h-3.5" /> Edit
                           </button>
                         </div>
-                        <p className="text-xs text-gray-500 leading-relaxed">{c.description || 'No description provided.'}</p>
+                        <p className="text-xs text-muted leading-relaxed">{c.description || 'No description provided.'}</p>
                       </>
                     )}
                   </div>
                 );
               })}
               {categories.length === 0 && (
-                <div className="p-6 text-center text-xs text-gray-400">No categories found.</div>
+                <div className="p-6 text-center text-xs text-faint">No categories found.</div>
               )}
             </div>
           </>
@@ -531,13 +531,13 @@ export default function CategoriesManagement() {
         <Modal isOpen={true} onClose={() => setShowAddModal(false)} title="Add Civic Category">
           <form onSubmit={handleAddCategory} className="space-y-4">
             {addError && (
-              <div role="alert" className="p-3 bg-rose-50 border border-rose-200 text-rose-700 rounded text-xs">
+              <div role="alert" className="p-3 bg-signal-soft border border-signal-line text-signal-ink rounded text-xs">
                 {addError}
               </div>
             )}
             <div>
-              <label className="block text-xs font-semibold text-gray-700 mb-1" htmlFor="cat-name">
-                Category Name <span className="text-rose-500">*</span>
+              <label className="block text-sm font-semibold text-ink mb-1.5" htmlFor="cat-name">
+                Category Name <span className="text-signal-ink">*</span>
               </label>
               <input
                 id="cat-name"
@@ -545,19 +545,19 @@ export default function CategoriesManagement() {
                 value={catName}
                 onChange={(e) => setCatName(e.target.value)}
                 placeholder="e.g. Broken Road Sign"
-                className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-civic"
+                className="w-full px-3 py-2 text-sm border border-line-strong rounded-control focus:outline-none focus:ring-2 focus:ring-brand-ink"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-gray-700 mb-1" htmlFor="cat-group">
+              <label className="block text-sm font-semibold text-ink mb-1.5" htmlFor="cat-group">
                 Category Group
               </label>
               <select
                 id="cat-group"
                 value={catGroup}
                 onChange={(e) => setCatGroup(e.target.value)}
-                className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-civic bg-white"
+                className="w-full px-3 py-2 text-sm border border-line-strong rounded-control focus:outline-none focus:ring-2 focus:ring-brand-ink bg-panel"
               >
                 <option value="Infrastructure">Infrastructure</option>
                 <option value="Water and Drainage">Water and Drainage</option>
@@ -569,14 +569,14 @@ export default function CategoriesManagement() {
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-gray-700 mb-1" htmlFor="cat-dept">
+              <label className="block text-sm font-semibold text-ink mb-1.5" htmlFor="cat-dept">
                 Default Department
               </label>
               <select
                 id="cat-dept"
                 value={defaultDept}
                 onChange={(e) => setDefaultDept(e.target.value)}
-                className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-civic bg-white"
+                className="w-full px-3 py-2 text-sm border border-line-strong rounded-control focus:outline-none focus:ring-2 focus:ring-brand-ink bg-panel"
               >
                 <option value="">None</option>
                 {departments.map((d) => (
@@ -586,7 +586,7 @@ export default function CategoriesManagement() {
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-gray-700 mb-1" htmlFor="cat-desc">
+              <label className="block text-sm font-semibold text-ink mb-1.5" htmlFor="cat-desc">
                 Description
               </label>
               <textarea
@@ -595,7 +595,7 @@ export default function CategoriesManagement() {
                 value={catDesc}
                 onChange={(e) => setCatDesc(e.target.value)}
                 placeholder="Scope and description of problem..."
-                className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-civic"
+                className="w-full px-3 py-2 text-sm border border-line-strong rounded-control focus:outline-none focus:ring-2 focus:ring-brand-ink"
               />
             </div>
 
@@ -616,11 +616,11 @@ export default function CategoriesManagement() {
           maxWidth="max-w-md"
         >
           <div className="space-y-4">
-            <div className="p-3 bg-amber-50 border border-amber-200 rounded-lg text-amber-900 text-xs">
+            <div className="p-3 bg-warn-soft border border-warn-line rounded-control text-warn-ink text-xs">
               <p className="font-semibold text-sm">
                 Deactivate {deactivatingCategory.category_name}? Citizens won't be able to file new complaints in this category.
               </p>
-              <p className="mt-1 text-amber-800">
+              <p className="mt-1 text-warn-ink">
                 Existing complaints in this category will remain accessible for resolution and historical analytics.
               </p>
             </div>
