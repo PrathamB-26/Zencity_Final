@@ -235,9 +235,18 @@ describe('Phase 4: Backend Robustness, Error Handling & Business Logic', () => {
   // ==========================================================================
   describe('4. Rate Limiting Headers & Graceful Server Lifecycle', () => {
     test('General API requests receive rate limit headers', async () => {
-      const res = await fetch(`${baseUrl}/api/categories`);
-      assert.strictEqual(res.status, 200);
-      assert.ok(res.headers.has('ratelimit-limit') || res.headers.has('x-ratelimit-limit'));
+      // CI disables rate limiting for the rest of the suite; the limiter reads the flag
+      // per request, so enable it just for this call and restore it afterwards.
+      const previous = process.env.RATE_LIMIT_DISABLED;
+      delete process.env.RATE_LIMIT_DISABLED;
+      try {
+        const res = await fetch(`${baseUrl}/api/categories`);
+        assert.strictEqual(res.status, 200);
+        assert.ok(res.headers.has('ratelimit-limit') || res.headers.has('x-ratelimit-limit'));
+      } finally {
+        if (previous === undefined) delete process.env.RATE_LIMIT_DISABLED;
+        else process.env.RATE_LIMIT_DISABLED = previous;
+      }
     });
 
     test('stopServer and gracefulShutdown are exported for clean teardown', () => {
