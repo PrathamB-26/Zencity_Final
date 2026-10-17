@@ -18,10 +18,7 @@ router.get('/db-views', authenticateToken, authorizeRoles('ADMIN'), analyticsCon
 // Trigger refresh (Admin only)
 router.post('/refresh', authenticateToken, authorizeRoles('ADMIN'), analyticsController.refreshAnalytics);
 
-// Export complaints CSV (Admin only)
-router.get('/export/complaints.csv', authenticateToken, authorizeRoles('ADMIN'), analyticsController.exportComplaintsCSV);
-
-// CSV Data Export (Admin only)
+// CSV Data Export with optional ?from=YYYY-MM-DD&to=YYYY-MM-DD (Admin only)
 router.get('/export', authenticateToken, authorizeRoles('ADMIN'), analyticsController.exportData);
 
 module.exports = router;

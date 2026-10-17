@@ -134,9 +134,11 @@ describe('Phase 5: Frontend Reliability, Accessibility & UX', () => {
     const appFile = fs.readFileSync(path.join(frontendRoot, 'src', 'App.jsx'), 'utf8');
 
     test('ProtectedRoute inspects user authentication and roles', () => {
-      assert.ok(appFile.includes('function ProtectedRoute'), 'App.jsx must declare ProtectedRoute');
-      assert.ok(appFile.includes('if (!user)'), 'Unauthenticated users must be redirected to login');
-      assert.ok(appFile.includes('allowedRoles && !allowedRoles.includes(role)'), 'Role mismatch must redirect to authorized portal');
+      const routeFile = fs.readFileSync(path.join(frontendRoot, 'src', 'components', 'ProtectedRoute.jsx'), 'utf8');
+      assert.ok(routeFile.includes('function ProtectedRoute'), 'components/ProtectedRoute.jsx must declare ProtectedRoute');
+      assert.ok(appFile.includes("import ProtectedRoute from './components/ProtectedRoute'"), 'App.jsx must use ProtectedRoute');
+      assert.ok(routeFile.includes('if (!user)'), 'Unauthenticated users must be redirected to login');
+      assert.ok(routeFile.includes('allowedRoles && !allowedRoles.includes(role)'), 'Role mismatch must redirect to authorized portal');
     });
 
     test('App.jsx defines distinct route trees for Citizen, Officer, and Admin', () => {

@@ -1,7 +1,7 @@
 import React, { lazy } from 'react';
-import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
-import { useAuth } from './context/AuthContext';
+import { Routes, Route } from 'react-router-dom';
 import AppLayout from './layout/AppLayout';
+import ProtectedRoute from './components/ProtectedRoute';
 
 // Public Pages (Lazy Loaded)
 const LandingPage = lazy(() => import('./pages/LandingPage'));
@@ -38,31 +38,6 @@ const CategoriesManagement = lazy(() => import('./pages/admin/CategoriesManageme
 const WardsManagement = lazy(() => import('./pages/admin/WardsManagement'));
 const ReportsPage = lazy(() => import('./pages/admin/ReportsPage'));
 const SettingsPage = lazy(() => import('./pages/admin/SettingsPage'));
-
-export function ProtectedRoute({ children, allowedRoles }) {
-  const { user, loading, role } = useAuth();
-  const location = useLocation();
-
-  if (loading) {
-    return (
-      <div data-testid="auth-loading" className="min-h-screen flex items-center justify-center bg-page">
-        <div className="w-8 h-8 border-4 border-brand border-t-transparent rounded-full animate-spin"></div>
-      </div>
-    );
-  }
-
-  if (!user) {
-    return <Navigate to="/login" state={{ from: location }} replace />;
-  }
-
-  if (allowedRoles && !allowedRoles.includes(role)) {
-    if (role === 'ADMIN') return <Navigate to="/admin/dashboard" replace />;
-    if (role === 'OFFICER') return <Navigate to="/officer/dashboard" replace />;
-    return <Navigate to="/citizen/dashboard" replace />;
-  }
-
-  return children;
-}
 
 export default function App() {
   return (

@@ -47,7 +47,7 @@ ZenCity enforces **defense-in-depth** across all architectural tiers:
 | **Parameterized SQL Everywhere** | `backend/config/db.js` & Controllers | 100% of SQL statements utilize positional placeholders (`$1, $2, ...`). Zero string concatenation in query construction prevents SQL injection. |
 | **Fail-Closed Secrets** | `validateProductionConfiguration()` | Backend immediately exits with fatal error in production if `JWT_SECRET` is missing, under 32 characters, or uses known default placeholders. |
 | **Timing-Safe Service Auth** | `secrets.compare_digest` in FastAPI | Internal Node-to-Python analytics requests are authenticated with `X-Internal-Token` verified in constant time to prevent timing side-channel attacks. |
-| **Safe Child Process Spawning** | `child_process.execFile` | Python execution fallback passes fixed argument arrays (`['main.py']`) without spawning system command shells, preventing command injection. |
+| **No Child Processes** | `analyticsController.refreshAnalytics` | The API never runs local commands; analytics refresh is an authenticated call to the internal analytics service, which returns 503 to the admin when unavailable. |
 | **Network Isolation** | `docker-compose.yml` | The Python FastAPI service (8000) has no published port. PostgreSQL (5432) and the backend (5000) are published on `127.0.0.1` only, so they are not reachable from other machines; nginx is the only public entry point. |
 
 ---

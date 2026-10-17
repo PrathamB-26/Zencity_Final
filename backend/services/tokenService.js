@@ -185,13 +185,12 @@ async function createPasswordResetToken(user, ttlMinutes = 15) {
 }
 
 /**
- * Consumes and marks a reset token as used (single-use enforcement)
- * Supports both random hex tokens (SHA-256 at rest) and purpose-bound JWT reset tokens
+ * Consumes and marks a reset token as used (single-use enforcement).
+ * Only random hex tokens issued by createPasswordResetToken (SHA-256 at rest) are accepted.
  * @param {string} rawToken - The raw reset token received from client
- * @param {string} [decodedJwtEmail] - Optional email if token was decoded as JWT
  * @returns {Promise<{ valid: boolean, email?: string, userId?: number, reason?: string }>}
  */
-async function consumePasswordResetToken(rawToken, decodedJwtEmail = null) {
+async function consumePasswordResetToken(rawToken) {
   if (!rawToken || typeof rawToken !== 'string') {
     return { valid: false, reason: 'Token is required.' };
   }
@@ -240,20 +239,6 @@ async function consumePasswordResetToken(rawToken, decodedJwtEmail = null) {
     // Mark as used immediately to guarantee single-use semantics
     entry.used = true;
     return { valid: true, email: entry.email, userId: entry.userId };
-  }
-
-  // Fallback for purpose-bound JWT tokens (backward compatibility):
-  // Check if token hash is in used set or DB
-  const isRevoked = await isTokenRevoked(rawToken);
-  if (isRevoked || revokedTokens.has(tokenHash)) {
-    return { valid: false, reason: 'This reset token has already been used. Please request a new one.' };
-  }
-
-  if (decodedJwtEmail) {
-    // Invalidate the JWT reset token so it can never be reused
-    await revokeToken(rawToken);
-    revokedTokens.add(tokenHash);
-    return { valid: true, email: decodedJwtEmail.toLowerCase() };
   }
 
   return { valid: false, reason: 'Invalid or unauthorized password reset token.' };

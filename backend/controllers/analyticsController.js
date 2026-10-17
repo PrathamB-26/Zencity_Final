@@ -1,6 +1,5 @@
 const fs = require('fs');
 const path = require('path');
-const { execFile } = require('child_process');
 const db = require('../config/db');
 
 const PYTHON_API_URL = process.env.PYTHON_API_URL || 'http://127.0.0.1:8000';
@@ -198,15 +197,8 @@ exports.getChartImage = async (req, res) => {
 
 let isRefreshing = false;
 
-function getPythonCommand() {
-  if (process.env.PYTHON_CMD) return process.env.PYTHON_CMD;
-  const venvPythonWin = path.join(BASE_DIR, '.venv', 'Scripts', 'python.exe');
-  const venvPythonUnix = path.join(BASE_DIR, '.venv', 'bin', 'python');
-  if (fs.existsSync(venvPythonWin)) return venvPythonWin;
-  if (fs.existsSync(venvPythonUnix)) return venvPythonUnix;
-  return 'python';
-}
-
+// Refresh is delegated to the analytics service, which owns the pipeline and its files.
+// When the service is down the admin gets a clear 503 instead of a local Python run.
 exports.refreshAnalytics = async (req, res) => {
   if (isRefreshing) {
     return res.status(429).json({
@@ -217,54 +209,34 @@ exports.refreshAnalytics = async (req, res) => {
 
   isRefreshing = true;
   try {
-    const internalToken = getInternalServiceKey();
-
-    // Attempt Python API trigger first
-    try {
-      const controller = new AbortController();
-      const timeout = setTimeout(() => controller.abort(), 8000);
-      const response = await fetch(`${PYTHON_API_URL}/api/analytics/refresh`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'X-Internal-Token': internalToken,
-        },
-        body: JSON.stringify({}),
-        signal: controller.signal,
-      });
-      clearTimeout(timeout);
-      if (!response.ok) {
-        throw new Error(`Python refresh API responded with HTTP ${response.status}`);
-      }
-      const data = await response.json();
-      invalidateAnalyticsCache();
-      isRefreshing = false;
-      return res.json({ success: true, message: 'Analytics refreshed via Python service.', data });
-    } catch (e) {
-      // Fallback: execute main.py via child_process
-      const scriptPath = path.join(BASE_DIR, 'main.py');
-      const pythonCmd = getPythonCommand();
-      execFile(pythonCmd, [scriptPath], { cwd: BASE_DIR }, (error, stdout, stderr) => {
-        isRefreshing = false;
-        if (error) {
-          console.error('Refresh script error:', error);
-          const isProduction = process.env.NODE_ENV === 'production';
-          const errMsg = isProduction ? 'Internal analytics execution error.' : (stderr || error.message);
-          return res.status(500).json({ success: false, message: 'Error executing Python analytics refresh.', error: errMsg });
-        }
-        invalidateAnalyticsCache();
-        const updated = getLocalAnalyticsJson();
-        return res.json({
-          success: true,
-          message: 'Analytics pipeline successfully re-executed from PostgreSQL data.',
-          generated_at: updated ? updated.generated_at : new Date().toISOString(),
-          kpis: updated ? updated.kpis : null,
-        });
-      });
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 30000);
+    const response = await fetch(`${PYTHON_API_URL}/api/analytics/refresh`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Internal-Token': getInternalServiceKey(),
+      },
+      body: JSON.stringify({}),
+      signal: controller.signal,
+    });
+    clearTimeout(timeout);
+    if (!response.ok) {
+      throw new Error(`Python refresh API responded with HTTP ${response.status}`);
     }
+    const data = await response.json();
+    invalidateAnalyticsCache();
+    pythonServiceLastFailed = 0;
+    return res.json({ success: true, message: 'Analytics refreshed via Python service.', data });
   } catch (err) {
+    pythonServiceLastFailed = Date.now();
+    console.error('Analytics refresh failed:', err.message);
+    return res.status(503).json({
+      success: false,
+      message: 'The analytics service is unavailable, so the refresh could not run. Try again once it is back.',
+    });
+  } finally {
     isRefreshing = false;
-    res.status(500).json({ success: false, message: 'Failed to trigger analytics refresh.' });
   }
 };
 
@@ -369,99 +341,47 @@ exports.exportData = async (req, res) => {
 
     const whereClause = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
 
-    let rows = [];
-
-    if (db.isPostgresAvailable()) {
-      const sql = `
-        SELECT 
-          c.complaint_id,
-          c.title,
-          c.status,
-          c.priority,
-          cat.category_name AS category,
-          w.ward_name AS ward,
-          COALESCE(d.department_name, 'Unassigned') AS department,
-          u.name AS citizen_name,
-          COALESCE(off.name, 'Unassigned') AS officer_name,
-          c.created_at,
-          c.resolved_at,
-          CASE 
-            WHEN c.resolved_at IS NOT NULL 
-            THEN ROUND(EXTRACT(EPOCH FROM (c.resolved_at - c.created_at)) / 86400.0, 2)
-            ELSE NULL 
-          END AS resolution_days
-        FROM complaints c
-        JOIN users u ON c.user_id = u.user_id
-        JOIN categories cat ON c.category_id = cat.category_id
-        JOIN wards w ON c.ward_id = w.ward_id
-        LEFT JOIN departments d ON c.department_id = d.department_id
-        LEFT JOIN users off ON c.assigned_officer_id = off.user_id
-        ${whereClause}
-        ORDER BY c.created_at DESC;
-      `;
-      const result = await db.query(sql, params);
-      rows = result.rows;
-    } else {
-      const mDb = db.getMemoryDb();
-      let list = mDb.complaints.slice();
-
-      if (from) {
-        const fromDate = new Date(`${from}T00:00:00Z`);
-        list = list.filter((c) => new Date(c.created_at) >= fromDate);
-      }
-      if (to) {
-        const toDate = new Date(`${to}T23:59:59.999Z`);
-        list = list.filter((c) => new Date(c.created_at) <= toDate);
-      }
-
-      list.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
-
-      rows = list.map((c) => {
-        const u = mDb.users.find((x) => x.user_id === c.user_id);
-        const cat = mDb.categories.find((x) => x.category_id === c.category_id);
-        const w = mDb.wards.find((x) => x.ward_id === c.ward_id);
-        const d = mDb.departments.find((x) => x.department_id === c.department_id);
-        const off = mDb.users.find((x) => x.user_id === c.assigned_officer_id);
-
-        let resDays = null;
-        if (c.resolved_at) {
-          resDays = Math.round(((new Date(c.resolved_at) - new Date(c.created_at)) / 86400000) * 100) / 100;
-        }
-
-        return {
-          complaint_id: c.complaint_id,
-          title: c.title,
-          status: c.status,
-          priority: c.priority,
-          category: cat ? cat.category_name : 'Unknown',
-          ward: w ? w.ward_name : 'Unknown',
-          department: d ? d.department_name : 'Unassigned',
-          citizen_name: u ? u.name : 'Citizen',
-          officer_name: off ? off.name : 'Unassigned',
-          created_at: c.created_at,
-          resolved_at: c.resolved_at,
-          resolution_days: resDays,
-        };
-      });
-    }
+    const sql = `
+      SELECT
+        c.complaint_id,
+        c.title,
+        c.status,
+        c.priority,
+        cat.category_name AS category,
+        w.ward_name AS ward,
+        COALESCE(d.department_name, 'Unassigned') AS department,
+        u.name AS citizen_name,
+        COALESCE(off.name, 'Unassigned') AS officer_name,
+        c.created_at,
+        c.due_date,
+        c.resolved_at,
+        CASE
+          WHEN c.resolved_at IS NOT NULL
+          THEN ROUND(EXTRACT(EPOCH FROM (c.resolved_at - c.created_at)) / 86400.0, 2)
+          ELSE NULL
+        END AS resolution_days,
+        f.rating AS citizen_rating,
+        c.description
+      FROM complaints c
+      JOIN users u ON c.user_id = u.user_id
+      JOIN categories cat ON c.category_id = cat.category_id
+      JOIN wards w ON c.ward_id = w.ward_id
+      LEFT JOIN departments d ON c.department_id = d.department_id
+      LEFT JOIN users off ON c.assigned_officer_id = off.user_id
+      LEFT JOIN feedback f ON c.complaint_id = f.complaint_id
+      ${whereClause}
+      ORDER BY c.created_at DESC;
+    `;
+    const { rows } = await db.query(sql, params);
 
     const header = [
-      'complaint_id',
-      'title',
-      'status',
-      'priority',
-      'category',
-      'ward',
-      'department',
-      'citizen_name',
-      'officer_name',
-      'created_at',
-      'resolved_at',
-      'resolution_days',
+      'complaint_id', 'title', 'status', 'priority', 'category', 'ward', 'department',
+      'citizen_name', 'officer_name', 'created_at', 'due_date', 'resolved_at',
+      'resolution_days', 'citizen_rating', 'description',
     ];
+    const isoOrBlank = (d) => (d ? new Date(d).toISOString() : '');
 
     const csvLines = [header.join(',')];
-
     for (const r of rows) {
       csvLines.push([
         r.complaint_id,
@@ -473,86 +393,23 @@ exports.exportData = async (req, res) => {
         escapeCsv(r.department),
         escapeCsv(r.citizen_name),
         escapeCsv(r.officer_name),
-        r.created_at ? new Date(r.created_at).toISOString() : '',
-        r.resolved_at ? new Date(r.resolved_at).toISOString() : '',
-        r.resolution_days !== null && r.resolution_days !== undefined ? r.resolution_days : '',
+        isoOrBlank(r.created_at),
+        isoOrBlank(r.due_date),
+        isoOrBlank(r.resolved_at),
+        r.resolution_days ?? '',
+        r.citizen_rating ?? '',
+        escapeCsv(r.description),
       ].join(','));
     }
 
     const dateStr = new Date().toISOString().slice(0, 10);
     res.setHeader('Content-Type', 'text/csv; charset=utf-8');
     res.setHeader('Content-Disposition', `attachment; filename="zencity_complaints_${dateStr}.csv"`);
-    return res.status(200).send(csvLines.join('\n'));
+    // BOM so Excel opens the UTF-8 file correctly
+    return res.status(200).send('\uFEFF' + csvLines.join('\r\n'));
   } catch (err) {
     console.error('Export CSV error:', err);
     res.status(500).json({ success: false, message: 'Failed to generate complaints data export.' });
-  }
-};
-
-exports.exportComplaintsCSV = async (req, res) => {
-  try {
-    if (!db.isPostgresAvailable()) {
-      return res.status(503).json({ success: false, message: 'CSV export requires a live database connection.' });
-    }
-
-    const sql = `
-      SELECT
-        c.complaint_id AS "ID",
-        c.title AS "Title",
-        c.status AS "Status",
-        c.priority AS "Priority",
-        cat.category_name AS "Category",
-        d.department_name AS "Department",
-        w.ward_name AS "Ward",
-        u.name AS "Citizen",
-        off.name AS "Assigned Officer",
-        TO_CHAR(c.created_at, 'YYYY-MM-DD HH24:MI') AS "Submitted At",
-        TO_CHAR(c.due_date, 'YYYY-MM-DD HH24:MI') AS "Due Date",
-        TO_CHAR(c.resolved_at, 'YYYY-MM-DD HH24:MI') AS "Resolved At",
-        f.rating AS "Citizen Rating",
-        c.description AS "Description"
-      FROM complaints c
-      JOIN categories cat ON c.category_id = cat.category_id
-      LEFT JOIN departments d ON c.department_id = d.department_id
-      JOIN wards w ON c.ward_id = w.ward_id
-      JOIN users u ON c.user_id = u.user_id
-      LEFT JOIN users off ON c.assigned_officer_id = off.user_id
-      LEFT JOIN feedback f ON c.complaint_id = f.complaint_id
-      ORDER BY c.created_at DESC;
-    `;
-
-    const result = await db.query(sql, []);
-    const rows = result.rows;
-
-    if (rows.length === 0) {
-      return res.status(404).json({ success: false, message: 'No complaints to export.' });
-    }
-
-    // Build CSV without external libraries
-    const headers = Object.keys(rows[0]);
-    const escapeCsvLocal = (val) => {
-      if (val === null || val === undefined) return '';
-      const str = neutralizeFormula(val);
-      if (str.includes(',') || str.includes('"') || str.includes('\n')) {
-        return `"${str.replace(/"/g, '""')}"`;
-      }
-      return str;
-    };
-
-    const csvLines = [
-      headers.map(escapeCsvLocal).join(','),
-      ...rows.map((row) => headers.map((h) => escapeCsvLocal(row[h])).join(',')),
-    ];
-
-    const csv = csvLines.join('\r\n');
-    const filename = `zencity_complaints_${new Date().toISOString().split('T')[0]}.csv`;
-
-    res.setHeader('Content-Type', 'text/csv; charset=utf-8');
-    res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
-    res.send('\uFEFF' + csv); // BOM prefix for Excel compatibility
-  } catch (error) {
-    console.error('CSV export error:', error);
-    res.status(500).json({ success: false, message: 'Error generating CSV export.' });
   }
 };
 

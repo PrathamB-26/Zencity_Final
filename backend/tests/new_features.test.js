@@ -94,18 +94,18 @@ test('ZenCity Audit 10/10 New Features Verification', async (t) => {
     assert.ok(data.unread_count >= 0, 'unread_count must be non-negative');
   });
 
-  // 4. GET /api/analytics/export/complaints.csv returns 401 without a token
-  await t.test('4. GET /api/analytics/export/complaints.csv returns 401 without a token', async () => {
-    const res = await fetch(`${baseUrl}/api/analytics/export/complaints.csv`);
+  // 4. GET /api/analytics/export returns 401 without a token
+  await t.test('4. GET /api/analytics/export returns 401 without a token', async () => {
+    const res = await fetch(`${baseUrl}/api/analytics/export`);
     assert.equal(res.status, 401, 'Must reject unauthenticated CSV export request with 401');
     const data = await res.json();
     assert.equal(data.success, false);
   });
 
-  // 5. GET /api/analytics/export/complaints.csv returns 403 for CITIZEN role
-  await t.test('5. GET /api/analytics/export/complaints.csv returns 403 for CITIZEN role', async () => {
+  // 5. GET /api/analytics/export returns 403 for CITIZEN role
+  await t.test('5. GET /api/analytics/export returns 403 for CITIZEN role', async () => {
     const citizenToken = makeToken({ userId: 14, role: 'CITIZEN' });
-    const res = await fetch(`${baseUrl}/api/analytics/export/complaints.csv`, {
+    const res = await fetch(`${baseUrl}/api/analytics/export`, {
       headers: { Authorization: `Bearer ${citizenToken}` },
     });
 

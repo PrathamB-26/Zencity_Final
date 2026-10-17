@@ -142,9 +142,8 @@ export const analyticsApi = {
   getFull: () => api.get('/analytics/full'),
   getDbViews: () => api.get('/analytics/db-views'),
   refresh: () => api.post('/analytics/refresh'),
+  // CSV of all complaints; optional { from, to } as YYYY-MM-DD
   exportData: (params) => api.get('/analytics/export', { params, responseType: 'blob' }),
-  exportComplaintsCSV: () =>
-    api.get('/analytics/export/complaints.csv', { responseType: 'blob' }),
   // Charts require authentication, so they are fetched as a blob with the Authorization
   // header (never with the JWT in the URL) and shown through an object URL.
   getChartBlob: (chartName) =>

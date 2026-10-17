@@ -241,7 +241,7 @@ For the complete threat model, defense-in-depth architecture, and vulnerability 
 
 - **Stateful Revocation & Session Defense:** Stateless JWT authentication paired with PostgreSQL revocation tables (`revoked_tokens`, `user_session_revocations`), instant logout invalidation, active-account guards on every request, and single-use SHA-256 hashed reset tokens with a 15-minute expiry. Invalid or expired tokens get HTTP 401, which signs the browser out.
 - **Public Tracking Without Enumeration:** Unauthenticated status lookups use a random 12-character tracking code issued at filing (`GET /api/complaints/public/:code`), never the sequential complaint number, and return status-level fields only (no description, photo, location, officer or remarks).
-- **Zero-Trust Input & Database Hardening:** 100% parameterized SQL queries using `pg.Pool`, strict UUID and coordinate validations, zero shell interpolation (`execFile` with argument vectors), and magic-byte MIME inspection on photo uploads.
+- **Zero-Trust Input & Database Hardening:** 100% parameterized SQL queries using `pg.Pool`, strict UUID and coordinate validations, no child-process execution in the API (analytics refresh is delegated to the analytics service), and magic-byte MIME inspection on photo uploads.
 - **Perimeter & Infrastructure Controls:** Hardened Helmet security headers, dual-tier rate limiting (200 req/15 min general, 10 failed logins/15 min), strict private proxy trust (`loopback, linklocal, uniquelocal`), and non-root container user sandboxing (`node`, `appuser`).
 
 ---
@@ -278,6 +278,6 @@ Key API endpoints include:
 - `PATCH /api/complaints/:id` — Edit a SUBMITTED complaint (citizen owner or admin)
 - `POST /api/complaints/:id/withdraw` — Withdraw a complaint (citizen owner only)
 - `GET /api/notifications/unread-count` — Lightweight badge count endpoint
-- `GET /api/analytics/export/complaints.csv` — Admin CSV export
+- `GET /api/analytics/export?from=YYYY-MM-DD&to=YYYY-MM-DD` — Admin CSV export (date range optional)
 
 

@@ -45,7 +45,7 @@ export default function ComplaintManagement() {
   const handleExportCsv = async () => {
     setExporting(true);
     try {
-      const res = await analyticsApi.exportComplaintsCSV();
+      const res = await analyticsApi.exportData();
       const filename = `zencity_complaints_${new Date().toISOString().split('T')[0]}.csv`;
       const url = URL.createObjectURL(new Blob([res.data], { type: 'text/csv' }));
       const a = document.createElement('a');

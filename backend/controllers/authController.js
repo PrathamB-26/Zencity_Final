@@ -1,7 +1,11 @@
 const bcrypt = require('bcrypt');
 const jwt = require('jsonwebtoken');
 const db = require('../config/db');
-const { signToken, verifyToken } = require('../config/jwt');
+const { signToken } = require('../config/jwt');
+
+// Compared against when the email is unknown, so a miss costs the same bcrypt time as a
+// wrong password and response timing does not reveal which emails have accounts.
+const DUMMY_PASSWORD_HASH = bcrypt.hashSync('zencity-timing-equaliser', 10);
 const {
   revokeToken,
   revokeAllUserSessions,
@@ -150,18 +154,15 @@ exports.login = async (req, res) => {
       }
     }
 
-    if (!user) {
+    // Always run one bcrypt comparison, and only reveal the deactivated state to someone
+    // who knows the password, so neither timing nor messages enumerate accounts.
+    const isMatch = await bcrypt.compare(String(password), user ? user.password_hash : DUMMY_PASSWORD_HASH);
+    if (!user || !isMatch) {
       return res.status(401).json({ success: false, message: 'Email or password is incorrect.' });
     }
 
     if (!user.is_active) {
       return res.status(403).json({ success: false, message: 'Account is deactivated. Contact municipality administration.' });
-    }
-
-    // Compare bcrypt password
-    const isMatch = await bcrypt.compare(password, user.password_hash);
-    if (!isMatch) {
-      return res.status(401).json({ success: false, message: 'Email or password is incorrect.' });
     }
 
     const token = signToken({
@@ -293,13 +294,8 @@ exports.forgotPassword = async (req, res) => {
     return res.json({ success: true, message: genericMessage });
   }
 
-  // Generate purpose-bound, unguessable single-use reset token (15-min TTL)
+  // Generate unguessable single-use reset token (15-min TTL, stored only as a SHA-256 hash)
   const rawToken = await createPasswordResetToken(user, 15);
-  // Also sign a purpose-bound JWT token for backward compatibility
-  const jwtResetToken = signToken(
-    { email: user.email.toLowerCase(), userId: user.user_id, purpose: 'password_reset' },
-    { expiresIn: '15m' }
-  );
 
   const clientUrl = process.env.CLIENT_URL ? process.env.CLIENT_URL.split(',')[0].trim() : 'http://localhost:5173';
   const resetLink = `${clientUrl}/reset-password?token=${rawToken}`;
@@ -327,7 +323,6 @@ exports.forgotPassword = async (req, res) => {
   // Provide reset token in non-production environments for automated testing and developer convenience
   if (process.env.NODE_ENV !== 'production') {
     responsePayload.resetToken = rawToken;
-    responsePayload.jwtResetToken = jwtResetToken;
   }
 
   res.json(responsePayload);
@@ -348,35 +343,15 @@ exports.resetPassword = async (req, res) => {
   }
 
   try {
-    let emailToUpdate = null;
-    let userIdToRevoke = null;
-
-    // Check if token is a purpose-bound JWT reset token
-    try {
-      const decoded = verifyToken(token);
-      if (decoded && decoded.purpose === 'password_reset' && decoded.email) {
-        const consumed = await consumePasswordResetToken(token, decoded.email);
-        if (!consumed.valid) {
-          return res.status(400).json({ success: false, message: consumed.reason });
-        }
-        emailToUpdate = decoded.email.toLowerCase();
-        userIdToRevoke = decoded.userId;
-      }
-    } catch (jwtErr) {
-      // Not a JWT, check as raw hex reset token
+    const consumed = await consumePasswordResetToken(token);
+    if (!consumed.valid) {
+      return res.status(400).json({
+        success: false,
+        message: consumed.reason || 'Invalid or expired password reset token.',
+      });
     }
-
-    if (!emailToUpdate) {
-      const consumed = await consumePasswordResetToken(token);
-      if (!consumed.valid) {
-        return res.status(400).json({
-          success: false,
-          message: consumed.reason || 'Invalid or expired password reset token.',
-        });
-      }
-      emailToUpdate = consumed.email;
-      userIdToRevoke = consumed.userId;
-    }
+    const emailToUpdate = consumed.email;
+    let userIdToRevoke = consumed.userId;
 
     const salt = await bcrypt.genSalt(10);
     const passwordHash = await bcrypt.hash(newPassword, salt);

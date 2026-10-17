@@ -44,7 +44,7 @@ export default function ReportsPage() {
   const handleExport = async () => {
     setExporting(true);
     try {
-      const res = await analyticsApi.exportComplaintsCSV();
+      const res = await analyticsApi.exportData();
       const filename = `zencity_complaints_${new Date().toISOString().split('T')[0]}.csv`;
       downloadBlob(new Blob([res.data], { type: 'text/csv' }), filename);
       toast.success('Municipal complaints CSV export downloaded successfully.');
