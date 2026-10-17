@@ -3,7 +3,7 @@ import matplotlib
 matplotlib.use("Agg")
 import json
 import datetime
-from database.db_connection import load_data_from_db_or_seed
+from database.db_connection import load_data_from_db
 from utils.data_processing import clean_and_prepare_data
 from analysis.category_analysis import run_category_analysis
 from analysis.time_analysis import run_time_analysis
@@ -25,7 +25,7 @@ def generate_full_analytics():
     os.makedirs(dashboard_data_dir, exist_ok=True)
 
     print("[1/5] Extracting data from PostgreSQL / seed dataset...")
-    raw_data = load_data_from_db_or_seed()
+    raw_data = load_data_from_db()
 
     print("[2/5] Cleaning and standardizing relational data...")
     df = clean_and_prepare_data(raw_data)

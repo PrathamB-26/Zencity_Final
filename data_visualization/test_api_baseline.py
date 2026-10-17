@@ -239,11 +239,8 @@ def test_database_engine_pool_pre_ping():
     engine = get_engine()
     assert getattr(engine.pool, "_pre_ping", False) is True
 
-def test_production_fail_closed_db_connection(monkeypatch):
+def test_db_connection_fails_closed_without_seed_fallback(monkeypatch):
     import database.db_connection as db_mod
-
-    monkeypatch.setenv("NODE_ENV", "production")
-    monkeypatch.setenv("ALLOW_IN_MEMORY_FALLBACK", "false")
 
     def mock_broken_engine():
         raise ConnectionRefusedError("Simulated PostgreSQL network partition")
@@ -251,23 +248,17 @@ def test_production_fail_closed_db_connection(monkeypatch):
     monkeypatch.setattr(db_mod, "get_engine", mock_broken_engine)
 
     with pytest.raises(RuntimeError) as exc_info:
-        db_mod.load_data_from_db_or_seed()
-    assert "Production database connection failed and in-memory fallback is disallowed" in str(exc_info.value)
+        db_mod.load_data_from_db()
+    assert "PostgreSQL connection failed" in str(exc_info.value)
+    assert not hasattr(db_mod, "parse_seed_sql")
 
-def test_production_fallback_allowed_when_flag_enabled(monkeypatch):
+def test_pipeline_reads_live_postgresql():
     import database.db_connection as db_mod
 
-    monkeypatch.setenv("NODE_ENV", "production")
-    monkeypatch.setenv("ALLOW_IN_MEMORY_FALLBACK", "true")
-
-    def mock_broken_engine():
-        raise ConnectionRefusedError("Simulated PostgreSQL network partition")
-
-    monkeypatch.setattr(db_mod, "get_engine", mock_broken_engine)
-
-    data = db_mod.load_data_from_db_or_seed()
-    assert data["source"] == "seed_sql_parser"
+    data = db_mod.load_data_from_db()
+    assert data["source"] == "postgresql"
     assert len(data["complaints"]) > 0
+    assert "tracking_code" in data["complaints"].columns
 
 def test_clean_and_prepare_data_empty_dataset():
     import pandas as pd

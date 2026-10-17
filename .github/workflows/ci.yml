@@ -73,8 +73,29 @@ jobs:
         run: cd frontend && npm run build
 
   analytics-tests:
-    name: Analytics Tests (Python)
+    name: Analytics Tests (Python + PostgreSQL)
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: zencity_db
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DB_HOST: localhost
+      DB_PORT: 5432
+      DB_USER: postgres
+      DB_PASSWORD: postgres
+      DB_NAME: zencity_db
+      PGPASSWORD: postgres
     steps:
       - uses: actions/checkout@v4
       - name: Setup Python
@@ -85,6 +106,12 @@ jobs:
           cache-dependency-path: data_visualization/requirements.txt
       - name: Install Python dependencies
         run: cd data_visualization && pip install -r requirements.txt
+      # The analytics pipeline reads only from PostgreSQL, so load the schema and demo data first
+      - name: Load schema, views and seed data
+        run: |
+          psql -h localhost -U postgres -d zencity_db -v ON_ERROR_STOP=1 -f database/schema.sql
+          psql -h localhost -U postgres -d zencity_db -v ON_ERROR_STOP=1 -f database/views.sql
+          psql -h localhost -U postgres -d zencity_db -v ON_ERROR_STOP=1 -f database/seed.sql
       - name: Run Python tests
         run: cd data_visualization && python -m pytest test_api_baseline.py -v
 
