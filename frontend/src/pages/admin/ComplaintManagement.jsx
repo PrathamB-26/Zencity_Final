@@ -1,16 +1,18 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { complaintsApi, departmentsApi, usersApi } from '../../services/api';
+import { complaintsApi, departmentsApi, usersApi, analyticsApi } from '../../services/api';
 import StatusBadge from '../../components/StatusBadge';
 import PriorityBadge from '../../components/PriorityBadge';
 import Button from '../../components/Button';
 import Modal from '../../components/Modal';
-import LoadingSkeleton from '../../components/LoadingSkeleton';
+import { TableSkeleton } from '../../components/skeletons/PageSkeletons';
 import EmptyState from '../../components/EmptyState';
 import { useToast } from '../../context/ToastContext';
-import { HiUserPlus, HiPencilSquare, HiMagnifyingGlass, HiXMark } from 'react-icons/hi2';
+import { HiUserPlus, HiMagnifyingGlass, HiXMark, HiArrowDownTray } from 'react-icons/hi2';
+import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 
 export default function ComplaintManagement() {
+  useDocumentTitle('Complaints');
   const toast = useToast();
   const [complaints, setComplaints] = useState([]);
   const [departments, setDepartments] = useState([]);
@@ -36,6 +38,30 @@ export default function ComplaintManagement() {
   const [rejectingComplaint, setRejectingComplaint] = useState(null);
   const [rejectRemarks, setRejectRemarks] = useState('');
   const [rejecting, setRejecting] = useState(false);
+
+  // CSV Export state
+  const [exporting, setExporting] = useState(false);
+
+  const handleExportCsv = async () => {
+    setExporting(true);
+    try {
+      const res = await analyticsApi.exportComplaintsCSV();
+      const filename = `zencity_complaints_${new Date().toISOString().split('T')[0]}.csv`;
+      const url = URL.createObjectURL(new Blob([res.data], { type: 'text/csv' }));
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      toast.success('Complaints CSV export downloaded successfully.');
+    } catch (_) {
+      toast.error('Failed to export complaints CSV.');
+    } finally {
+      setExporting(false);
+    }
+  };
 
   const fetchComplaints = () => {
     setLoading(true);
@@ -66,6 +92,7 @@ export default function ComplaintManagement() {
 
   useEffect(() => {
     fetchComplaints();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [page, statusFilter]);
 
   const handleOpenAssignModal = (complaint) => {
@@ -90,7 +117,11 @@ export default function ComplaintManagement() {
         remarks: assignRemarks || 'Assigned by municipal administrator.',
       });
       if (res.data.success) {
-        toast.success(`Complaint #${assigningComplaint.complaint_id} assigned successfully.`);
+        toast.success(
+          res.data.status === 'SUBMITTED'
+            ? `Complaint #${assigningComplaint.complaint_id} routed to the department. Pick an officer to assign it.`
+            : `Complaint #${assigningComplaint.complaint_id} assigned successfully.`
+        );
         setAssigningComplaint(null);
         fetchComplaints();
       }
@@ -176,26 +207,44 @@ export default function ComplaintManagement() {
             <option value="CLOSED">Closed</option>
             <option value="REJECTED">Rejected</option>
           </select>
+          <Button
+            variant="outline"
+            icon={HiArrowDownTray}
+            loading={exporting}
+            onClick={handleExportCsv}
+            title="Download municipal complaints CSV report"
+          >
+            Export CSV
+          </Button>
         </div>
       </div>
 
       {/* Table & Mobile Cards */}
-      <div className="bg-panel border border-line rounded-panel overflow-hidden">
+      <div className="bg-panel border border-line rounded-panel shadow-panel overflow-hidden">
         {loading ? (
           <div className="p-6">
-            <LoadingSkeleton type="table" count={5} />
+            <TableSkeleton rows={8} />
           </div>
         ) : complaints.length === 0 ? (
-          <EmptyState
-            title="No complaints found"
-            description="No cases match current filter criteria."
-          />
+          (statusFilter || search) ? (
+            <EmptyState
+              title="No complaints match filters"
+              description="No municipal complaints match the selected filter criteria."
+              actionText="Clear Filters"
+              onAction={() => { setStatusFilter(''); setSearch(''); setPage(1); }}
+            />
+          ) : (
+            <EmptyState
+              title="No complaints in the system"
+              description="The municipal database has no complaints recorded."
+            />
+          )
         ) : (
           <>
             {/* Desktop Table View (md:block) */}
             <div className="hidden md:block overflow-x-auto">
               <table className="min-w-full text-sm">
-                <thead className="bg-sunken text-muted text-left">
+                <thead className="sticky top-0 bg-sunken text-muted text-left border-b border-line">
                   <tr>
                     <th className="px-4 py-2.5 font-semibold">No.</th>
                     <th className="px-4 py-2.5 font-semibold">Complaint</th>
@@ -210,7 +259,7 @@ export default function ComplaintManagement() {
                     <tr key={c.complaint_id} className="hover:bg-sunken/60 transition">
                       <td className="px-4 py-3 font-display font-semibold text-ink num whitespace-nowrap">#{c.complaint_id}</td>
                       <td className="px-4 py-3 max-w-xs lg:max-w-sm">
-                        <Link to={`/citizen/complaints/${c.complaint_id}`} className="font-medium text-ink hover:text-brand-ink hover:underline block truncate">
+                        <Link to={`/admin/complaints/${c.complaint_id}`} className="font-medium text-ink hover:text-brand-ink hover:underline block truncate">
                           {c.title}
                         </Link>
                         <p className="text-xs text-muted truncate">{c.ward_name}</p>
@@ -268,7 +317,7 @@ export default function ComplaintManagement() {
                   </div>
                   <div className="flex items-center justify-end gap-2 pt-1 border-t border-line-soft">
                     <Link
-                      to={`/citizen/complaints/${c.complaint_id}`}
+                      to={`/admin/complaints/${c.complaint_id}`}
                       className="text-xs font-semibold text-ink-soft bg-sunken px-2.5 py-1.5 rounded hover:bg-line transition"
                     >
                       Inspect
@@ -406,7 +455,7 @@ export default function ComplaintManagement() {
             </div>
 
             <div className="flex justify-end gap-3 pt-2">
-              <Button variant="outline" onClick={() => setAssigningComplaint(null)}>
+              <Button variant="outline" type="button" onClick={() => setAssigningComplaint(null)}>
                 Cancel
               </Button>
               <Button type="submit" variant="primary" loading={assigning}>

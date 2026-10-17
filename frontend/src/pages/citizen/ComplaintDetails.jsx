@@ -1,36 +1,30 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { MapContainer, TileLayer, Marker, Popup } from 'react-leaflet';
-import L from 'leaflet';
 import { complaintsApi, feedbackApi, getImageUrl } from '../../services/api';
 import { getMapDefaultCenter } from '../../config/mapConfig';
 import StatusBadge from '../../components/StatusBadge';
 import PriorityBadge from '../../components/PriorityBadge';
 import ComplaintTimeline from '../../components/ComplaintTimeline';
+import LaneTrack from '../../components/LaneTrack';
+import { departmentColor } from '../../utils/department';
+import { formatDate, formatDateTime, timeAgo } from '../../utils/time';
+import { stationPin } from '../../utils/mapPins';
 import Button from '../../components/Button';
-import LoadingSkeleton from '../../components/LoadingSkeleton';
+import { ComplaintDetailSkeleton } from '../../components/skeletons/PageSkeletons';
 import Modal from '../../components/Modal';
 import { useToast } from '../../context/ToastContext';
 import { useAuth } from '../../context/AuthContext';
+import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import {
   HiArrowLeft,
-  HiMapPin,
   HiStar,
-  HiCheckCircle,
-  HiExclamationCircle,
+  HiXCircle,
 } from 'react-icons/hi2';
-
-// Offline-capable vector pin icon
-const markerIcon = new L.DivIcon({
-  className: 'custom-map-pin',
-  html: `<div style="display:flex;align-items:center;justify-content:center;width:28px;height:28px;background:#174a8b;border-radius:50% 50% 50% 0;transform:rotate(-45deg);border:2px solid white;box-shadow:0 2px 5px rgba(0,0,0,0.4);"><div style="width:8px;height:8px;background:white;border-radius:50%;transform:rotate(45deg);"></div></div>`,
-  iconSize: [28, 28],
-  iconAnchor: [14, 28],
-  popupAnchor: [0, -28],
-});
 
 export default function ComplaintDetails() {
   const { id } = useParams();
+  useDocumentTitle(`Complaint #${id}`);
   const toast = useToast();
   const [complaint, setComplaint] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -68,10 +62,17 @@ export default function ComplaintDetails() {
   };
 
   const fetchDetails = () => {
+    // Full records need sign-in; signed-out visitors use the tracking code on /track instead.
+    if (!authUser) {
+      setLoading(false);
+      return;
+    }
+
     complaintsApi.getById(id)
       .then((res) => {
         if (res.data.success) {
           setComplaint(res.data.complaint);
+          setError('');
         }
       })
       .catch((err) => {
@@ -82,7 +83,8 @@ export default function ComplaintDetails() {
 
   useEffect(() => {
     fetchDetails();
-  }, [id]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [id, authUser]);
 
   const handleFeedbackSubmit = async (e) => {
     e.preventDefault();
@@ -131,21 +133,42 @@ export default function ComplaintDetails() {
   };
 
   if (loading) {
+    return <ComplaintDetailSkeleton />;
+  }
+
+  if (!authUser) {
     return (
-      <div className="max-w-4xl mx-auto space-y-4">
-        <LoadingSkeleton count={3} />
+      <div className="max-w-xl mx-auto py-12 bg-panel rounded-panel border border-line p-8">
+        <h2 className="font-display text-2xl font-bold text-ink">Sign in to open complaint #{id}</h2>
+        <p className="text-muted mt-2">
+          Full complaint records are only shown to the person who reported them and to municipal staff.
+          To check the status without an account, use the tracking code you received when filing.
+        </p>
+        <div className="mt-5 flex flex-wrap gap-4">
+          <Link to={`/login?redirect=/citizen/complaints/${id}`} className="font-semibold text-brand-ink hover:underline">
+            Sign in
+          </Link>
+          <Link to="/track" className="font-semibold text-brand-ink hover:underline">
+            Track with a code
+          </Link>
+        </div>
       </div>
     );
   }
 
   if (error || !complaint) {
+    const errorBackLink = authUser.role === 'ADMIN'
+        ? { to: '/admin/complaints', label: 'Back to all complaints' }
+        : authUser.role === 'OFFICER'
+          ? { to: '/officer/assigned', label: 'Back to assigned complaints' }
+          : { to: '/citizen/complaints', label: 'Back to my complaints' };
+
     return (
-      <div className="max-w-xl mx-auto text-center py-12 bg-panel rounded-panel border border-line p-8">
-        <HiExclamationCircle className="w-10 h-10 text-signal-ink mx-auto mb-2" />
-        <h2 className="font-display text-base font-bold text-ink">Error Loading Ticket</h2>
-        <p className="text-xs text-muted mt-1">{error}</p>
-        <Link to="/citizen/complaints" className="inline-block mt-4 text-xs font-semibold text-brand-ink">
-          ← Back to complaints list
+      <div className="max-w-xl mx-auto py-12 bg-panel rounded-panel border border-line p-8">
+        <h2 className="font-display text-2xl font-bold text-ink">We couldn&rsquo;t open this complaint</h2>
+        <p className="text-muted mt-2">{error || 'It may have been removed, or it belongs to another account.'}</p>
+        <Link to={errorBackLink.to} className="inline-block mt-5 font-semibold text-brand-ink hover:underline">
+          {errorBackLink.label}
         </Link>
       </div>
     );
@@ -155,252 +178,269 @@ export default function ComplaintDetails() {
     ? [parseFloat(complaint.latitude), parseFloat(complaint.longitude)]
     : getMapDefaultCenter();
 
+  const isOpen = !['RESOLVED', 'CLOSED', 'REJECTED', 'WITHDRAWN'].includes(complaint.status);
+  const dueIn = complaint.due_date ? Math.ceil((new Date(complaint.due_date) - new Date()) / 86400000) : null;
+  const dueText =
+    dueIn === null || !isOpen
+      ? null
+      : dueIn < 0
+        ? `${-dueIn} day${dueIn === -1 ? '' : 's'} overdue`
+        : dueIn === 0
+          ? 'Due today'
+          : `Due in ${dueIn} day${dueIn === 1 ? '' : 's'}`;
+  const isMine = complaint.status === 'SUBMITTED' && authUser && complaint.user_id === authUser.user_id;
+  const isOwner = authUser && complaint.user_id === authUser.user_id;
+  const showTrackingCode = complaint.tracking_code && (isOwner || authUser.role === 'ADMIN');
+  const dept = complaint.department_name;
+
+  const backLink = authUser.role === 'ADMIN'
+    ? { to: '/admin/complaints', label: 'All complaints' }
+    : authUser.role === 'OFFICER'
+      ? { to: '/officer/assigned', label: 'Assigned complaints' }
+      : { to: '/citizen/complaints', label: 'My complaints' };
+
   return (
-    <div className="max-w-4xl mx-auto space-y-6">
-      {/* Top Header */}
-      <div className="bg-panel border border-line rounded-panel p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <Link to="/citizen/complaints" className="text-xs text-muted hover:text-brand-ink flex items-center gap-1 mb-2">
-            <HiArrowLeft className="w-3.5 h-3.5" /> Back to My Complaints
-          </Link>
-          <div className="flex items-center gap-3">
-            <h1 className="font-display text-3xl font-bold text-ink">Complaint #{complaint.complaint_id}</h1>
-            <StatusBadge status={complaint.status} />
-            <PriorityBadge priority={complaint.priority} />
-          </div>
-          <p className="text-xs text-muted mt-1">
-            Reported on {new Date(complaint.created_at).toLocaleString()}
-          </p>
-        </div>
+    <div className="max-w-5xl mx-auto space-y-6">
+      {/* Docket: who, what, where it stands */}
+      <header className="bg-panel border border-line rounded-panel shadow-panel p-5 sm:p-7">
+        <Link to={backLink.to} className="text-sm text-muted hover:text-brand-ink inline-flex items-center gap-1.5">
+          <HiArrowLeft className="w-4 h-4" /> {backLink.label}
+        </Link>
 
-        <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">
-          {complaint.due_date && (
-            <div className="text-left sm:text-right sm:border-l sm:pl-4 sm:border-line">
-              <span className="text-[11px] text-faint font-semibold block">SLA Target Due Date</span>
-              <span className="text-xs font-bold text-ink">{new Date(complaint.due_date).toLocaleDateString()}</span>
-            </div>
-          )}
-
-          {complaint.status === 'SUBMITTED' && authUser && complaint.user_id === authUser.user_id && (
-            <div className="flex items-center gap-2">
-              <Link to={`/citizen/complaints/${complaint.complaint_id}/edit`}>
-                <Button variant="secondary" size="sm">
-                  Edit
-                </Button>
-              </Link>
-              <Button
-                variant="danger"
-                size="sm"
-                onClick={() => setIsWithdrawModalOpen(true)}
-              >
-                Withdraw
-              </Button>
-            </div>
-          )}
-        </div>
-      </div>
-
-      {/* Lifecycle Progress Stepper */}
-      <ComplaintTimeline currentStatus={complaint.status} history={complaint.history || []} />
-
-      {/* Main Details Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        {/* Left Column: Information & Image */}
-        <div className="md:col-span-2 space-y-6">
-          <div className="bg-panel border border-line rounded-panel p-6 space-y-4">
-            <div>
-              <span className="text-xs font-semibold text-brand-ink">
-                {complaint.category_group} / {complaint.category_name}
-              </span>
-              <h2 className="font-display text-lg font-bold text-ink mt-1">{complaint.title}</h2>
-            </div>
-
-            <div>
-              <h4 className="text-xs font-semibold text-faint">Problem Description</h4>
-              <p className="text-sm text-ink-soft mt-1 whitespace-pre-wrap leading-relaxed">
-                {complaint.description}
+        <div className="mt-4 flex flex-col md:flex-row md:items-start justify-between gap-5">
+          <div className="min-w-0">
+            <p className="text-ink-soft flex flex-wrap items-center gap-x-3 gap-y-1">
+              <span className="font-display text-2xl font-bold text-ink num">#{complaint.complaint_id}</span>
+              <StatusBadge status={complaint.status} />
+              <PriorityBadge priority={complaint.priority} />
+            </p>
+            <h1 className="font-display text-3xl sm:text-4xl font-bold text-ink leading-tight mt-2">{complaint.title}</h1>
+            <p className="text-muted mt-2" title={formatDateTime(complaint.created_at)}>
+              Reported {timeAgo(complaint.created_at)}
+              {complaint.ward_name ? ` in ${complaint.ward_name}` : ''}
+            </p>
+            {showTrackingCode && (
+              <p className="text-sm text-muted mt-1">
+                Public tracking code{' '}
+                <Link to={`/track/${complaint.tracking_code}`} className="font-mono font-semibold text-brand-ink hover:underline">
+                  {complaint.tracking_code}
+                </Link>
+                <span className="ml-1">(share this to let others follow the status)</span>
               </p>
-            </div>
-
-            {/* Evidence Image */}
-            {complaint.image && (
-              <div>
-                <h4 className="text-xs font-semibold text-faint mb-2">Attached Evidence</h4>
-                <div className="rounded-control overflow-hidden border border-line max-h-72 bg-sunken flex items-center justify-center">
-                  <img
-                    src={getImageUrl(complaint.image)}
-                    alt="Evidence photograph"
-                    className="max-h-72 w-full object-contain"
-                    onError={(e) => {
-                      e.target.style.display = 'none';
-                    }}
-                  />
-                </div>
-              </div>
             )}
           </div>
 
-          {/* Citizen Feedback Form (Only when RESOLVED) */}
-          {complaint.status === 'RESOLVED' && !complaint.feedback_rating && !feedbackSuccess && (
-            <div className="bg-cleared-soft border border-cleared-line rounded-panel p-6">
-              <div className="flex items-center gap-2 mb-2">
-                <HiCheckCircle className="w-6 h-6 text-cleared-ink" />
-                <h3 className="font-display text-base font-bold text-cleared-ink">Resolution Feedback Required</h3>
+          <div className="flex md:flex-col md:items-end gap-4 md:gap-3 flex-none">
+            {dueText && (
+              <p className={`font-semibold ${dueIn < 0 ? 'text-signal-ink' : 'text-ink'}`} title={`Target date ${formatDate(complaint.due_date)}`}>
+                {dueText}
+              </p>
+            )}
+            {isMine && (
+              <div className="flex items-center gap-2">
+                <Button to={`/citizen/complaints/${complaint.complaint_id}/edit`} variant="secondary" size="sm">
+                  Edit
+                </Button>
+                <Button variant="danger" size="sm" onClick={() => setIsWithdrawModalOpen(true)}>
+                  Withdraw
+                </Button>
               </div>
-              <p className="text-xs text-cleared-ink mb-4">
-                Field teams marked this civic issue as resolved. Please verify the repair and provide rating feedback to close the case.
+            )}
+          </div>
+        </div>
+
+        <div className="mt-7 pt-6 border-t border-line-soft">
+          {complaint.status === 'REJECTED' ? (
+            <div className="flex items-start gap-3 p-3 bg-signal-soft border border-signal-line rounded-control text-signal-ink">
+              <HiXCircle className="w-5 h-5 flex-shrink-0 mt-0.5" />
+              <span>This complaint was rejected. The remarks in the activity log explain why.</span>
+            </div>
+          ) : complaint.status === 'WITHDRAWN' ? (
+            <p className="text-muted">You withdrew this complaint, so the crews will not act on it.</p>
+          ) : (
+            <LaneTrack status={complaint.status} department={dept} labels draw />
+          )}
+        </div>
+      </header>
+
+      <div className="grid grid-cols-1 lg:grid-cols-[1fr_20rem] gap-6">
+        <div className="space-y-6 min-w-0">
+          <section className="bg-panel border border-line rounded-panel shadow-panel p-5 sm:p-6">
+            <h2 className="font-display text-xl font-bold text-ink">What was reported</h2>
+            <p className="text-sm text-muted mt-0.5">{complaint.category_group}, {complaint.category_name}</p>
+            <p className="text-ink-soft mt-3 whitespace-pre-wrap leading-relaxed max-w-prose">{complaint.description}</p>
+
+            {complaint.image && (
+              <figure className="mt-5">
+                <div className="rounded-control overflow-hidden border border-line max-h-80 bg-sunken flex items-center justify-center">
+                  <img
+                    src={getImageUrl(complaint.image)}
+                    alt="Photo attached to the complaint"
+                    className="max-h-80 w-full object-contain"
+                    onError={(e) => {
+                      e.target.closest('figure').style.display = 'none';
+                    }}
+                  />
+                </div>
+                <figcaption className="text-sm text-muted mt-1.5">Photo added with the complaint</figcaption>
+              </figure>
+            )}
+          </section>
+
+          {/* Feedback form (only for the citizen who filed it once the crew says it is fixed) */}
+          {isOwner && complaint.status === 'RESOLVED' && !complaint.feedback_rating && !feedbackSuccess && (
+            <section className="bg-cleared-soft border border-cleared-line rounded-panel p-5 sm:p-6">
+              <h2 className="font-display text-xl font-bold text-cleared-ink">The crew says this is fixed. Is it?</h2>
+              <p className="text-cleared-ink mt-1 max-w-prose">
+                Take a look and rate the repair. Your rating closes the complaint. If it isn&rsquo;t fixed, you can reopen it below.
               </p>
 
-              <form onSubmit={handleFeedbackSubmit} className="space-y-4 bg-panel p-4 rounded-panel border border-cleared-line">
-                <div>
-                  <label className="block text-xs font-semibold text-ink-soft mb-2">
-                    Satisfaction Rating (1 to 5 Stars)
-                  </label>
-                  <div className="flex items-center gap-2">
+              <form onSubmit={handleFeedbackSubmit} className="space-y-4 bg-panel p-4 mt-4 rounded-panel border border-cleared-line">
+                <fieldset>
+                  <legend className="block text-sm font-semibold text-ink-soft mb-2">How was the repair?</legend>
+                  <div className="flex items-center gap-1">
                     {[1, 2, 3, 4, 5].map((star) => (
                       <button
                         type="button"
                         key={star}
+                        aria-label={`${star} out of 5`}
+                        aria-pressed={star === rating}
                         onClick={() => setRating(star)}
-                        className={`p-1 rounded transition ${star <= rating ? 'text-warn-ink' : 'text-faint'}`}
+                        className={`p-1.5 rounded min-w-[44px] min-h-[44px] flex items-center justify-center transition-colors ${
+                          star <= rating ? 'text-warn-ink' : 'text-faint'
+                        }`}
                       >
                         <HiStar className="w-7 h-7 fill-current" />
                       </button>
                     ))}
-                    <span className="text-xs font-bold text-ink-soft ml-2">{rating} / 5 Stars</span>
+                    <span className="text-sm font-semibold text-ink-soft ml-2 num">{rating} out of 5</span>
                   </div>
-                </div>
+                </fieldset>
 
                 <div>
                   <label className="block text-sm font-semibold text-ink mb-1.5" htmlFor="fb-comment">
-                    Remarks on Repair Work
+                    Anything the department should know?
                   </label>
                   <textarea
                     id="fb-comment"
                     rows={3}
                     value={comment}
                     onChange={(e) => setComment(e.target.value)}
-                    placeholder="Comment on repair speed, thoroughness, or remaining issues..."
+                    placeholder="How quickly they came, how well it was done, anything left over"
                     className="w-full px-3 py-2 text-sm border border-line-strong rounded-control focus:outline-none focus:ring-2 focus:ring-brand-ink"
                   />
                 </div>
 
                 <Button type="submit" variant="primary" loading={submittingFeedback}>
-                  Submit Rating & Close Ticket
+                  Rate and close complaint
                 </Button>
               </form>
-            </div>
+            </section>
           )}
 
-          {/* Recorded Feedback Display */}
+          {/* Public / non-owner resolution notice */}
+          {!isOwner && complaint.status === 'RESOLVED' && !complaint.feedback_rating && (
+            <section className="bg-cleared-soft border border-cleared-line rounded-panel p-5">
+              <h2 className="font-display text-lg font-bold text-cleared-ink">Repair completed</h2>
+              <p className="text-sm text-cleared-ink mt-1">
+                The municipal department marked this issue as resolved.
+              </p>
+            </section>
+          )}
+
           {(complaint.feedback_rating || feedbackSuccess) && (
-            <div className="bg-panel border border-line rounded-panel p-6">
-              <h3 className="font-display text-sm font-bold text-ink mb-2">Recorded Citizen Satisfaction</h3>
-              <div className="flex items-center gap-1 text-warn-ink mb-2">
+            <section className="bg-panel border border-line rounded-panel p-5 sm:p-6">
+              <h2 className="font-display text-xl font-bold text-ink">Citizen rating</h2>
+              <div className="flex items-center gap-1 text-warn-ink mt-2" aria-label={`${complaint.feedback_rating || rating} out of 5`}>
                 {Array.from({ length: complaint.feedback_rating || rating }).map((_, i) => (
                   <HiStar key={i} className="w-5 h-5 fill-current" />
                 ))}
-                <span className="text-xs font-bold text-ink-soft ml-2">
-                  {complaint.feedback_rating || rating} / 5 Stars
+                <span className="text-sm font-semibold text-ink-soft ml-2 num">
+                  {complaint.feedback_rating || rating} out of 5
                 </span>
               </div>
-              <p className="text-xs text-ink-soft bg-sunken p-3 rounded border border-line-soft italic">
-                "{complaint.feedback_comment || comment || 'Resolution confirmed.'}"
+              <p className="text-ink-soft bg-sunken p-3 rounded-control border border-line-soft mt-3">
+                &ldquo;{complaint.feedback_comment || comment || 'Repair confirmed.'}&rdquo;
               </p>
-            </div>
+            </section>
           )}
 
-          {/* Citizen Dispute Option (Only when RESOLVED and no prior dispute) */}
-          {complaint.status === 'RESOLVED' && !complaint.history?.some((h) => h.remarks && h.remarks.startsWith('Citizen dispute:')) && (
-            <div className="bg-warn-soft/80 border border-warn-line rounded-panel p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          {isOwner && complaint.status === 'RESOLVED' && !complaint.history?.some((h) => h.remarks && h.remarks.startsWith('Citizen dispute:')) && (
+            <section className="bg-warn-soft border border-warn-line rounded-panel p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
-                <span className="text-xs font-bold text-warn-ink block">Not satisfied with the repair?</span>
-                <span className="text-[11px] text-warn-ink">
-                  If the civic issue was not fixed adequately, you may dispute this resolution to reopen the ticket.
-                </span>
+                <p className="font-semibold text-warn-ink">Still broken?</p>
+                <p className="text-warn-ink text-sm">Tell us what was missed and the complaint goes back to the crew.</p>
               </div>
-              <button
-                type="button"
-                onClick={() => setIsDisputeModalOpen(true)}
-                className="text-xs font-bold text-warn-ink hover:text-warn-ink underline text-left sm:text-right shrink-0"
-              >
-                Dispute this resolution
-              </button>
-            </div>
+              <Button type="button" variant="secondary" size="sm" onClick={() => setIsDisputeModalOpen(true)}>
+                Reopen complaint
+              </Button>
+            </section>
           )}
+
+          <ComplaintTimeline currentStatus={complaint.status} history={complaint.history || []} department={dept} showProgress={false} />
         </div>
 
-        {/* Right Column: Municipal Assignment & Map */}
-        <div className="space-y-6">
-          <div className="bg-panel border border-line rounded-panel p-6 space-y-4">
-            <h3 className="font-display text-sm font-bold text-ink pb-2 border-b border-line-soft">
-              Municipal Assignment
-            </h3>
+        <aside className="space-y-6 lg:sticky lg:top-24 lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto">
+          <section className="bg-panel border border-line rounded-panel shadow-panel p-5">
+            <h2 className="font-display text-lg font-bold text-ink">Who has it</h2>
+            <dl className="mt-3 space-y-3 text-sm">
+              <div>
+                <dt className="text-muted">Department</dt>
+                <dd className="font-semibold text-ink flex items-center gap-2">
+                  <span className="w-2.5 h-2.5 rounded-full flex-none" style={{ background: departmentColor(dept) }} aria-hidden="true" />
+                  {dept || 'Not assigned yet'}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-muted">Ward</dt>
+                <dd className="font-semibold text-ink">{complaint.ward_name}{complaint.zone ? `, ${complaint.zone}` : ''}</dd>
+              </div>
+              <div>
+                <dt className="text-muted">Officer</dt>
+                <dd className="font-semibold text-ink">{complaint.officer_name || 'Not assigned yet'}</dd>
+              </div>
+              <div>
+                <dt className="text-muted">Location</dt>
+                <dd className="text-ink-soft">{complaint.location_text || 'Pin on the map'}</dd>
+              </div>
+            </dl>
+          </section>
 
-            <div>
-              <span className="text-[11px] text-faint font-semibold block">Responsible Department</span>
-              <span className="text-sm font-bold text-ink">{complaint.department_name || 'Unassigned'}</span>
-            </div>
-
-            <div>
-              <span className="text-[11px] text-faint font-semibold block">Administrative Ward</span>
-              <span className="text-sm font-semibold text-ink">{complaint.ward_name} ({complaint.zone})</span>
-            </div>
-
-            <div>
-              <span className="text-[11px] text-faint font-semibold block">Assigned Officer</span>
-              <span className="text-sm font-semibold text-ink">
-                {complaint.officer_name || 'Awaiting field crew allocation'}
-              </span>
-            </div>
-
-            <div>
-              <span className="text-[11px] text-faint font-semibold block">Location</span>
-              <span className="text-xs text-ink-soft">{complaint.location_text || 'Coordinates provided'}</span>
-            </div>
-          </div>
-
-          {/* Interactive Mini Map */}
-          <div className="bg-panel border border-line rounded-panel p-6 space-y-2">
-            <div className="flex items-center gap-1 text-xs font-bold text-ink">
-              <HiMapPin className="w-4 h-4 text-brand-ink" /> Issue Location Map
-            </div>
+          <section className="bg-panel border border-line rounded-panel shadow-panel p-5">
+            <h2 className="font-display text-lg font-bold text-ink mb-3">On the map</h2>
             <div className="h-52 rounded-control overflow-hidden border border-line">
-              <MapContainer center={coords} zoom={14} scrollWheelZoom={false}>
+              <MapContainer center={coords} zoom={15} scrollWheelZoom={false}>
                 <TileLayer
                   attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
                   url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
                 />
-                <Marker position={coords} icon={markerIcon}>
+                <Marker position={coords} icon={stationPin(dept, complaint.priority, true)}>
                   <Popup>
-                    <div className="text-xs">
-                      <strong>#{complaint.complaint_id}</strong>: {complaint.title}
+                    <div className="text-sm">
+                      <strong>#{complaint.complaint_id}</strong> {complaint.title}
                     </div>
                   </Popup>
                 </Marker>
               </MapContainer>
             </div>
-            <span className="text-[10px] text-faint block text-right">
-              Lat: {coords[0].toFixed(4)}, Lon: {coords[1].toFixed(4)}
-            </span>
-          </div>
-        </div>
+          </section>
+        </aside>
       </div>
 
       {/* Citizen Dispute Modal Dialog */}
       <Modal
         isOpen={isDisputeModalOpen}
         onClose={() => setIsDisputeModalOpen(false)}
-        title="Dispute Resolution & Reopen Ticket"
+        title="Reopen this complaint"
       >
         <form onSubmit={handleDisputeSubmit} className="space-y-4">
           <p className="text-xs text-ink-soft">
-            Please explain why the resolution was unsatisfactory. Your ticket will be reopened to <strong>IN_PROGRESS</strong> and escalated to field supervisors.
+            Tell us what was missed. The complaint goes back to the crew as in progress, and a supervisor is told.
           </p>
 
           <div>
             <label htmlFor="dispute-reason" className="block text-sm font-semibold text-ink mb-1.5">
-              Dispute Reason <span className="text-signal-ink">*</span>
+              What is still wrong? <span className="text-signal-ink">*</span>
             </label>
             <textarea
               id="dispute-reason"
@@ -410,11 +450,11 @@ export default function ComplaintDetails() {
               maxLength={500}
               value={disputeReason}
               onChange={(e) => setDisputeReason(e.target.value)}
-              placeholder="Detail what repair work was inadequate or incomplete (10-500 characters)..."
+              placeholder="For example, the pothole was filled but the edge is already crumbling"
               className="w-full px-3 py-2 text-sm border border-line-strong rounded-control focus:outline-none focus:ring-2 focus:ring-brand-ink"
             />
             <div className="flex justify-between text-[11px] text-faint mt-1">
-              <span>Minimum 10 characters</span>
+              <span>At least 10 characters</span>
               <span>{disputeReason.length} / 500</span>
             </div>
           </div>
@@ -434,7 +474,7 @@ export default function ComplaintDetails() {
               loading={submittingDispute}
               disabled={disputeReason.trim().length < 10}
             >
-              Confirm Dispute & Reopen
+              Reopen complaint
             </Button>
           </div>
         </form>
@@ -444,11 +484,11 @@ export default function ComplaintDetails() {
       <Modal
         isOpen={isWithdrawModalOpen}
         onClose={() => setIsWithdrawModalOpen(false)}
-        title="Withdraw Complaint"
+        title="Withdraw this complaint"
       >
         <div className="space-y-4">
           <p className="text-xs text-ink-soft">
-            Are you sure you want to withdraw complaint <strong>#{complaint?.complaint_id}</strong>? Once withdrawn, municipal crews will not process this ticket.
+            Withdraw complaint <strong>#{complaint?.complaint_id}</strong>? The crews will stop work on it and you can&rsquo;t undo this.
           </p>
           <div className="flex justify-end gap-2 pt-2 border-t border-line-soft">
             <Button
@@ -465,7 +505,7 @@ export default function ComplaintDetails() {
               loading={submittingWithdraw}
               onClick={handleWithdrawSubmit}
             >
-              Confirm Withdrawal
+              Withdraw complaint
             </Button>
           </div>
         </div>

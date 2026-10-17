@@ -1,5 +1,6 @@
 const db = require('../config/db');
 const { sendStatusUpdateEmail } = require('../services/emailService');
+const { generateTrackingCode, TRACKING_CODE_REGEX } = require('../utils/trackingCode');
 
 // Valid status transitions state machine
 const VALID_TRANSITIONS = {
@@ -12,8 +13,47 @@ const VALID_TRANSITIONS = {
   WITHDRAWN: [],
 };
 
+// Extra transitions only an admin may make, each requiring remarks: reopening a
+// finished case and reinstating a rejected one. Everything else follows VALID_TRANSITIONS.
+const ADMIN_OVERRIDE_TRANSITIONS = {
+  RESOLVED: ['IN_PROGRESS'],
+  CLOSED: ['IN_PROGRESS'],
+  REJECTED: ['SUBMITTED'],
+};
+
 // Complaints can only be (re)assigned while still open for dispatch.
 const ASSIGNABLE_STATUSES = ['SUBMITTED', 'ASSIGNED'];
+
+// Validates a status change. Returns null when allowed, or { status, message } to reject.
+function checkStatusTransition(current, newStatus, role, remarks) {
+  const allowed = VALID_TRANSITIONS[current.status] || [];
+  if (!allowed.includes(newStatus)) {
+    const override = role === 'ADMIN' && (ADMIN_OVERRIDE_TRANSITIONS[current.status] || []).includes(newStatus);
+    if (!override) {
+      const adminExtra = role === 'ADMIN' ? (ADMIN_OVERRIDE_TRANSITIONS[current.status] || []) : [];
+      const options = [...allowed, ...adminExtra];
+      return {
+        status: 400,
+        message: `Invalid status transition from ${current.status} to ${newStatus}. Allowed: ${options.join(', ') || 'none'}`,
+      };
+    }
+    if (!remarks) {
+      return { status: 422, message: `Remarks are required to move a ${current.status} complaint back to ${newStatus}.` };
+    }
+  }
+  // ASSIGNED always means an officer has the case; use the assign endpoint to pick one.
+  if (newStatus === 'ASSIGNED' && !current.assigned_officer_id) {
+    return { status: 409, message: 'Assign an officer through the assignment endpoint before marking a complaint ASSIGNED.' };
+  }
+  return null;
+}
+
+// resolved_at is set when a case is first resolved, kept when it is closed, and cleared when it reopens.
+function nextResolvedAt(current, newStatus) {
+  if (newStatus === 'RESOLVED') return current.resolved_at || new Date();
+  if (newStatus === 'CLOSED') return current.resolved_at || null;
+  return null;
+}
 
 // Remove an uploaded file when the request is rejected after multer already stored it.
 function discardUpload(req) {
@@ -181,6 +221,7 @@ exports.createComplaint = async (req, res) => {
       }
       const newComplaint = {
         complaint_id: mDb.complaints.length + 1,
+        tracking_code: generateTrackingCode(),
         user_id: userId,
         category_id: parsedCatId,
         department_id: cat ? cat.default_department_id : null,
@@ -530,6 +571,99 @@ exports.getComplaintById = async (req, res) => {
 };
 
 // ----------------------------------------------------------------------------
+// GET PUBLIC COMPLAINT DOCKET (No Auth Required, looked up by unguessable tracking code)
+// ----------------------------------------------------------------------------
+// Only status-level information is public. Description, photo, exact location, officer
+// identity and history remarks can identify the reporter, so they stay behind auth.
+exports.getPublicDocket = async (req, res) => {
+  try {
+    const code = String(req.params.code || '').trim().toUpperCase();
+    if (!TRACKING_CODE_REGEX.test(code)) {
+      return res.status(400).json({ success: false, message: 'Invalid tracking code. Use the 12-character code you received when filing.' });
+    }
+
+    if (db.isPostgresAvailable()) {
+      const sql = `
+        SELECT c.complaint_id, c.tracking_code, c.title, c.priority, c.status, c.due_date,
+               c.created_at, c.resolved_at,
+               cat.category_name, cat.category_group,
+               d.department_name,
+               w.ward_name, w.zone
+        FROM complaints c
+        JOIN categories cat ON c.category_id = cat.category_id
+        LEFT JOIN departments d ON c.department_id = d.department_id
+        JOIN wards w ON c.ward_id = w.ward_id
+        WHERE c.tracking_code = $1;
+      `;
+      const result = await db.query(sql, [code]);
+      if (result.rows.length === 0) {
+        return res.status(404).json({ success: false, message: 'No complaint matches this tracking code.' });
+      }
+
+      const complaint = result.rows[0];
+      complaint.is_public_view = true;
+
+      const histSql = `
+        SELECT h.old_status, h.new_status, h.changed_at, u.role AS changer_role
+        FROM complaint_status_history h
+        LEFT JOIN users u ON h.changed_by = u.user_id
+        WHERE h.complaint_id = $1
+        ORDER BY h.changed_at ASC;
+      `;
+      const histResult = await db.query(histSql, [complaint.complaint_id]);
+      complaint.history = histResult.rows;
+
+      return res.json({ success: true, complaint });
+    } else {
+      // Memory fallback
+      const mDb = db.getMemoryDb();
+      const c = mDb.complaints.find((x) => x.tracking_code === code);
+      if (!c) return res.status(404).json({ success: false, message: 'No complaint matches this tracking code.' });
+
+      const cat = mDb.categories.find((x) => x.category_id === c.category_id);
+      const dept = mDb.departments.find((x) => x.department_id === c.department_id);
+      const ward = mDb.wards.find((x) => x.ward_id === c.ward_id);
+
+      const history = mDb.history
+        .filter((h) => h.complaint_id === c.complaint_id)
+        .map((h) => {
+          const u = mDb.users.find((x) => x.user_id === h.changed_by);
+          return {
+            old_status: h.old_status,
+            new_status: h.new_status,
+            changed_at: h.changed_at,
+            changer_role: u ? u.role : 'SYSTEM',
+          };
+        });
+
+      return res.json({
+        success: true,
+        complaint: {
+          complaint_id: c.complaint_id,
+          tracking_code: c.tracking_code,
+          title: c.title,
+          priority: c.priority,
+          status: c.status,
+          due_date: c.due_date,
+          created_at: c.created_at,
+          resolved_at: c.resolved_at,
+          category_name: cat ? cat.category_name : 'Unknown',
+          category_group: cat ? cat.category_group : 'General',
+          department_name: dept ? dept.department_name : 'Unassigned',
+          ward_name: ward ? ward.ward_name : 'Unknown',
+          zone: ward ? ward.zone : 'Unknown',
+          is_public_view: true,
+          history,
+        },
+      });
+    }
+  } catch (error) {
+    console.error('Get public complaint error:', error);
+    res.status(500).json({ success: false, message: 'Error retrieving public complaint docket.' });
+  }
+};
+
+// ----------------------------------------------------------------------------
 // UPDATE COMPLAINT STATUS (Transactions & State Machine Enforcement)
 // ----------------------------------------------------------------------------
 exports.updateStatus = async (req, res) => {
@@ -571,17 +705,14 @@ exports.updateStatus = async (req, res) => {
           return res.status(403).json({ success: false, message: 'You can only update complaints assigned to you.' });
         }
 
-        // State machine validation
-        const allowed = VALID_TRANSITIONS[current.status] || [];
-        if (!allowed.includes(newStatus) && role !== 'ADMIN') {
+        // State machine validation (admins get a small, explicit set of overrides)
+        const rejection = checkStatusTransition(current, newStatus, role, safeRemarks);
+        if (rejection) {
           await client.query('ROLLBACK');
-          return res.status(400).json({
-            success: false,
-            message: `Invalid status transition from ${current.status} to ${newStatus}. Allowed: ${allowed.join(', ')}`,
-          });
+          return res.status(rejection.status).json({ success: false, message: rejection.message });
         }
 
-        const resolvedAt = (newStatus === 'RESOLVED' && !current.resolved_at) ? new Date() : current.resolved_at;
+        const resolvedAt = nextResolvedAt(current, newStatus);
 
         // Update complaint
         await client.query(
@@ -640,20 +771,16 @@ exports.updateStatus = async (req, res) => {
         return res.status(403).json({ success: false, message: 'You can only update complaints assigned to you.' });
       }
 
-      // State machine validation
-      const allowed = VALID_TRANSITIONS[c.status] || [];
-      if (!allowed.includes(newStatus) && role !== 'ADMIN') {
-        return res.status(400).json({
-          success: false,
-          message: `Invalid status transition from ${c.status} to ${newStatus}. Allowed: ${allowed.join(', ')}`,
-        });
+      // State machine validation (admins get a small, explicit set of overrides)
+      const rejection = checkStatusTransition(c, newStatus, role, safeRemarks);
+      if (rejection) {
+        return res.status(rejection.status).json({ success: false, message: rejection.message });
       }
 
       const oldStatus = c.status;
+      const resolvedAt = nextResolvedAt(c, newStatus);
       c.status = newStatus;
-      if (newStatus === 'RESOLVED' && !c.resolved_at) {
-        c.resolved_at = new Date().toISOString();
-      }
+      c.resolved_at = resolvedAt instanceof Date ? resolvedAt.toISOString() : resolvedAt;
 
       mDb.history.push({
         history_id: mDb.history.length + 1,
@@ -767,8 +894,23 @@ exports.assignComplaint = async (req, res) => {
             return res.status(422).json({ success: false, message: 'Unknown department_id.' });
           }
         }
+        if (officerId && deptId && officerDeptId && officerDeptId !== deptId) {
+          await client.query('ROLLBACK');
+          return res.status(422).json({ success: false, message: 'The selected officer does not belong to the selected department.' });
+        }
         // Assigning only an officer must not wipe the complaint's department.
         const finalDeptId = deptId || officerDeptId || current.department_id;
+
+        // Department-only routing keeps the current officer only if they work in that department.
+        // Without an officer the complaint stays SUBMITTED: ASSIGNED always means an officer has it.
+        let finalOfficerId = officerId;
+        if (!officerId && current.assigned_officer_id) {
+          const curOffRes = await client.query('SELECT department_id FROM users WHERE user_id = $1', [current.assigned_officer_id]);
+          if (curOffRes.rows[0] && curOffRes.rows[0].department_id === finalDeptId) {
+            finalOfficerId = current.assigned_officer_id;
+          }
+        }
+        const finalStatus = finalOfficerId ? 'ASSIGNED' : 'SUBMITTED';
 
         // Staff may re-prioritise on assignment; the SLA deadline restarts from the filing time.
         const priorityChanged = !!newPriority && newPriority !== current.priority;
@@ -776,23 +918,33 @@ exports.assignComplaint = async (req, res) => {
 
         await client.query(
           `UPDATE complaints
-              SET department_id = $1, assigned_officer_id = $2, status = 'ASSIGNED',
+              SET department_id = $1, assigned_officer_id = $2, status = $6,
                   priority = COALESCE($4, priority), due_date = COALESCE($5, due_date)
             WHERE complaint_id = $3`,
-          [finalDeptId, officerId, id, priorityChanged ? newPriority : null, newDue]
+          [finalDeptId, finalOfficerId, id, priorityChanged ? newPriority : null, newDue, finalStatus]
         );
 
         await client.query(
           `INSERT INTO complaint_status_history (complaint_id, old_status, new_status, changed_by, remarks)
-           VALUES ($1, $2, 'ASSIGNED', $3, $4)`,
-          [id, current.status, adminId, safeRemarks || 'Assigned to municipal department and handling officer.']
+           VALUES ($1, $2, $3, $4, $5)`,
+          [
+            id, current.status, finalStatus, adminId,
+            safeRemarks || (finalOfficerId
+              ? 'Assigned to municipal department and handling officer.'
+              : 'Routed to the responsible department; awaiting officer assignment.'),
+          ]
         );
 
         // Notify citizen
         await client.query(
           `INSERT INTO notifications (user_id, complaint_id, type, message)
            VALUES ($1, $2, 'COMPLAINT_ASSIGNED', $3)`,
-          [current.user_id, id, `Your complaint #${id} has been assigned for resolution.`]
+          [
+            current.user_id, id,
+            finalOfficerId
+              ? `Your complaint #${id} has been assigned for resolution.`
+              : `Your complaint #${id} has been routed to the responsible department.`,
+          ]
         );
 
         // Notify officer if assigned
@@ -818,12 +970,20 @@ exports.assignComplaint = async (req, res) => {
             complaintId: id,
             complaintTitle: current.title,
             oldStatus: current.status,
-            newStatus: 'ASSIGNED',
-            remarks: safeRemarks || 'Assigned to municipal department and handling officer.',
+            newStatus: finalStatus,
+            remarks: safeRemarks || (finalOfficerId
+              ? 'Assigned to municipal department and handling officer.'
+              : 'Routed to the responsible department; awaiting officer assignment.'),
           }).catch((err) => console.warn('[Email] Assignment email failed:', err.message));
         }
 
-        return res.json({ success: true, message: 'Complaint assigned successfully.' });
+        return res.json({
+          success: true,
+          status: finalStatus,
+          message: finalOfficerId
+            ? 'Complaint assigned successfully.'
+            : 'Complaint routed to the department. Assign an officer to move it to ASSIGNED.',
+        });
       } catch (err) {
         await client.query('ROLLBACK');
         throw err;
@@ -853,11 +1013,22 @@ exports.assignComplaint = async (req, res) => {
       if (deptId && !(mDb.departments || []).some((d) => d.department_id === deptId)) {
         return res.status(422).json({ success: false, message: 'Unknown department_id.' });
       }
+      if (officerId && deptId && memOfficerDeptId && memOfficerDeptId !== deptId) {
+        return res.status(422).json({ success: false, message: 'The selected officer does not belong to the selected department.' });
+      }
 
       const oldStatus = c.status;
-      c.department_id = deptId || memOfficerDeptId || c.department_id;
-      c.assigned_officer_id = officerId;
-      c.status = 'ASSIGNED';
+      const memFinalDeptId = deptId || memOfficerDeptId || c.department_id;
+      let memFinalOfficerId = officerId;
+      if (!officerId && c.assigned_officer_id) {
+        const curOff = (mDb.users || []).find((u) => u.user_id === c.assigned_officer_id);
+        if (curOff && curOff.department_id === memFinalDeptId) memFinalOfficerId = c.assigned_officer_id;
+      }
+      const memFinalStatus = memFinalOfficerId ? 'ASSIGNED' : 'SUBMITTED';
+
+      c.department_id = memFinalDeptId;
+      c.assigned_officer_id = memFinalOfficerId;
+      c.status = memFinalStatus;
       if (newPriority && newPriority !== c.priority) {
         c.priority = newPriority;
         c.due_date = calculateDueDate(newPriority, new Date(c.created_at)).toISOString();
@@ -867,10 +1038,12 @@ exports.assignComplaint = async (req, res) => {
         history_id: mDb.history.length + 1,
         complaint_id: id,
         old_status: oldStatus,
-        new_status: 'ASSIGNED',
+        new_status: memFinalStatus,
         changed_by: adminId,
         changed_at: new Date().toISOString(),
-        remarks: remarks || 'Assigned to department and officer.',
+        remarks: remarks || (memFinalOfficerId
+          ? 'Assigned to department and officer.'
+          : 'Routed to the responsible department; awaiting officer assignment.'),
       });
 
       // Notify citizen in memory
@@ -879,7 +1052,9 @@ exports.assignComplaint = async (req, res) => {
         user_id: c.user_id,
         complaint_id: id,
         type: 'COMPLAINT_ASSIGNED',
-        message: `Your complaint #${id} has been assigned for resolution.`,
+        message: memFinalOfficerId
+          ? `Your complaint #${id} has been assigned for resolution.`
+          : `Your complaint #${id} has been routed to the responsible department.`,
         is_read: false,
         created_at: new Date().toISOString(),
       });
@@ -905,12 +1080,18 @@ exports.assignComplaint = async (req, res) => {
           complaintId: id,
           complaintTitle: c.title,
           oldStatus: oldStatus,
-          newStatus: 'ASSIGNED',
+          newStatus: memFinalStatus,
           remarks: remarks || 'Assigned to department and officer.',
         }).catch((err) => console.warn('[Email] Assignment email failed:', err.message));
       }
 
-      return res.json({ success: true, message: 'Complaint assigned successfully.' });
+      return res.json({
+        success: true,
+        status: memFinalStatus,
+        message: memFinalOfficerId
+          ? 'Complaint assigned successfully.'
+          : 'Complaint routed to the department. Assign an officer to move it to ASSIGNED.',
+      });
     }
   } catch (error) {
     console.error('Assign complaint error:', error);
@@ -1256,6 +1437,9 @@ exports.withdrawComplaint = async (req, res) => {
 };
 
 exports.VALID_TRANSITIONS = VALID_TRANSITIONS;
+exports.ADMIN_OVERRIDE_TRANSITIONS = ADMIN_OVERRIDE_TRANSITIONS;
+exports.checkStatusTransition = checkStatusTransition;
+exports.nextResolvedAt = nextResolvedAt;
 exports.calculateDueDate = calculateDueDate;
 
 

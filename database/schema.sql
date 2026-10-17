@@ -98,6 +98,8 @@ CREATE TABLE IF NOT EXISTS complaints (
     created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
     resolved_at TIMESTAMP WITH TIME ZONE,
+    -- Random public tracking code (48 bits); the public docket is looked up by this, never by complaint_id
+    tracking_code VARCHAR(16) NOT NULL DEFAULT upper(substr(replace(gen_random_uuid()::text, '-', ''), 1, 12)),
     CONSTRAINT check_resolved_after_created CHECK (resolved_at IS NULL OR resolved_at >= created_at)
 );
 
@@ -203,6 +205,7 @@ CREATE INDEX IF NOT EXISTS idx_complaints_officer_id ON complaints(assigned_offi
 CREATE INDEX IF NOT EXISTS idx_complaints_created_at ON complaints(created_at);
 CREATE INDEX IF NOT EXISTS idx_complaints_due_date ON complaints(due_date);
 CREATE INDEX IF NOT EXISTS idx_complaints_coordinates ON complaints(latitude, longitude);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_complaints_tracking_code ON complaints(tracking_code);
 
 CREATE INDEX IF NOT EXISTS idx_history_complaint_id ON complaint_status_history(complaint_id);
 CREATE INDEX IF NOT EXISTS idx_notifications_user_read ON notifications(user_id, is_read);

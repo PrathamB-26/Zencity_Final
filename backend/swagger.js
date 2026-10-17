@@ -306,8 +306,22 @@ const swaggerSpec = {
           },
         },
         responses: {
-          201: { description: 'Complaint created' },
+          201: { description: 'Complaint created; the response includes the public tracking_code' },
           422: { description: 'Validation failed or unsupported image mime' },
+        },
+      },
+    },
+    '/api/complaints/public/{code}': {
+      get: {
+        summary: 'Public status lookup by tracking code (no auth; no description, photo, location, officer or remarks)',
+        tags: ['Complaints'],
+        parameters: [
+          { name: 'code', in: 'path', required: true, schema: { type: 'string', pattern: '^[0-9A-Fa-f]{12}$' } },
+        ],
+        responses: {
+          200: { description: 'Status-level docket and status history' },
+          400: { description: 'Malformed tracking code' },
+          404: { description: 'No complaint matches this tracking code' },
         },
       },
     },

@@ -1,40 +1,46 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { MapContainer, TileLayer, Marker, useMapEvents } from 'react-leaflet';
-import L from 'leaflet';
+import { MapContainer, TileLayer, Marker, useMapEvents, useMap } from 'react-leaflet';
 import { categoriesApi, wardsApi, complaintsApi } from '../../services/api';
 import Button from '../../components/Button';
 import Modal from '../../components/Modal';
 import { useToast } from '../../context/ToastContext';
 import { getMapDefaultCenter, getMapDefaultZoom } from '../../config/mapConfig';
+import { departmentColor } from '../../utils/department';
+import { stationPin } from '../../utils/mapPins';
 import {
   HiMapPin,
   HiPhoto,
   HiXMark,
-  HiCheckCircle,
   HiExclamationCircle,
+  HiClipboardDocument,
+  HiClipboardDocumentCheck,
 } from 'react-icons/hi2';
+import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 
-// Offline-capable vector pin icon
-const customPinIcon = new L.DivIcon({
-  className: 'custom-map-pin',
-  html: `<div style="display:flex;align-items:center;justify-content:center;width:28px;height:28px;background:#174a8b;border-radius:50% 50% 50% 0;transform:rotate(-45deg);border:2px solid white;box-shadow:0 2px 5px rgba(0,0,0,0.4);"><div style="width:8px;height:8px;background:white;border-radius:50%;transform:rotate(45deg);"></div></div>`,
-  iconSize: [28, 28],
-  iconAnchor: [14, 28],
-  popupAnchor: [0, -28],
-});
+function MapRecenter({ coords }) {
+  const map = useMap();
+  useEffect(() => {
+    if (map && typeof map.setView === 'function' && coords && Array.isArray(coords) && coords.length === 2 && coords[0] && coords[1]) {
+      const zoom = typeof map.getZoom === 'function' ? map.getZoom() : 15;
+      map.setView(coords, zoom, { animate: true });
+    }
+  }, [coords, map]);
+  return null;
+}
 
-function LocationMarker({ position, setPosition }) {
+function LocationMarker({ position, setPosition, icon }) {
   useMapEvents({
     click(e) {
       setPosition([e.latlng.lat, e.latlng.lng]);
     },
   });
 
-  return position ? <Marker position={position} icon={customPinIcon} /> : null;
+  return position ? <Marker position={position} icon={icon} /> : null;
 }
 
 export default function ReportProblem() {
+  useDocumentTitle('Report a Problem');
   const navigate = useNavigate();
   const toast = useToast();
 
@@ -56,6 +62,7 @@ export default function ReportProblem() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
   const [submittedComplaint, setSubmittedComplaint] = useState(null);
+  const [copiedDocket, setCopiedDocket] = useState(false);
 
   useEffect(() => {
     Promise.all([categoriesApi.list(), wardsApi.list()])
@@ -95,6 +102,7 @@ export default function ReportProblem() {
     setError('');
     setImageFile(file);
     setImagePreview(URL.createObjectURL(file));
+    e.target.value = '';
   };
 
   const removeImage = () => {
@@ -109,6 +117,7 @@ export default function ReportProblem() {
         (pos) => {
           setCoords([pos.coords.latitude, pos.coords.longitude]);
           setError('');
+          toast.success('Location updated from device GPS.');
         },
         () => {
           setError('Unable to access device GPS coordinates. Please click on the map to set location manually.');
@@ -171,254 +180,304 @@ export default function ReportProblem() {
       const res = await complaintsApi.create(formData);
       if (res.data.success) {
         setSubmittedComplaint(res.data.complaint);
-        toast.success('Your civic complaint has been registered and assigned tracking ticket.');
+        toast.success('Complaint sent. You can follow it from your dashboard.');
       }
     } catch (err) {
-      setError(err.response?.data?.message || 'Unable to register complaint. Please try again.');
+      setError(err.response?.data?.message || 'The complaint could not be sent. Check the form and try again.');
     } finally {
       setSubmitting(false);
     }
   };
 
+  const chosenCategory = categories.find((c) => String(c.category_id) === String(categoryId));
+  const chosenDept = chosenCategory?.department_name;
+  const field = 'w-full px-3 py-2.5 border border-line-strong rounded-control focus:outline-none focus:ring-2 focus:ring-brand-ink focus:border-brand bg-inset';
+
   return (
-    <div className="max-w-4xl mx-auto space-y-6">
+    <div className="max-w-6xl mx-auto space-y-6">
       <div>
-        <h1 className="font-display text-3xl font-bold text-ink">Report a problem</h1>
-        <p className="text-muted mt-1">
-          Describe the problem and mark where it is. A department will pick it up from there.
+        <h1 className="font-display text-3xl sm:text-4xl font-bold text-ink">Report a problem</h1>
+        <p className="text-ink-soft mt-2 max-w-xl">
+          Say what is wrong and drop a pin where it is. We send it to the department that handles it and you can follow it from there.
         </p>
       </div>
 
       {error && (
-        <div role="alert" aria-live="polite" className="p-4 rounded-control bg-signal-soft border border-signal-line text-signal-ink text-xs font-medium flex items-center gap-2">
+        <div role="alert" aria-live="polite" className="p-4 rounded-control bg-signal-soft border border-signal-line text-signal-ink font-medium flex items-center gap-2">
           <HiExclamationCircle className="w-5 h-5 flex-shrink-0" />
           <span>{error}</span>
         </div>
       )}
 
-      <form onSubmit={handleSubmit} className="space-y-6">
-        {/* Section 1: Complaint Information */}
-        <div className="bg-panel border border-line rounded-panel p-6 space-y-4">
-          <h2 className="font-display text-sm font-bold text-ink pb-2 border-b border-line-soft">
-            What is the problem?
-          </h2>
+      <form onSubmit={handleSubmit} className="grid lg:grid-cols-[1fr_26rem] gap-6 items-start">
+        <div className="space-y-6 min-w-0">
+          <section className="bg-panel border border-line rounded-panel shadow-panel p-5 sm:p-6 space-y-5">
+            <h2 className="font-display text-xl font-bold text-ink">What is wrong?</h2>
 
-          <div>
-            <label className="block text-sm font-semibold text-ink mb-1.5" htmlFor="c-title">
-              Complaint Title <span className="text-signal-ink">*</span>
-            </label>
-            <input
-              id="c-title"
-              type="text"
-              required
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              placeholder="e.g. Deep pothole causing two-wheeler skidding"
-              className="w-full px-3 py-2 text-sm border border-line-strong rounded-control focus:outline-none focus:ring-2 focus:ring-brand-ink focus:border-brand"
-            />
-            <p className="text-xs text-right mt-1" style={{ color: title.length > 180 ? 'rgb(var(--c-signal-ink))' : 'rgb(var(--c-faint))' }}>
-              {title.length} / 200
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div>
-              <label className="block text-sm font-semibold text-ink mb-1.5" htmlFor="c-cat">
-                Category <span className="text-signal-ink">*</span>
+              <label className="block font-semibold text-ink mb-1.5" htmlFor="c-title">
+                Short title <span className="text-signal-ink" aria-hidden="true">*</span>
               </label>
-              <select
-                id="c-cat"
-                value={categoryId}
-                onChange={(e) => setCategoryId(e.target.value)}
-                className="w-full px-3 py-2 text-sm border border-line-strong rounded-control focus:outline-none focus:ring-2 focus:ring-brand-ink focus:border-brand bg-panel"
-              >
-                {categories.map((c) => (
-                  <option key={c.category_id} value={c.category_id}>
-                    {c.category_name} ({c.category_group})
-                  </option>
-                ))}
-              </select>
+              <input
+                id="c-title"
+                type="text"
+                required
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                placeholder="Deep pothole outside the bus stop"
+                className={field}
+              />
+              <p className="text-sm text-right mt-1" style={{ color: title.length > 180 ? 'rgb(var(--c-signal-ink))' : 'rgb(var(--c-faint))' }}>
+                {title.length} of 200
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label className="block font-semibold text-ink mb-1.5" htmlFor="c-cat">Kind of problem</label>
+                <select id="c-cat" value={categoryId} onChange={(e) => setCategoryId(e.target.value)} className={field} disabled={loadingLookups}>
+                  {loadingLookups ? (
+                    <option value="">Loading categories...</option>
+                  ) : (
+                    categories.map((c) => (
+                      <option key={c.category_id} value={c.category_id}>
+                        {c.category_name}
+                      </option>
+                    ))
+                  )}
+                </select>
+                {chosenDept && (
+                  <p className="text-sm text-ink-soft mt-2 flex items-center gap-2">
+                    <span className="w-2.5 h-2.5 rounded-full flex-none" style={{ background: departmentColor(chosenDept) }} aria-hidden="true" />
+                    This goes to the {chosenDept}.
+                  </p>
+                )}
+              </div>
+
+              <div>
+                <label className="block font-semibold text-ink mb-1.5" htmlFor="c-priority">How urgent is it?</label>
+                <select id="c-priority" value={priority} onChange={(e) => setPriority(e.target.value)} className={field}>
+                  <option value="LOW">Can wait. Fixed within 7 days</option>
+                  <option value="MEDIUM">Normal. Fixed within 4 days</option>
+                  <option value="HIGH">Urgent. Fixed within 48 hours</option>
+                </select>
+                <p className="text-sm text-muted mt-2">Pick urgent only if someone could get hurt.</p>
+              </div>
             </div>
 
             <div>
-              <label className="block text-sm font-semibold text-ink mb-1.5" htmlFor="c-ward">
-                Administrative Ward <span className="text-signal-ink">*</span>
+              <label className="block font-semibold text-ink mb-1.5" htmlFor="c-desc">
+                Tell us more <span className="text-signal-ink" aria-hidden="true">*</span>
               </label>
-              <select
-                id="c-ward"
-                value={wardId}
-                onChange={(e) => {
-                  setWardId(e.target.value);
-                  const selected = wards.find((w) => w.ward_id === parseInt(e.target.value, 10));
-                  if (selected && selected.center_latitude && selected.center_longitude) {
-                    setCoords([parseFloat(selected.center_latitude), parseFloat(selected.center_longitude)]);
-                  }
-                }}
-                className="w-full px-3 py-2 text-sm border border-line-strong rounded-control focus:outline-none focus:ring-2 focus:ring-brand-ink focus:border-brand bg-panel"
-              >
-                {wards.map((w) => (
-                  <option key={w.ward_id} value={w.ward_id}>
-                    {w.ward_name} ({w.zone})
-                  </option>
-                ))}
-              </select>
+              <textarea
+                id="c-desc"
+                rows={5}
+                required
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+                placeholder="How big is it, what is nearby, and is anyone at risk? A landmark helps the crew find it."
+                className={field}
+              />
+              <p className="text-sm text-right mt-1" style={{ color: description.length > 1900 ? 'rgb(var(--c-signal-ink))' : 'rgb(var(--c-faint))' }}>
+                {description.length} of 2000
+              </p>
             </div>
+          </section>
 
-            <div>
-              <label className="block text-sm font-semibold text-ink mb-1.5" htmlFor="c-priority">
-                Urgency Priority
+          <section className="bg-panel border border-line rounded-panel shadow-panel p-5 sm:p-6 space-y-4">
+            <h2 className="font-display text-xl font-bold text-ink">Add a photo</h2>
+            <p className="text-ink-soft -mt-2">A clear photo helps the crew confirm the problem and bring the right tools. It is optional.</p>
+
+            {!imagePreview ? (
+              <label
+                htmlFor="c-image-upload"
+                className="flex flex-col items-center justify-center p-6 border-2 border-dashed border-line-strong rounded-panel cursor-pointer hover:border-brand bg-sunken focus-within:ring-2 focus-within:ring-brand-ink transition-colors"
+              >
+                <HiPhoto className="w-8 h-8 text-faint mb-2" />
+                <span className="font-semibold text-ink-soft">Choose a photo</span>
+                <span className="text-sm text-muted mt-1">JPEG, PNG or WEBP, up to 5 MB</span>
+                <input
+                  id="c-image-upload"
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  onChange={handleImageChange}
+                  className="sr-only"
+                  aria-label="Choose a photo of the problem"
+                />
               </label>
-              <select
-                id="c-priority"
-                value={priority}
-                onChange={(e) => setPriority(e.target.value)}
-                className="w-full px-3 py-2 text-sm border border-line-strong rounded-control focus:outline-none focus:ring-2 focus:ring-brand-ink focus:border-brand bg-panel"
-              >
-                <option value="LOW">Low (SLA: 7 Days)</option>
-                <option value="MEDIUM">Medium (SLA: 4 Days)</option>
-                <option value="HIGH">High (SLA: 48 Hours)</option>
-              </select>
-            </div>
-          </div>
-
-          <div>
-            <label className="block text-sm font-semibold text-ink mb-1.5" htmlFor="c-desc">
-              Detailed Problem Description <span className="text-signal-ink">*</span>
-            </label>
-            <textarea
-              id="c-desc"
-              rows={4}
-              required
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              placeholder="Provide exact landmarks, dimensions of damage, and safety hazards..."
-              className="w-full px-3 py-2 text-sm border border-line-strong rounded-control focus:outline-none focus:ring-2 focus:ring-brand-ink focus:border-brand"
-            />
-            <p className="text-xs text-right mt-1" style={{ color: description.length > 1900 ? 'rgb(var(--c-signal-ink))' : 'rgb(var(--c-faint))' }}>
-              {description.length} / 2000
-            </p>
-          </div>
+            ) : (
+              <div className="flex flex-col sm:flex-row items-center gap-4 p-4 rounded-panel bg-sunken border border-line">
+                <div className="relative w-24 h-24 sm:w-28 sm:h-28 rounded-control overflow-hidden border border-line flex-shrink-0 bg-panel">
+                  <img src={imagePreview} alt="Your photo of the problem" className="w-full h-full object-cover" />
+                </div>
+                <div className="flex-1 min-w-0 text-center sm:text-left space-y-1">
+                  <div className="flex items-center justify-center sm:justify-start gap-2">
+                    <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold bg-brand-soft text-brand-ink border border-brand-line">
+                      Photo attached
+                    </span>
+                  </div>
+                  <p className="font-medium text-ink truncate text-sm" title={imageFile?.name}>
+                    {imageFile?.name || 'Photo'}
+                  </p>
+                  <p className="text-xs text-muted">
+                    {imageFile
+                      ? imageFile.size > 1024 * 1024
+                        ? `${(imageFile.size / (1024 * 1024)).toFixed(2)} MB`
+                        : `${Math.round(imageFile.size / 1024)} KB`
+                      : ''}
+                  </p>
+                </div>
+                <div className="flex items-center gap-2 flex-shrink-0">
+                  <label
+                    htmlFor="c-image-upload-change"
+                    className="px-3 py-1.5 text-xs font-semibold text-ink-soft bg-panel border border-line rounded-control hover:bg-lane cursor-pointer focus-within:ring-2 focus-within:ring-brand-ink transition-colors"
+                  >
+                    Change
+                    <input
+                      id="c-image-upload-change"
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp"
+                      onChange={handleImageChange}
+                      className="sr-only"
+                      aria-label="Change photo"
+                    />
+                  </label>
+                  <button
+                    type="button"
+                    onClick={removeImage}
+                    className="px-3 py-1.5 text-xs font-semibold text-signal-ink bg-signal-soft border border-signal-line rounded-control hover:bg-signal-line/30 flex items-center gap-1 transition-colors"
+                    aria-label="Remove photo"
+                  >
+                    <HiXMark className="w-4 h-4" /> Remove
+                  </button>
+                </div>
+              </div>
+            )}
+          </section>
         </div>
 
-        {/* Section 2: Location Map Pin Selection */}
-        <div className="bg-panel border border-line rounded-panel p-6 space-y-4">
-          <div className="flex items-center justify-between pb-2 border-b border-line-soft">
-            <h2 className="font-display text-sm font-bold text-ink">
-              Where is it?
-            </h2>
+        <section className="bg-panel border border-line rounded-panel shadow-panel p-5 sm:p-6 space-y-4 lg:sticky lg:top-24">
+          <div className="flex items-center justify-between gap-3">
+            <h2 className="font-display text-xl font-bold text-ink">Where is it?</h2>
             <button
               type="button"
               onClick={handleUseCurrentLocation}
-              className="text-xs font-semibold text-brand-ink hover:underline flex items-center gap-1"
+              className="text-sm font-semibold text-brand-ink hover:underline flex items-center gap-1"
             >
-              <HiMapPin className="w-4 h-4" /> Use Current GPS
+              <HiMapPin className="w-4 h-4" /> Use my location
             </button>
           </div>
 
           <div>
-            <label className="block text-sm font-semibold text-ink mb-1.5" htmlFor="c-loc-text">
-              Street / Landmark Address
-            </label>
-            <input
-              id="c-loc-text"
-              type="text"
-              value={locationText}
-              onChange={(e) => setLocationText(e.target.value)}
-              placeholder="e.g. Near Ganpati Temple Chowk, Main Street"
-              className="w-full px-3 py-2 text-sm border border-line-strong rounded-control focus:outline-none focus:ring-2 focus:ring-brand-ink focus:border-brand"
-            />
+            <label className="block font-semibold text-ink mb-1.5" htmlFor="c-ward">Ward</label>
+            <select
+              id="c-ward"
+              value={wardId}
+              disabled={loadingLookups}
+              onChange={(e) => {
+                setWardId(e.target.value);
+                const selected = wards.find((w) => w.ward_id === parseInt(e.target.value, 10));
+                if (selected && selected.center_latitude && selected.center_longitude) {
+                  setCoords([parseFloat(selected.center_latitude), parseFloat(selected.center_longitude)]);
+                }
+              }}
+              className={field}
+            >
+              {loadingLookups ? (
+                <option value="">Loading wards...</option>
+              ) : (
+                wards.map((w) => (
+                  <option key={w.ward_id} value={w.ward_id}>
+                    {w.ward_name}
+                  </option>
+                ))
+              )}
+            </select>
           </div>
 
           <div>
-            <p className="text-xs text-muted mb-2">
-              Click anywhere on the map to accurately place the complaint marker.
-            </p>
-            <div className="h-64 rounded-control overflow-hidden border border-line relative">
+            <div className="flex items-center justify-between mb-2 gap-2">
+              <p className="text-sm text-muted">Tap the map to put the pin exactly on the problem.</p>
+              {coords && Array.isArray(coords) && (
+                <span className="text-xs font-mono font-medium text-ink-soft bg-sunken px-2 py-0.5 rounded border border-line flex-shrink-0">
+                  {coords[0].toFixed(4)}°, {coords[1].toFixed(4)}°
+                </span>
+              )}
+            </div>
+            <div className="h-72 rounded-control overflow-hidden border border-line relative">
               <MapContainer center={coords} zoom={getMapDefaultZoom()} scrollWheelZoom={false}>
                 <TileLayer
                   attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
                   url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
                 />
-                <LocationMarker position={coords} setPosition={setCoords} />
+                <MapRecenter coords={coords} />
+                <LocationMarker position={coords} setPosition={setCoords} icon={stationPin(chosenDept, priority, true)} />
               </MapContainer>
             </div>
-            <div className="flex items-center gap-4 mt-2 text-xs text-muted">
-              <span>Latitude: <strong>{coords[0].toFixed(5)}</strong></span>
-              <span>Longitude: <strong>{coords[1].toFixed(5)}</strong></span>
-            </div>
           </div>
-        </div>
 
-        {/* Section 3: Evidence Image Upload */}
-        <div className="bg-panel border border-line rounded-panel p-6 space-y-4">
-          <h2 className="font-display text-sm font-bold text-ink pb-2 border-b border-line-soft">
-            3. Photographic Evidence
-          </h2>
-
-          <div className="flex flex-col sm:flex-row items-center gap-6">
-            <label htmlFor="c-image-upload" className="flex-1 w-full flex flex-col items-center justify-center p-6 border-2 border-dashed border-line-strong rounded-panel cursor-pointer hover:border-brand transition bg-page">
-              <HiPhoto className="w-8 h-8 text-faint mb-2" />
-              <span className="text-xs font-semibold text-ink-soft">Upload on-site photograph</span>
-              <span className="text-[11px] text-faint mt-1">JPEG, PNG, WEBP up to 5MB</span>
-              <input
-                id="c-image-upload"
-                type="file"
-                accept="image/*"
-                onChange={handleImageChange}
-                className="hidden"
-                aria-label="Upload photographic evidence"
-              />
-            </label>
-
-            {imagePreview && (
-              <div className="relative w-36 h-36 rounded-panel overflow-hidden border border-line flex-shrink-0">
-                <img src={imagePreview} alt="Preview of uploaded civic problem" className="w-full h-full object-cover" />
-                <button
-                  type="button"
-                  onClick={removeImage}
-                  className="absolute top-1 right-1 p-1 bg-black/60 text-white rounded-full hover:bg-black"
-                  aria-label="Remove uploaded photograph"
-                >
-                  <HiXMark className="w-4 h-4" />
-                </button>
-              </div>
-            )}
+          <div>
+            <label className="block font-semibold text-ink mb-1.5" htmlFor="c-loc-text">Street or landmark</label>
+            <input
+              id="c-loc-text"
+              type="text"
+              value={locationText}
+              onChange={(e) => setLocationText(e.target.value)}
+              placeholder="Opposite the Ganpati temple, Main Street"
+              className={field}
+            />
           </div>
-        </div>
 
-        <div className="flex justify-end gap-3 pt-2">
-          <Button variant="outline" onClick={() => navigate('/citizen/dashboard')}>
-            Cancel
-          </Button>
-          <Button type="submit" variant="primary" loading={submitting} icon={HiCheckCircle}>
-            Submit Complaint
-          </Button>
-        </div>
+          <div className="pt-4 border-t border-line-soft flex flex-col-reverse sm:flex-row sm:justify-end gap-3">
+            <Button variant="outline" type="button" onClick={() => navigate('/citizen/dashboard')}>
+              Cancel
+            </Button>
+            <Button type="submit" variant="primary" loading={submitting} disabled={loadingLookups}>
+              Send complaint
+            </Button>
+          </div>
+        </section>
       </form>
 
-      {/* Submission Success Dialog */}
       {submittedComplaint && (
         <Modal
           isOpen={true}
           onClose={() => navigate(`/citizen/complaints/${submittedComplaint.complaint_id}`)}
-          title="Complaint Registered"
+          title="Complaint sent"
         >
-          <div className="text-center py-4 space-y-4">
-            <div className="w-12 h-12 rounded-full bg-cleared-soft text-cleared-ink flex items-center justify-center mx-auto">
-              <HiCheckCircle className="w-8 h-8" />
+          <div className="py-2 space-y-4">
+            <div className="flex items-center justify-between gap-4 p-4 rounded-control bg-sunken border border-line">
+              <div>
+                <span className="text-xs font-semibold text-muted uppercase tracking-wider">Complaint #{submittedComplaint.complaint_id}</span>
+                <p className="text-xs font-semibold text-muted uppercase tracking-wider mt-2">Tracking code</p>
+                <p className="font-display text-2xl font-bold text-ink font-mono">{submittedComplaint.tracking_code}</p>
+              </div>
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                onClick={() => {
+                  if (submittedComplaint?.tracking_code) {
+                    navigator.clipboard?.writeText(String(submittedComplaint.tracking_code));
+                    setCopiedDocket(true);
+                    toast.success(`Tracking code ${submittedComplaint.tracking_code} copied to clipboard`);
+                    setTimeout(() => setCopiedDocket(false), 2500);
+                  }
+                }}
+                icon={copiedDocket ? HiClipboardDocumentCheck : HiClipboardDocument}
+              >
+                {copiedDocket ? 'Copied' : 'Copy code'}
+              </Button>
             </div>
-            <div>
-              <h3 className="font-display text-lg font-bold text-ink">Case #{submittedComplaint.complaint_id} Created</h3>
-              <p className="text-xs text-muted mt-1 max-w-sm mx-auto">
-                Your civic report has been submitted to the municipal database and routed for department dispatch.
-              </p>
-            </div>
-            <div className="pt-4 flex justify-center gap-3">
+            <p className="text-ink-soft text-sm max-w-sm">
+              It has reached the department. Keep this tracking code: anyone with it can check the status under Track a complaint without signing in.
+            </p>
+            <div className="pt-4 flex flex-wrap gap-3 border-t border-line-soft">
               <Button
                 variant="primary"
                 onClick={() => navigate(`/citizen/complaints/${submittedComplaint.complaint_id}`)}
               >
-                Track Complaint Now
+                See this complaint
               </Button>
               <Button
                 variant="outline"
@@ -429,7 +488,7 @@ export default function ReportProblem() {
                   removeImage();
                 }}
               >
-                Submit Another
+                Report another
               </Button>
             </div>
           </div>

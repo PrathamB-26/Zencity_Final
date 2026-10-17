@@ -10,6 +10,9 @@ router.post('/', authenticateToken, upload.single('image'), upload.validateUploa
 // List complaints (role-isolated)
 router.get('/', authenticateToken, complaintController.listComplaints);
 
+// Public docket lookup by unguessable tracking code (unauthenticated, status-level data only)
+router.get('/public/:code', complaintController.getPublicDocket);
+
 // Get single complaint with details & history
 router.get('/:id', authenticateToken, complaintController.getComplaintById);
 

@@ -1,6 +1,7 @@
 const { Pool } = require('pg');
 const fs = require('fs');
 const path = require('path');
+const { generateTrackingCode } = require('../utils/trackingCode');
 const localEnvPath = path.join(__dirname, '..', '.env');
 if (fs.existsSync(localEnvPath)) {
   require('dotenv').config({ path: localEnvPath });
@@ -33,6 +34,13 @@ let checkDone = false;
 // In-memory fallback dataset for seamless offline execution
 let memoryDb = null;
 
+// PostgreSQL fills complaints.tracking_code by column default; the memory store must do it itself.
+function assignTrackingCodes(complaints) {
+  for (const c of complaints || []) {
+    if (!c.tracking_code) c.tracking_code = generateTrackingCode();
+  }
+}
+
 function loadMemorySeed() {
   if (memoryDb) return memoryDb;
 
@@ -41,6 +49,7 @@ function loadMemorySeed() {
   if (fs.existsSync(jsonSeedPath)) {
     try {
       memoryDb = JSON.parse(fs.readFileSync(jsonSeedPath, 'utf8'));
+      assignTrackingCodes(memoryDb.complaints);
       console.log('[MemoryDB] Loaded from seed.json');
       return memoryDb;
     } catch (err) {
@@ -129,6 +138,7 @@ function loadMemorySeed() {
         resolved_at: m[17] !== 'NULL' && m[18] ? m[18] : null,
       });
     }
+    assignTrackingCodes(complaints);
 
     // Parse status history
     const history = [];
