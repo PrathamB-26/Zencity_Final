@@ -19,7 +19,15 @@ FROM nginx:alpine
 COPY --from=builder /app/dist /usr/share/nginx/html
 COPY nginx.conf /etc/nginx/conf.d/default.conf
 
-EXPOSE 80
+# Generate default self-signed SSL cert if custom certs are not mounted
+RUN mkdir -p /etc/nginx/ssl && \
+    apk add --no-cache openssl && \
+    openssl req -x509 -nodes -days 365 -newkey rsa:2048 \
+      -keyout /etc/nginx/ssl/key.pem -out /etc/nginx/ssl/cert.pem \
+      -subj "/C=IN/ST=Maharashtra/L=Pune/O=ZenCity/CN=localhost" && \
+    apk del openssl
+
+EXPOSE 80 443
 
 # Container healthcheck probe
 HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
