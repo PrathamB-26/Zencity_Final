@@ -100,6 +100,8 @@ CREATE TABLE IF NOT EXISTS complaints (
     resolved_at TIMESTAMP WITH TIME ZONE,
     -- Random public tracking code (48 bits); the public docket is looked up by this, never by complaint_id
     tracking_code VARCHAR(16) NOT NULL DEFAULT upper(substr(replace(gen_random_uuid()::text, '-', ''), 1, 12)),
+    -- Set when the citizen disputes the resolution (allowed once per complaint)
+    disputed_at TIMESTAMP WITH TIME ZONE,
     CONSTRAINT check_resolved_after_created CHECK (resolved_at IS NULL OR resolved_at >= created_at)
 );
 

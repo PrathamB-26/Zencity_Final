@@ -387,65 +387,34 @@ describe('Phase 3: Database Integrity, Migrations & Data Safety', () => {
   // ==========================================================================
   // 8. Production Fail-Closed Safety & In-Memory Fallback Guardrails
   // ==========================================================================
-  describe('8. Production Fail-Closed Safety & In-Memory Fallback Guardrails', () => {
+  describe('8. Fail-Closed Safety When PostgreSQL Is Down', () => {
     const db = require('../config/db');
     const reset = require('../scripts/reset');
 
-    test('isMemoryFallbackAllowed strictly returns false in production unless explicitly opted in', () => {
-      const origEnv = process.env.NODE_ENV;
-      const origOpt = process.env.ALLOW_IN_MEMORY_FALLBACK;
-      try {
-        process.env.NODE_ENV = 'production';
-        delete process.env.ALLOW_IN_MEMORY_FALLBACK;
-        assert.strictEqual(db.isMemoryFallbackAllowed(), false, 'Must be false by default in production');
-
-        process.env.ALLOW_IN_MEMORY_FALLBACK = 'true';
-        assert.strictEqual(db.isMemoryFallbackAllowed(), true, 'Must allow opt-in if explicitly true');
-
-        process.env.ALLOW_IN_MEMORY_FALLBACK = 'false';
-        assert.strictEqual(db.isMemoryFallbackAllowed(), false, 'Must be false when explicitly disabled');
-      } finally {
-        process.env.NODE_ENV = origEnv;
-        if (origOpt !== undefined) process.env.ALLOW_IN_MEMORY_FALLBACK = origOpt;
-        else delete process.env.ALLOW_IN_MEMORY_FALLBACK;
-      }
+    test('the in-memory fallback store no longer exists', () => {
+      assert.strictEqual(db.getMemoryDb, undefined);
+      assert.strictEqual(db.isMemoryFallbackAllowed, undefined);
     });
 
-    test('databaseGuard sets truthful headers and returns 503 when offline in production', () => {
-      const origEnv = process.env.NODE_ENV;
-      const origOpt = process.env.ALLOW_IN_MEMORY_FALLBACK;
+    test('databaseGuard returns 503 and does not call next() while the database is offline', async () => {
       try {
-        process.env.NODE_ENV = 'production';
-        delete process.env.ALLOW_IN_MEMORY_FALLBACK;
         db._setPostgresAvailableForTesting(false);
-
-        const headers = {};
         let responseStatus = null;
         let responseBody = null;
         let nextCalled = false;
-
-        const req = {};
         const res = {
-          setHeader: (k, v) => { headers[k] = v; },
           status: (code) => {
             responseStatus = code;
-            return {
-              json: (data) => { responseBody = data; },
-            };
+            return { json: (data) => { responseBody = data; } };
           },
         };
 
-        db.databaseGuard(req, res, () => { nextCalled = true; });
+        await db.databaseGuard({}, res, () => { nextCalled = true; });
 
-        assert.strictEqual(headers['X-ZenCity-Data-Source'], 'in-memory-demo');
-        assert.strictEqual(headers['X-ZenCity-Demo-Mode'], 'true');
-        assert.strictEqual(responseStatus, 503, 'Must return 503 in production when database is offline');
+        assert.strictEqual(responseStatus, 503, 'Must return 503 when the database is offline');
         assert.strictEqual(responseBody.success, false);
         assert.strictEqual(nextCalled, false, 'next() must NOT be called on 503 failure');
       } finally {
-        process.env.NODE_ENV = origEnv;
-        if (origOpt !== undefined) process.env.ALLOW_IN_MEMORY_FALLBACK = origOpt;
-        else delete process.env.ALLOW_IN_MEMORY_FALLBACK;
         db._setPostgresAvailableForTesting(true);
       }
     });

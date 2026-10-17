@@ -242,41 +242,21 @@ exports.refreshAnalytics = async (req, res) => {
 
 exports.getDatabaseViewStats = async (req, res) => {
   try {
-    if (db.isPostgresAvailable()) {
-      const [deptPerf, wardSum, monthlyStats, overdueRes] = await Promise.all([
-        db.query('SELECT * FROM department_performance;'),
-        db.query('SELECT * FROM ward_complaint_summary LIMIT 15;'),
-        db.query('SELECT * FROM monthly_complaint_statistics;'),
-        db.query('SELECT COUNT(*) AS overdue_count FROM overdue_complaints;').catch(() => ({ rows: [{ overdue_count: 0 }] })),
-      ]);
+    const [deptPerf, wardSum, monthlyStats, overdueRes] = await Promise.all([
+      db.query('SELECT * FROM department_performance;'),
+      db.query('SELECT * FROM ward_complaint_summary LIMIT 15;'),
+      db.query('SELECT * FROM monthly_complaint_statistics;'),
+      db.query('SELECT COUNT(*) AS overdue_count FROM overdue_complaints;'),
+    ]);
 
-      const overdueCount = parseInt(overdueRes.rows[0]?.overdue_count || 0, 10);
-
-      return res.json({
-        success: true,
-        source: 'postgresql_views',
-        department_performance: deptPerf.rows,
-        ward_summary: wardSum.rows,
-        monthly_statistics: monthlyStats.rows,
-        overdue_count: overdueCount,
-      });
-    } else {
-      const cached = getLocalAnalyticsJson();
-      const mDb = db.getMemoryDb();
-      const overdueFallback = mDb ? mDb.complaints.filter((c) => {
-        const isClosed = ['RESOLVED', 'CLOSED', 'REJECTED'].includes(c.status);
-        return !isClosed && c.due_date && new Date(c.due_date) < new Date();
-      }).length : 0;
-
-      return res.json({
-        success: true,
-        source: 'cached_python_json',
-        department_performance: cached?.department_statistics?.department_breakdown || [],
-        ward_summary: cached?.ward_statistics?.ward_breakdown || [],
-        monthly_statistics: cached?.time_statistics?.monthly_series || [],
-        overdue_count: overdueFallback,
-      });
-    }
+    return res.json({
+      success: true,
+      source: 'postgresql_views',
+      department_performance: deptPerf.rows,
+      ward_summary: wardSum.rows,
+      monthly_statistics: monthlyStats.rows,
+      overdue_count: parseInt(overdueRes.rows[0]?.overdue_count || 0, 10),
+    });
   } catch (err) {
     res.status(500).json({ success: false, message: 'Failed to query database views.' });
   }

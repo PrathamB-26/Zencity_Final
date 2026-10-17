@@ -3,6 +3,9 @@ const router = express.Router();
 const rateLimit = require('express-rate-limit');
 const authController = require('../controllers/authController');
 const { authenticateToken } = require('../middleware/auth');
+const asyncHandler = require('../middleware/asyncHandler');
+const validate = require('../middleware/validate');
+const schemas = require('../validation/authSchemas');
 
 // Dedicated password reset limiter to defend against email flooding and token guessing
 const passwordResetLimiter = rateLimit({
@@ -30,11 +33,11 @@ const registerLimiter = rateLimit({
   },
 });
 
-router.post('/register', registerLimiter, authController.register);
-router.post('/login', authController.login);
-router.get('/me', authenticateToken, authController.getMe);
-router.post('/logout', authenticateToken, authController.logout);
-router.post('/forgot-password', passwordResetLimiter, authController.forgotPassword);
-router.post('/reset-password', passwordResetLimiter, authController.resetPassword);
+router.post('/register', registerLimiter, validate({ body: schemas.registerBody }), asyncHandler(authController.register));
+router.post('/login', validate({ body: schemas.loginBody }), asyncHandler(authController.login));
+router.get('/me', authenticateToken, asyncHandler(authController.getMe));
+router.post('/logout', authenticateToken, asyncHandler(authController.logout));
+router.post('/forgot-password', passwordResetLimiter, validate({ body: schemas.forgotPasswordBody }), asyncHandler(authController.forgotPassword));
+router.post('/reset-password', passwordResetLimiter, validate({ body: schemas.resetPasswordBody }), asyncHandler(authController.resetPassword));
 
 module.exports = router;

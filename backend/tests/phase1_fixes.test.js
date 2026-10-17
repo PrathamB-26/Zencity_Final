@@ -1,6 +1,5 @@
 // Regression tests for the Phase 1 roadmap fixes: public tracking codes and
-// complaint lifecycle integrity. They run against PostgreSQL when it is reachable
-// and against the in-memory store otherwise.
+// complaint lifecycle integrity (run against PostgreSQL).
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { app } = require('../server');
@@ -25,41 +24,27 @@ function token(payload) {
 }
 
 async function getComplaint(id) {
-  if (db.isPostgresAvailable()) {
-    const r = await db.query('SELECT * FROM complaints WHERE complaint_id = $1', [id]);
-    return r.rows[0];
-  }
-  return db.getMemoryDb().complaints.find((c) => c.complaint_id === id);
+  const r = await db.query('SELECT * FROM complaints WHERE complaint_id = $1', [id]);
+  return r.rows[0];
 }
 
 async function setComplaint(id, fields) {
-  if (db.isPostgresAvailable()) {
-    const keys = Object.keys(fields);
-    const sets = keys.map((k, i) => `${k} = $${i + 2}`).join(', ');
-    await db.query(`UPDATE complaints SET ${sets} WHERE complaint_id = $1`, [id, ...keys.map((k) => fields[k])]);
-    return;
-  }
-  Object.assign(db.getMemoryDb().complaints.find((c) => c.complaint_id === id), fields);
+  const keys = Object.keys(fields);
+  const sets = keys.map((k, i) => `${k} = $${i + 2}`).join(', ');
+  await db.query(`UPDATE complaints SET ${sets} WHERE complaint_id = $1`, [id, ...keys.map((k) => fields[k])]);
 }
 
 async function findOfficers() {
-  if (db.isPostgresAvailable()) {
-    const r = await db.query("SELECT user_id, department_id FROM users WHERE role = 'OFFICER' AND is_active = true AND department_id IS NOT NULL ORDER BY user_id");
-    return r.rows;
-  }
-  return db.getMemoryDb().users.filter((u) => u.role === 'OFFICER' && u.is_active && u.department_id);
+  const r = await db.query("SELECT user_id, department_id FROM users WHERE role = 'OFFICER' AND is_active = true AND department_id IS NOT NULL ORDER BY user_id");
+  return r.rows;
 }
 
 async function anyComplaintId() {
-  if (db.isPostgresAvailable()) {
-    const r = await db.query('SELECT complaint_id FROM complaints ORDER BY complaint_id LIMIT 1');
-    return r.rows[0].complaint_id;
-  }
-  return db.getMemoryDb().complaints[0].complaint_id;
+  const r = await db.query('SELECT complaint_id FROM complaints ORDER BY complaint_id LIMIT 1');
+  return r.rows[0].complaint_id;
 }
 
 test('Phase 1: public tracking codes and lifecycle integrity', async (t) => {
-  await db.checkDatabaseConnection();
   let server;
   let baseUrl;
   await new Promise((resolve) => {

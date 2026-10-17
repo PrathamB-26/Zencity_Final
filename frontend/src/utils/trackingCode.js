@@ -1,5 +1,5 @@
 // Public tracking codes are 12 hex characters issued when a complaint is filed
-// (see backend/utils/trackingCode.js). Complaint numbers are short integers and
+// (PostgreSQL column default, migration 011). Complaint numbers are short integers and
 // only open for signed-in users with access.
 export const TRACKING_CODE_REGEX = /^[0-9A-F]{12}$/;
 

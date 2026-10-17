@@ -365,7 +365,7 @@ export default function ComplaintDetails() {
             </section>
           )}
 
-          {isOwner && complaint.status === 'RESOLVED' && !complaint.history?.some((h) => h.remarks && h.remarks.startsWith('Citizen dispute:')) && (
+          {isOwner && complaint.status === 'RESOLVED' && !complaint.disputed_at && (
             <section className="bg-warn-soft border border-warn-line rounded-panel p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
                 <p className="font-semibold text-warn-ink">Still broken?</p>

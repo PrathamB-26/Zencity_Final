@@ -125,7 +125,15 @@ const validateUploadedImage = (req, res, next) => {
   }
 };
 
+// Removes a file multer already stored when the request is rejected afterwards.
+function discardUpload(req) {
+  if (req && req.file && req.file.path) {
+    fs.unlink(req.file.path, () => {});
+  }
+}
+
 upload.validateUploadedImage = validateUploadedImage;
+upload.discardUpload = discardUpload;
 upload.isValidImageBuffer = isValidImageBuffer;
 
 module.exports = upload;

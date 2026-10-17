@@ -222,15 +222,15 @@ app.use('/uploads', (req, res) => {
 });
 
 // Health check endpoint (serves both /health and /api/health for container orchestrators and API clients)
-const handleHealthCheck = (req, res) => {
+const handleHealthCheck = async (req, res) => {
   const mem = process.memoryUsage();
   const downstream = (analyticsController && typeof analyticsController.getDownstreamStatus === 'function')
     ? analyticsController.getDownstreamStatus()
     : { circuit_breaker: 'CLOSED', cache_loaded: false };
 
-  const isOnline = db.isPostgresAvailable();
-  const isProd = process.env.NODE_ENV === 'production';
-  const isHealthy = isOnline || (!isProd && db.isMemoryFallbackAllowed());
+  // PostgreSQL is required: without it the API is unhealthy (re-checked at most every 5 s)
+  const isOnline = await db.checkDatabaseConnection();
+  const isHealthy = isOnline;
   const statusCode = isHealthy ? 200 : 503;
 
   res.status(statusCode).json({
@@ -249,9 +249,8 @@ const handleHealthCheck = (req, res) => {
         heap_total: Number((mem.heapTotal / 1024 / 1024).toFixed(2)),
       },
     },
-    database: isOnline ? 'postgresql_connected' : 'memory_fallback',
-    database_engine: isOnline ? 'PostgreSQL' : 'In-Memory Relational Engine',
-    demo_mode: !isOnline,
+    database: isOnline ? 'postgresql_connected' : 'postgresql_unavailable',
+    database_engine: 'PostgreSQL',
     downstream,
   });
 };
@@ -259,7 +258,7 @@ const handleHealthCheck = (req, res) => {
 app.get('/health', handleHealthCheck);
 app.get('/api/health', handleHealthCheck);
 
-// Guard all /api data routes against unauthorized in-memory demo execution in production
+// Answer 503 on /api data routes while PostgreSQL is unreachable
 app.use('/api', db.databaseGuard);
 
 // Mount Routes
@@ -325,6 +324,19 @@ app.use((err, req, res, next) => {
       success: false,
       message: 'Access forbidden: Origin not allowed by CORS policy.',
     });
+  }
+
+  // PostgreSQL constraint violations that reach here are client errors
+  if (err.code === '23505') {
+    return res.status(409).json({ success: false, message: 'A record with these details already exists.' });
+  }
+  if (err.code === '23503') {
+    return res.status(422).json({ success: false, message: 'A referenced record does not exist.' });
+  }
+
+  // HttpErrors thrown by services carry their own 4xx status and message
+  if (err.status && err.status < 500) {
+    return res.status(err.status).json({ success: false, message: err.message });
   }
 
   console.error('Unhandled Server Error:', err);

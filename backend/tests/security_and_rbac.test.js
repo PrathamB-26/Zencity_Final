@@ -136,7 +136,10 @@ test('Security & Access Control - Authentication Guards', async (t) => {
   });
 
   await t.test('Path traversal in chart endpoint is rejected', async () => {
-    const res = await fetch(`${baseUrl}/api/analytics/charts/..%2f..%2fserver.js`);
+    const adminToken = makeToken({ userId: 1, role: 'ADMIN', email: 'admin@zencity.local' });
+    const res = await fetch(`${baseUrl}/api/analytics/charts/..%2f..%2fserver.js`, {
+      headers: { Authorization: `Bearer ${adminToken}` },
+    });
     assert.equal(res.status, 400, 'Path traversal must be rejected with HTTP 400');
   });
 

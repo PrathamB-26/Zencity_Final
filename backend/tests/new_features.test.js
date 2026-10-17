@@ -30,13 +30,11 @@ test('ZenCity Audit 10/10 New Features Verification', async (t) => {
   // 1. PATCH /api/complaints/:id returns 400 if status is not SUBMITTED
   await t.test('1. PATCH /api/complaints/:id returns 400 if status is not SUBMITTED', async () => {
     // User 14 is a valid CITIZEN in the seed data
-    const mDb = db.getMemoryDb();
-    let complaint = mDb.complaints.find((c) => c.user_id === 14 && c.status !== 'SUBMITTED');
-    if (!complaint) {
-      complaint = mDb.complaints.find((c) => c.user_id === 14) || mDb.complaints[0];
-      complaint.user_id = 14;
-      complaint.status = 'IN_PROGRESS';
-    }
+    const { rows } = await db.query(
+      "SELECT complaint_id FROM complaints WHERE user_id = 14 AND status <> 'SUBMITTED' ORDER BY complaint_id LIMIT 1"
+    );
+    assert.ok(rows[0], 'seed data must contain a non-SUBMITTED complaint for citizen 14');
+    const complaint = rows[0];
 
     const token = makeToken({ userId: 14, role: 'CITIZEN' });
     const res = await fetch(`${baseUrl}/api/complaints/${complaint.complaint_id}`, {
@@ -56,13 +54,9 @@ test('ZenCity Audit 10/10 New Features Verification', async (t) => {
 
   // 2. POST /api/complaints/:id/withdraw returns 403 if not the owning citizen
   await t.test('2. POST /api/complaints/:id/withdraw returns 403 if not the owning citizen', async () => {
-    const mDb = db.getMemoryDb();
-    let complaint = mDb.complaints.find((c) => c.user_id === 14);
-    if (!complaint) {
-      complaint = mDb.complaints[0];
-      complaint.user_id = 14;
-    }
-    complaint.status = 'SUBMITTED';
+    const { rows } = await db.query('SELECT complaint_id FROM complaints WHERE user_id = 14 ORDER BY complaint_id LIMIT 1');
+    assert.ok(rows[0], 'seed data must contain a complaint for citizen 14');
+    const complaint = rows[0];
 
     // User 15 is another valid CITIZEN (not the owner of complaint 14)
     const nonOwnerToken = makeToken({ userId: 15, role: 'CITIZEN' });

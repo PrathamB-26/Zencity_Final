@@ -1,9 +1,12 @@
 const express = require('express');
 const router = express.Router();
-const departmentController = require('../controllers/departmentController');
 const { authenticateToken, authorizeRoles } = require('../middleware/auth');
+const asyncHandler = require('../middleware/asyncHandler');
+const validate = require('../middleware/validate');
+const schemas = require('../validation/adminSchemas');
+const departmentController = require('../controllers/departmentController');
 
-router.get('/', departmentController.listDepartments);
-router.post('/', authenticateToken, authorizeRoles('ADMIN'), departmentController.createDepartment);
+router.get('/', asyncHandler(departmentController.listDepartments));
+router.post('/', authenticateToken, authorizeRoles('ADMIN'), validate({ body: schemas.createDepartmentBody }), asyncHandler(departmentController.createDepartment));
 
 module.exports = router;

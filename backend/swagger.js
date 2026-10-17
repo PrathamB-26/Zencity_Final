@@ -12,7 +12,10 @@ const swaggerSpec = {
     title: 'ZenCity Municipal Complaint Management & Analytics API',
     version: '1.0.0',
     description:
-      'Production-grade RESTful API for citizen civic reporting, departmental case management, spatial GIS mapping, and municipal analytics.',
+      'RESTful API for citizen civic reporting, departmental case management, spatial GIS mapping, and municipal analytics. '
+      + 'Errors use { success: false, message } with: 400 malformed input or ID, 401 missing/invalid/expired token, '
+      + '403 forbidden, 404 not found, 409 state conflict or duplicate, 422 field validation failure, '
+      + '503 database or analytics service unavailable.',
     contact: {
       name: 'ZenCity Engineering Team',
       email: 'admin@zencity.local',
@@ -274,6 +277,12 @@ const swaggerSpec = {
           { name: 'limit', in: 'query', schema: { type: 'integer', default: 15 } },
           { name: 'sort_by', in: 'query', schema: { type: 'string', default: 'created_at' } },
           { name: 'sort_order', in: 'query', schema: { type: 'string', enum: ['ASC', 'DESC'], default: 'DESC' } },
+          {
+            name: 'assigned',
+            in: 'query',
+            description: 'Officers only: "me" (default) lists their own cases, "all" adds complaints routed to their department',
+            schema: { type: 'string', enum: ['me', 'all'], default: 'me' },
+          },
         ],
         responses: {
           200: { description: 'Paginated complaints list' },
