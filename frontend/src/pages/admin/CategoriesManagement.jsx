@@ -2,11 +2,13 @@ import React, { useState, useEffect } from 'react';
 import { categoriesApi, departmentsApi } from '../../services/api';
 import Button from '../../components/Button';
 import Modal from '../../components/Modal';
-import LoadingSkeleton from '../../components/LoadingSkeleton';
+import { TableSkeleton } from '../../components/skeletons/PageSkeletons';
 import { useToast } from '../../context/ToastContext';
 import { HiPlusCircle, HiPencilSquare, HiCheck, HiXMark } from 'react-icons/hi2';
+import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 
 export default function CategoriesManagement() {
+  useDocumentTitle('Categories');
   const toast = useToast();
   const [categories, setCategories] = useState([]);
   const [departments, setDepartments] = useState([]);
@@ -243,7 +245,7 @@ export default function CategoriesManagement() {
 
       <div className="bg-panel border border-line rounded-panel overflow-hidden">
         {loading ? (
-          <div className="p-6"><LoadingSkeleton type="table" count={7} /></div>
+          <div className="p-6"><TableSkeleton rows={8} /></div>
         ) : (
           <>
             {/* Desktop Table View */}
@@ -496,7 +498,7 @@ export default function CategoriesManagement() {
                         <div className="flex items-start justify-between gap-2">
                           <div>
                             <h3 className="font-display font-semibold text-sm text-ink">{c.category_name}</h3>
-                            <div className="flex items-center gap-2 mt-1">
+                            <div className="flex items-center flex-wrap gap-2 mt-1">
                               <span className="px-2 py-0.5 rounded text-[10px] font-semibold bg-sunken text-ink-soft">
                                 {c.category_group}
                               </span>
@@ -600,7 +602,7 @@ export default function CategoriesManagement() {
             </div>
 
             <div className="flex justify-end gap-3 pt-2">
-              <Button variant="outline" onClick={() => setShowAddModal(false)}>Cancel</Button>
+              <Button variant="outline" type="button" onClick={() => setShowAddModal(false)}>Cancel</Button>
               <Button type="submit" variant="primary" loading={submitting}>Save Category</Button>
             </div>
           </form>

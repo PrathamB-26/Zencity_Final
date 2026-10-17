@@ -1,8 +1,15 @@
 import React from 'react';
+import { Link } from 'react-router-dom';
+import { HiArrowLeft } from 'react-icons/hi2';
+import { useDocumentTitle } from '../hooks/useDocumentTitle';
 
 export default function TermsPage() {
+  useDocumentTitle('Terms of Use');
   return (
-    <div className="max-w-3xl mx-auto bg-panel border border-line rounded-panel p-8 sm:p-12 my-8">
+    <div className="max-w-3xl mx-auto bg-panel border border-line rounded-panel p-6 sm:p-10 my-6 sm:my-10">
+      <Link to="/" className="text-xs font-semibold text-muted hover:text-brand-ink inline-flex items-center gap-1.5 mb-5 transition">
+        <HiArrowLeft className="w-3.5 h-3.5" /> Back to home
+      </Link>
       <div className="flex items-center justify-between pb-4 border-b border-line-soft">
         <h1 className="font-display text-3xl font-bold text-ink">Terms of Service</h1>
         <span className="text-xs px-2.5 py-1 bg-warn-soft text-warn-ink border border-warn-line rounded font-medium">

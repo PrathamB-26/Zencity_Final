@@ -6,7 +6,7 @@ import StatusBadge from '../../components/StatusBadge';
 import PriorityBadge from '../../components/PriorityBadge';
 import Button from '../../components/Button';
 import Modal from '../../components/Modal';
-import LoadingSkeleton from '../../components/LoadingSkeleton';
+import { TableSkeleton } from '../../components/skeletons/PageSkeletons';
 import EmptyState from '../../components/EmptyState';
 import {
   HiBriefcase,
@@ -15,8 +15,11 @@ import {
   HiExclamationTriangle,
   HiPencilSquare,
 } from 'react-icons/hi2';
+import { formatDate } from '../../utils/time';
+import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 
 export default function OfficerDashboard() {
+  useDocumentTitle('Work Queue');
   const [complaints, setComplaints] = useState([]);
   const [loading, setLoading] = useState(true);
 
@@ -90,11 +93,11 @@ export default function OfficerDashboard() {
       </div>
 
       {/* Assigned Cases Table */}
-      <div className="bg-panel border border-line rounded-panel p-6">
+      <div className="bg-panel border border-line rounded-panel shadow-panel p-6">
         <h2 className="font-display text-base font-bold text-ink mb-4">Assigned to you</h2>
 
         {loading ? (
-          <LoadingSkeleton type="table" count={5} />
+          <TableSkeleton rows={5} />
         ) : complaints.length === 0 ? (
           <EmptyState
             title="Queue Clear"
@@ -102,9 +105,9 @@ export default function OfficerDashboard() {
             icon={HiCheckCircle}
           />
         ) : (
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto rounded-control border border-line-soft">
             <table className="min-w-full text-sm">
-              <thead className="bg-sunken text-muted text-left">
+              <thead className="sticky top-0 bg-sunken text-muted text-left border-b border-line">
                 <tr>
                   <th className="px-4 py-2.5 font-semibold">No.</th>
                   <th className="px-4 py-2.5 font-semibold">Complaint</th>
@@ -120,7 +123,11 @@ export default function OfficerDashboard() {
                 {complaints.map((c) => (
                   <tr key={c.complaint_id} className="hover:bg-sunken/60 transition">
                     <td className="px-4 py-3 font-display font-semibold text-ink num whitespace-nowrap">#{c.complaint_id}</td>
-                    <td className="px-4 py-3 font-medium text-ink max-w-xs truncate">{c.title}</td>
+                    <td className="px-4 py-3 font-medium text-ink max-w-xs truncate">
+                      <Link to={`/officer/complaints/${c.complaint_id}`} className="hover:text-brand-ink hover:underline">
+                        {c.title}
+                      </Link>
+                    </td>
                     <td className="px-4 py-3 text-ink-soft text-xs">{c.ward_name}</td>
                     <td className="px-4 py-3 text-ink-soft">{c.category_name}</td>
                     <td className="px-4 py-3">
@@ -130,11 +137,11 @@ export default function OfficerDashboard() {
                       <StatusBadge status={c.status} />
                     </td>
                     <td className="px-4 py-3 text-sm text-muted whitespace-nowrap">
-                      {c.due_date ? new Date(c.due_date).toLocaleDateString() : 'N/A'}
+                      {c.due_date ? formatDate(c.due_date) : 'Not set'}
                     </td>
                     <td className="px-4 py-3 text-right space-x-2">
                       <Link
-                        to={`/citizen/complaints/${c.complaint_id}`}
+                        to={`/officer/complaints/${c.complaint_id}`}
                         className="text-xs font-semibold text-ink-soft hover:text-ink"
                       >
                         Inspect
@@ -214,7 +221,7 @@ export default function OfficerDashboard() {
             </div>
 
             <div className="flex justify-end gap-3 pt-2">
-              <Button variant="outline" onClick={() => setActiveComplaint(null)}>
+              <Button variant="outline" type="button" onClick={() => setActiveComplaint(null)}>
                 Cancel
               </Button>
               <Button type="submit" variant="primary" loading={updating}>

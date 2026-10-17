@@ -2,6 +2,7 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import Button from '../../../components/Button';
 import { HiArrowPath, HiExclamationTriangle, HiCheckCircle } from 'react-icons/hi2';
+import { formatDateTime } from '../../../utils/time';
 
 function Figure({ label, value, unit, note }) {
   return (
@@ -37,13 +38,13 @@ export default function AnalyticsKpiGrid({
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div>
           <h1 className="font-display text-3xl font-bold text-ink">Dashboard</h1>
-          <p className="text-muted mt-1">Figures are computed from PostgreSQL by the Python analytics service.</p>
+          <p className="text-muted mt-1">Real-time civic operations metrics, SLA resolution rates, and ward performance.</p>
         </div>
         <div className="flex items-center gap-4">
           <p className="text-sm text-muted text-right">
             Updated
             <span className="block font-semibold text-ink-soft num">
-              {generatedAt ? new Date(generatedAt).toLocaleString() : 'just now'}
+              {generatedAt ? formatDateTime(generatedAt) : 'just now'}
             </span>
           </p>
           <Button variant="outline" size="sm" onClick={onRefresh} loading={refreshing} icon={HiArrowPath}>

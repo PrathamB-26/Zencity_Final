@@ -1,9 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import { usersApi } from '../../services/api';
-import LoadingSkeleton from '../../components/LoadingSkeleton';
-import { HiBriefcase } from 'react-icons/hi2';
+import { TableSkeleton } from '../../components/skeletons/PageSkeletons';
+import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 
 export default function OfficersManagement() {
+  useDocumentTitle('Officers');
   const [officers, setOfficers] = useState([]);
   const [loading, setLoading] = useState(true);
 
@@ -24,7 +25,7 @@ export default function OfficersManagement() {
 
       <div className="bg-panel border border-line rounded-panel overflow-hidden">
         {loading ? (
-          <div className="p-6"><LoadingSkeleton type="table" count={5} /></div>
+          <div className="p-6"><TableSkeleton rows={8} /></div>
         ) : (
           <>
             {/* Desktop Table View */}

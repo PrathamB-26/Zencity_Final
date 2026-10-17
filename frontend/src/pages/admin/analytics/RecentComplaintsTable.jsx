@@ -14,7 +14,7 @@ export default function RecentComplaintsTable({ complaints = [] }) {
         </Link>
       </div>
 
-      <div className="bg-panel border border-line rounded-panel overflow-hidden">
+      <div className="bg-panel border border-line rounded-panel shadow-panel overflow-hidden">
         {complaints.length === 0 ? (
           <EmptyState
             title="No critical complaints"
@@ -24,7 +24,7 @@ export default function RecentComplaintsTable({ complaints = [] }) {
           <>
             <div className="hidden md:block overflow-x-auto">
               <table className="min-w-full text-sm">
-                <thead className="bg-sunken text-muted text-left">
+                <thead className="sticky top-0 bg-sunken text-muted text-left border-b border-line">
                   <tr>
                     <th className="px-4 py-2.5 font-semibold">No.</th>
                     <th className="px-4 py-2.5 font-semibold">Complaint</th>
@@ -39,14 +39,16 @@ export default function RecentComplaintsTable({ complaints = [] }) {
                     <tr key={c.complaint_id} className="hover:bg-sunken/60 transition">
                       <td className="px-4 py-3 font-display font-semibold text-ink num">#{c.complaint_id}</td>
                       <td className="px-4 py-3 max-w-sm">
-                        <p className="font-medium text-ink truncate">{c.title}</p>
+                        <Link to={`/admin/complaints/${c.complaint_id}`} className="font-medium text-ink hover:text-brand-ink hover:underline block truncate">
+                          {c.title}
+                        </Link>
                         <p className="text-xs text-muted truncate">{c.category_name}</p>
                       </td>
                       <td className="px-4 py-3 text-ink-soft whitespace-nowrap">{c.ward_name}</td>
                       <td className="px-4 py-3"><PriorityBadge priority={c.priority} /></td>
                       <td className="px-4 py-3"><StatusBadge status={c.status} /></td>
                       <td className="px-4 py-3 text-right">
-                        <Link to={`/citizen/complaints/${c.complaint_id}`} className="text-sm font-semibold text-brand-ink hover:underline">
+                        <Link to={`/admin/complaints/${c.complaint_id}`} className="text-sm font-semibold text-brand-ink hover:underline">
                           Open
                         </Link>
                       </td>
@@ -63,11 +65,13 @@ export default function RecentComplaintsTable({ complaints = [] }) {
                     <span className="font-display font-semibold text-ink num">#{c.complaint_id}</span>
                     <StatusBadge status={c.status} />
                   </div>
-                  <p className="text-sm font-semibold text-ink leading-snug">{c.title}</p>
+                  <Link to={`/admin/complaints/${c.complaint_id}`} className="text-sm font-semibold text-ink leading-snug hover:text-brand-ink hover:underline block">
+                    {c.title}
+                  </Link>
                   <p className="text-sm text-muted">{c.category_name}, {c.ward_name || 'ward not set'}</p>
                   <div className="flex items-center justify-between pt-1">
                     <PriorityBadge priority={c.priority} />
-                    <Link to={`/citizen/complaints/${c.complaint_id}`} className="text-sm font-semibold text-brand-ink hover:underline">
+                    <Link to={`/admin/complaints/${c.complaint_id}`} className="text-sm font-semibold text-brand-ink hover:underline">
                       Open
                     </Link>
                   </div>

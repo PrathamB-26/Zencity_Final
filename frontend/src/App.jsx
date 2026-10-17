@@ -1,5 +1,5 @@
 import React, { lazy } from 'react';
-import { Routes, Route, Navigate } from 'react-router-dom';
+import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from './context/AuthContext';
 import AppLayout from './layout/AppLayout';
 
@@ -41,6 +41,7 @@ const SettingsPage = lazy(() => import('./pages/admin/SettingsPage'));
 
 export function ProtectedRoute({ children, allowedRoles }) {
   const { user, loading, role } = useAuth();
+  const location = useLocation();
 
   if (loading) {
     return (
@@ -51,7 +52,7 @@ export function ProtectedRoute({ children, allowedRoles }) {
   }
 
   if (!user) {
-    return <Navigate to="/login" replace />;
+    return <Navigate to="/login" state={{ from: location }} replace />;
   }
 
   if (allowedRoles && !allowedRoles.includes(role)) {
@@ -69,6 +70,8 @@ export default function App() {
       <Route element={<AppLayout />}>
         {/* Public Routes */}
         <Route path="/" element={<LandingPage />} />
+        <Route path="/track" element={<TrackComplaint />} />
+        <Route path="/track/:id" element={<TrackComplaint />} />
         <Route path="/login" element={<LoginPage />} />
         <Route path="/register" element={<RegisterPage />} />
         <Route path="/forgot-password" element={<ForgotPasswordPage />} />
@@ -101,14 +104,10 @@ export default function App() {
             </ProtectedRoute>
           }
         />
-        <Route
-          path="/citizen/complaints/:id"
-          element={
-            <ProtectedRoute allowedRoles={['CITIZEN', 'ADMIN', 'OFFICER']}>
-              <ComplaintDetails />
-            </ProtectedRoute>
-          }
-        />
+        {/* Public-capable complaint docket (handles authenticated citizen/admin/officer or public unauthenticated view) */}
+        <Route path="/citizen/complaints/:id" element={<ComplaintDetails />} />
+        <Route path="/admin/complaints/:id" element={<ComplaintDetails />} />
+        <Route path="/officer/complaints/:id" element={<ComplaintDetails />} />
         <Route
           path="/citizen/complaints/:id/edit"
           element={
@@ -134,7 +133,23 @@ export default function App() {
           }
         />
         <Route
+          path="/notifications"
+          element={
+            <ProtectedRoute allowedRoles={['CITIZEN', 'ADMIN', 'OFFICER']}>
+              <NotificationsPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
           path="/citizen/profile"
+          element={
+            <ProtectedRoute allowedRoles={['CITIZEN', 'ADMIN', 'OFFICER']}>
+              <ProfilePage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/profile"
           element={
             <ProtectedRoute allowedRoles={['CITIZEN', 'ADMIN', 'OFFICER']}>
               <ProfilePage />
@@ -246,6 +261,22 @@ export default function App() {
           element={
             <ProtectedRoute allowedRoles={['ADMIN']}>
               <SettingsPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/settings"
+          element={
+            <ProtectedRoute allowedRoles={['ADMIN']}>
+              <SettingsPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/admin/profile"
+          element={
+            <ProtectedRoute allowedRoles={['ADMIN']}>
+              <ProfilePage />
             </ProtectedRoute>
           }
         />

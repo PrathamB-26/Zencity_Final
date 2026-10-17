@@ -11,12 +11,14 @@ export default {
       colors: {
         page: token('page'),
         panel: token('panel'),
+        elevated: token('elevated'),
         sunken: token('sunken'),
         inset: token('inset'),
         line: { DEFAULT: token('line'), soft: token('line-soft'), strong: token('line-strong') },
         ink: { DEFAULT: token('ink'), soft: token('ink-soft') },
         muted: token('muted'),
         faint: token('faint'),
+        focus: token('focus-ring'),
         brand: {
           DEFAULT: token('brand'),
           strong: token('brand-strong'),
@@ -54,11 +56,13 @@ export default {
       },
       fontFamily: {
         sans: ['"Public Sans Variable"', 'system-ui', '-apple-system', '"Segoe UI"', 'Roboto', 'sans-serif'],
+        display: ['"Archivo Variable"', '"Public Sans Variable"', 'system-ui', 'sans-serif'],
       },
       borderRadius: {
         control: '6px',
         panel: '10px',
         badge: '4px',
+        pill: '9999px',
       },
       keyframes: {
         'fade-in': { from: { opacity: '0' }, to: { opacity: '1' } },
@@ -69,6 +73,9 @@ export default {
         'slide-right': 'slide-right 0.2s ease-out',
       },
       boxShadow: {
+        subtle: '0 1px 2px 0 rgb(var(--c-shadow) / 0.05)',
+        panel: '0 1px 3px 0 rgb(var(--c-shadow) / 0.06), 0 1px 2px -1px rgb(var(--c-shadow) / 0.04)',
+        card: '0 3px 10px -2px rgb(var(--c-shadow) / 0.07), 0 1px 3px 0 rgb(var(--c-shadow) / 0.04)',
         overlay: '0 18px 40px -12px rgb(var(--c-shadow) / 0.45), 0 2px 6px rgb(var(--c-shadow) / 0.2)',
       },
     },

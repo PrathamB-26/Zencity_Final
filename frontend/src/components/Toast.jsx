@@ -38,7 +38,8 @@ export default function Toast({ toast, onClose }) {
       role={toast.type === 'error' ? 'alert' : 'status'}
       aria-live={toast.type === 'error' ? 'assertive' : 'polite'}
       aria-atomic="true"
-      className={`pointer-events-auto flex items-start gap-3 p-4 rounded-panel border shadow-overlay transition-all duration-300 ${variant.container}`}
+      className={`pointer-events-auto relative overflow-hidden flex items-start gap-3 p-4
+  rounded-panel border shadow-overlay transition-all duration-300 animate-toast-enter ${variant.container}`}
     >
       <div className="pt-0.5">{variant.icon}</div>
       <div className="flex-1 text-sm leading-snug break-words">
@@ -51,11 +52,18 @@ export default function Toast({ toast, onClose }) {
       </div>
       <button
         onClick={() => onClose(toast.id)}
-        className="p-1 -mr-1 -mt-1 text-faint hover:text-ink-soft rounded-control hover:bg-ink/10 transition"
+        className="p-1 -mr-1 -mt-1 text-faint hover:text-ink-soft rounded-control hover:bg-ink/10 transition min-w-[44px] min-h-[44px] flex items-center justify-center"
         aria-label="Close notification"
       >
         <HiXMark className="w-4 h-4" />
       </button>
+      {toast.duration > 0 && (
+        <span
+          aria-hidden="true"
+          className="absolute bottom-0 left-0 h-0.5 bg-current opacity-25 rounded-full"
+          style={{ animation: `toast-drain ${toast.duration}ms linear forwards` }}
+        />
+      )}
     </div>
   );
 }

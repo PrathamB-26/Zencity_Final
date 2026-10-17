@@ -22,4 +22,12 @@ describe('LaneTrack', () => {
     render(<LaneTrack status="REJECTED" />);
     expect(screen.getByRole('img').getAttribute('aria-label')).toMatch(/rejected/i);
   });
+
+  it('colours the line by department and marks reached stations', () => {
+    const { container } = render(<LaneTrack status="ASSIGNED" department="Water Department" />);
+    expect(container.firstChild.getAttribute('style')).toContain('--dept-water');
+    expect(container.querySelectorAll('.line-stop-done')).toHaveLength(1);
+    expect(container.querySelectorAll('.line-stop-current')).toHaveLength(1);
+    expect(container.querySelectorAll('.line-stop-todo')).toHaveLength(2);
+  });
 });

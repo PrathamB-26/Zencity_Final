@@ -46,21 +46,24 @@ export default function Navbar({ onToggleSidebar }) {
   };
 
   return (
-    <header className="bg-panel border-b border-line sticky top-0 z-30">
+    <header className="bg-panel/95 backdrop-blur-md border-b border-line sticky top-0 z-30 shadow-subtle">
       <div className="px-4 sm:px-6 h-14 flex items-center justify-between">
         <div className="flex items-center gap-3">
           {user && (
             <button
+              type="button"
               onClick={onToggleSidebar}
-              className="lg:hidden p-2 rounded-control text-muted hover:text-ink hover:bg-sunken"
+              className="lg:hidden p-2 rounded-control text-muted hover:text-ink hover:bg-sunken min-w-[44px] min-h-[44px] flex items-center justify-center transition"
               aria-label="Toggle navigation drawer"
             >
               <HiBars3 className="w-6 h-6" />
             </button>
           )}
-          <Link to="/" className="flex items-center gap-2.5">
+          <Link to="/" className="flex items-center gap-2.5 group">
             <LogoMark size={30} />
-            <span className="font-display font-bold text-xl text-ink">ZenCity</span>
+            <div className="flex flex-col">
+              <span className="font-display font-bold text-xl text-ink leading-tight">ZenCity</span>
+            </div>
           </Link>
         </div>
 
@@ -69,25 +72,37 @@ export default function Navbar({ onToggleSidebar }) {
           {user ? (
             <>
               <Link
-                to={role === 'ADMIN' ? '/admin/dashboard' : role === 'OFFICER' ? '/officer/dashboard' : '/citizen/notifications'}
-                className="relative p-2 text-muted hover:text-ink hover:bg-sunken rounded-control transition"
+                to="/notifications"
+                className="relative p-2 text-muted hover:text-ink hover:bg-sunken rounded-control transition min-w-[44px] min-h-[44px] flex items-center justify-center"
                 title="Notifications"
                 aria-label="View notifications"
               >
                 <HiBell className="w-5 h-5" />
                 {unreadCount > 0 && (
-                  <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-signal rounded-full ring-2 ring-panel" />
+                  <span
+                    aria-label={`${unreadCount} unread notification${unreadCount === 1 ? '' : 's'}`}
+                    className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] bg-signal text-white
+                      text-[10px] font-bold rounded-full flex items-center justify-center
+                      px-1 ring-2 ring-panel leading-none num pointer-events-none"
+                  >
+                    {unreadCount > 99 ? '99+' : unreadCount}
+                  </span>
                 )}
               </Link>
 
               <div className="flex items-center gap-2 pl-3 ml-1 border-l border-line">
-                <div className="hidden sm:flex flex-col text-right">
-                  <span className="text-sm font-semibold text-ink leading-tight">{user.name}</span>
+                <Link
+                  to={role === 'ADMIN' ? '/admin/profile' : role === 'OFFICER' ? '/officer/profile' : '/citizen/profile'}
+                  className="hidden sm:flex flex-col text-right hover:opacity-85 transition group"
+                  title="View user profile"
+                >
+                  <span className="text-sm font-semibold text-ink leading-tight group-hover:text-brand-ink transition-colors">{user.name}</span>
                   <span className="text-xs text-muted leading-tight">{ROLE_LABEL[role] || role}</span>
-                </div>
+                </Link>
                 <button
+                  type="button"
                   onClick={handleLogout}
-                  className="p-2 text-muted hover:text-signal-ink hover:bg-signal-soft rounded-control transition"
+                  className="p-2 text-muted hover:text-signal-ink hover:bg-signal-soft rounded-control transition min-w-[44px] min-h-[44px] flex items-center justify-center"
                   title="Sign out"
                   aria-label="Sign out of account"
                 >
@@ -96,15 +111,19 @@ export default function Navbar({ onToggleSidebar }) {
               </div>
             </>
           ) : (
-            <div className="flex items-center gap-3 ml-1">
-              <Link to="/login" className="text-sm font-semibold text-ink-soft hover:text-brand-ink transition">
+            <div className="flex items-center gap-2 sm:gap-3 ml-1">
+              <Link to="/track" className="text-sm font-semibold text-ink-soft hover:text-brand-ink transition hidden sm:inline-block px-1">
+                Track
+              </Link>
+              <Link to="/login" className="text-sm font-semibold text-ink-soft hover:text-brand-ink transition whitespace-nowrap px-1">
                 Sign in
               </Link>
               <Link
                 to="/register"
-                className="text-sm font-semibold bg-brand hover:bg-brand-strong text-white px-3.5 py-1.5 rounded-control transition"
+                className="text-xs sm:text-sm font-semibold bg-brand hover:bg-brand-strong text-white px-3 sm:px-4 py-1.5 rounded-control transition-all shadow-subtle hover:shadow-panel active:scale-[0.98] whitespace-nowrap flex-shrink-0"
               >
-                Report a problem
+                <span>Report</span>
+                <span className="hidden sm:inline"> a problem</span>
               </Link>
             </div>
           )}

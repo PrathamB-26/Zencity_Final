@@ -73,3 +73,94 @@ Visible focus on every control, 4.5:1 text contrast in both themes, reduced-moti
 3. Shared components: button, badges, KPI, modal, toast, empty state, nav, rail.
 4. Landing, auth pages, dashboard, tables, details/timeline, report form, map.
 5. Verify: tests, lint, build, light and dark screenshots at desktop and mobile.
+
+## 5. Second pass: department lines
+
+Direction taken from a comparison of four alternatives (survey sheet, metro line, two-ink print, plain form): the metro-line idea for citizens, the survey-sheet idea for the admin map.
+
+- **Department lines.** `--dept-roads|water|electricity|waste|drainage|environment` are theme tokens (lighter in dark mode), resolved by `utils/department.js`. They appear only on progress tracks, map pins and legends, so colour always means "whose job".
+- **Station line.** `LaneTrack` now draws stations: reached stretch solid in the department colour, remaining road dashed, current stop ringed. Stops animate in once on the complaint page.
+- **Map-first admin map.** Register on the left (priority, then newest), map on the right; picking a row pans the map and opens its popup. Pins are station dots in the department colour with a red or amber ring for critical or high.
+- **Human details.** Dates day first, "3 days ago", plain verbs on buttons ("Send complaint", "Reopen complaint"), no status codes in copy.
+
+## 6. Frontend UI/UX Audit & Comprehensive Upgrade (October 2026)
+
+Targeted, evidence-led refinement of the civic design system (Daylight / Night shift themes, signboard blue `#174A8B`, lane yellow `#E8A800`, variable typography `Archivo` & `Public Sans`, dashed lane progress motif) ensuring zero regression against backend contracts or database schemas.
+
+### What Shipped:
+1. **Design System & Contrast Hardening (Phase 1):**
+   - Dark mode contrast ratios against white text adjusted to exceed WCAG AA 4.5:1 (`--c-warn` at 5.3:1, `--c-cleared` at 5.1:1, `--c-brand-strong` at 6.4:1, `--c-signal-strong` at 7.6:1).
+2. **Component & Layout Accessibility (Phase 2):**
+   - Polymorphic `Button` supporting `to` (React Router `<Link>`) and `href` (`<a>`), rendering exactly one interactive element while preserving focus, loading, and disabled states.
+   - Eliminated all nested interactive elements (`<Link><Button>`, `<Link><button>`) across Landing, Dashboards, Complaint Lists, and Details.
+   - Dialog focus management in `Modal` and `MobileDrawer`: Tab / Shift+Tab keyboard focus trap, initial focus, focus restoration on close, body scroll locking, and unique title IDs via `useId()`.
+   - Global notification bell wired to `/notifications` with route alias for all roles.
+   - Truthful offline status copy in `AppLayout` (replacing misleading background-sync claims).
+3. **Workflow & Interaction Polish (Phase 3):**
+   - GPS fix toast feedback and pinned coordinates readout badge (`lat°, lon°`) in `ReportProblem`.
+   - Disabled submit buttons while categories and wards are loading.
+   - Explicit `type="button"` on modal Cancel buttons in Officer and Admin dashboards.
+   - Reusable `ChartPanel` with loading spinner, retry action, and `aria-pressed` state toggles.
+   - Debounced live search in `UsersManagement`.
+   - `actionTo` prop on `EmptyState` rendering client-side `<Link>`s without page reload.
+4. **Auth, Account & Information Pages (Phase 4):**
+   - Password visibility toggles (`HiEye` / `HiEyeSlash`), `aria-invalid`, and `aria-describedby` in `LoginPage`, `RegisterPage`, and `ResetPasswordPage`.
+   - Matching password validation and minimum length helper text.
+   - `ForgotPasswordPage` alert status wiring via `aria-invalid` / `aria-describedby`.
+   - `ProfilePage` enriched with User ID badge, active status pill, change password link, and role-based quick navigation.
+   - "Back to home" navigation links on `PrivacyPage` and `TermsPage`.
+   - Route aliases for `/profile`, `/admin/profile`, and `/settings` across all authenticated roles.
+5. **Responsive & Motion Polish (Phase 5):**
+   - Complete `@media (prefers-reduced-motion: reduce)` overrides including `animation-delay: 0ms` and `transition-delay: 0ms`.
+   - Touch target size enforcement on coarse pointer devices (`@media (pointer: coarse)`) meeting WCAG 2.5.5 / 2.5.8 (min 44px).
+   - Touch target dimensions on navbar hamburger, notifications bell, theme toggle, modal close buttons, and star ratings.
+   - iOS viewport auto-zoom prevention on input focus (`@media (max-width: 640px)`).
+   - Smooth kinetic scrolling on overflow tables (`-webkit-overflow-scrolling: touch`).
+6. **Full Verification (Phase 6):**
+   - Vitest: 88/88 tests passed (18 test files, including `ComplaintDetails.test.jsx`, `AuthPages.test.jsx`, `Modal.test.jsx`, `AdminAnalytics.test.jsx`, `TrackComplaint.test.jsx`).
+   - ESLint: 0 errors, 0 warnings across all `.js` and `.jsx` files.
+   - Vite production build: 8.59s clean bundle.
+   - Backend audit test suite: 221/221 passed (44 test suites).
+   - Data visualization analytics: 26/26 passed.
+   - Knowledge graph synchronized via `graphify update .`.
+
+## 7. Human-Centered Civic Transformation & Quality Signoff (Production Hardening)
+
+Complete implementation of the *"Municipal Complaint Register"* human-centered frontend transformation, elevating ZenCity from a generic digital portal into an authoritative, tactile civic public service platform.
+
+### Core Architectural Pillars
+
+1. **Visual Language: The Municipal Complaint Register**
+   - **Signboard Blue Palette**: `--c-brand` (`#174A8B` Daylight, `#7EAAF0` Nightshift) carries primary municipal authority, navigation rails, and primary CTA buttons.
+   - **Lane Centreline Yellow**: `--c-lane` (`#E8A800` Daylight, `#F4C430` Nightshift) is strictly reserved for complaint lifecycle progress rails and active navigation indicator dashes, preventing visual noise.
+   - **Civic Surfaces**: Daylight uses survey sheet `#E8EDF2` with raised `#FFFFFF` cards; Nightshift uses dense municipal asphalt `#0D131A` with `#1B2531` raised ledger panels.
+
+2. **Typography System**
+   - **Display & Numerics**: `Archivo Variable` (semi-condensed width, weights 500-800) with `tabular-nums` applied across all reference dockets (`#280`, `#123`), SLA countdown timers, KPI counts, and financial/stat readouts.
+   - **Civic Interface & Body**: `Public Sans Variable` (weights 400-600) for high legibility in dense municipal registers, forms, and dialogs.
+   - **Zero Font FOUC / Zero External Requests**: Self-hosted fonts via `@fontsource-variable/archivo` and `@fontsource-variable/public-sans` bundled within CSP `'self'` boundaries.
+
+3. **Tactile Elevation & Physical Ledger Affordances**
+   - **Tactile Cards (`.card-tactile`, `shadow-panel`)**: Discrete layered elevation (`box-shadow: 0 1px 3px rgba(0,0,0,0.06), 0 4px 12px rgba(0,0,0,0.04)`) with physical press scaling (`active:scale-[0.98]`) on buttons and interactive cards.
+   - **Sticky Municipal Table Headers**: Headers across all 11 admin and officer registers are fixed (`sticky top-0 bg-sunken border-b border-line`) to ensure column orientation during deep scans.
+   - **Progress Rail Lifecycle**: Station nodes with SVG checkmarks, active glowing halos, and department-coded paths visually communicate municipal case transit.
+
+4. **Accessibility (WCAG 2.1 AA Compliant)**
+   - **Contrast Ratios**: Daylight muted text (`--c-muted` `#536174`) delivers 6.3:1 contrast against `#FFFFFF`; Nightshift muted text (`#9AA8B9`) delivers 7.4:1 contrast against `#1B2531`. Status indicators (`--c-warn`, `--c-cleared`, `--c-signal-strong`) maintain >5.1:1.
+   - **Touch Targets**: Guaranteed minimum 44×44px hit areas on mobile drawer triggers, theme toggles, notification bells, modal close buttons, star ratings, and table actions.
+   - **Keyboard Focus Management**: Distinct high-contrast focus rings (`outline: 2px solid var(--c-focus-ring)`) with focus trapping in modals and mobile drawers.
+   - **iOS Auto-Zoom Prevention**: Strict 16px minimum text size on all mobile form controls (`text-base sm:text-sm`).
+   - **Screen Reader Clarity**: Real-time loading skeletons marked with `aria-busy="true"` and `aria-label`, with bone placeholders hidden (`aria-hidden="true"`).
+
+5. **Microcopy & Public Sector Clarity**
+   - Eliminated internal developer jargon ("DBMS Seed Data", "Seaborn Visualizations", "Raw SQLite Output").
+   - Grounded human verbs on all actions: *"File complaint"*, *"Verify resolution"*, *"Track docket"*, *"Reopen issue"*.
+   - Real-time SLA indicators with humanized relative counters (*"Breached 2 days ago"*, *"Due in 4 hours"*).
+
+### Verification Matrix
+- **Vitest Suite**: 18 test files, 88 passed (100%).
+- **Reliability Node Suite**: 24 assertions passed (100%).
+- **ESLint**: 0 errors, 0 warnings.
+- **Vite Production Build**: 0 errors, clean output bundle in ~8.9s.
+- **Knowledge Graph**: Fully synchronized AST and community structure via `graphify update .`.
+

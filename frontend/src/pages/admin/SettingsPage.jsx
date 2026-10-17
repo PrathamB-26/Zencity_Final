@@ -1,10 +1,36 @@
-import React from 'react';
+import React, { useState } from 'react';
+import { HiClipboard, HiCheck } from 'react-icons/hi2';
+import { useDocumentTitle } from '../../hooks/useDocumentTitle';
+
+function CopyButton({ text }) {
+  const [copied, setCopied] = useState(false);
+  const handleCopy = () => {
+    navigator.clipboard.writeText(text).then(() => {
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1500);
+    });
+  };
+  return (
+    <button
+      type="button"
+      onClick={handleCopy}
+      className="ml-1.5 p-0.5 rounded text-faint hover:text-brand-ink transition"
+      aria-label={`Copy ${text}`}
+      title="Copy to clipboard"
+    >
+      {copied
+        ? <HiCheck className="w-3 h-3 text-cleared-ink" />
+        : <HiClipboard className="w-3 h-3" />}
+    </button>
+  );
+}
 
 export default function SettingsPage() {
+  useDocumentTitle('System Reference');
   return (
     <div className="max-w-3xl mx-auto space-y-6">
       <div>
-        <h1 className="font-display text-3xl font-bold text-ink">Settings</h1>
+        <h1 className="font-display text-3xl font-bold text-ink">System Reference</h1>
         <p className="text-muted mt-1">Service addresses, demo accounts and the database concepts used in this project.</p>
       </div>
 
@@ -34,20 +60,32 @@ export default function SettingsPage() {
               <tbody className="divide-y divide-line-soft">
                 <tr>
                   <td className="p-2 font-bold text-brand-ink">ADMIN</td>
-                  <td className="p-2 font-mono">admin@zencity.local</td>
-                  <td className="p-2 font-mono">password123</td>
+                  <td className="p-2 font-mono flex items-center gap-0.5">
+                    admin@zencity.local <CopyButton text="admin@zencity.local" />
+                  </td>
+                  <td className="p-2 font-mono flex items-center gap-0.5">
+                    password123 <CopyButton text="password123" />
+                  </td>
                   <td className="p-2 text-muted">Full municipal control & analytics</td>
                 </tr>
                 <tr>
                   <td className="p-2 font-bold text-brand-ink">OFFICER</td>
-                  <td className="p-2 font-mono">officer.road1@zencity.local</td>
-                  <td className="p-2 font-mono">password123</td>
+                  <td className="p-2 font-mono flex items-center gap-0.5">
+                    officer.road1@zencity.local <CopyButton text="officer.road1@zencity.local" />
+                  </td>
+                  <td className="p-2 font-mono flex items-center gap-0.5">
+                    password123 <CopyButton text="password123" />
+                  </td>
                   <td className="p-2 text-muted">Road Department field work queue</td>
                 </tr>
                 <tr>
                   <td className="p-2 font-bold text-cleared-ink">CITIZEN</td>
-                  <td className="p-2 font-mono">citizen1@zencity.local</td>
-                  <td className="p-2 font-mono">password123</td>
+                  <td className="p-2 font-mono flex items-center gap-0.5">
+                    citizen1@zencity.local <CopyButton text="citizen1@zencity.local" />
+                  </td>
+                  <td className="p-2 font-mono flex items-center gap-0.5">
+                    password123 <CopyButton text="password123" />
+                  </td>
                   <td className="p-2 text-muted">Civic reporting & feedback tracking</td>
                 </tr>
               </tbody>

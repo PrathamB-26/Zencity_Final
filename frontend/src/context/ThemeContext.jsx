@@ -41,9 +41,22 @@ const ThemeContext = createContext({
   chart: readChartColors(),
 });
 
+const readUrlTheme = () => {
+  try {
+    if (typeof window !== 'undefined' && window.location && window.location.search) {
+      const q = new URLSearchParams(window.location.search).get('theme');
+      if (q === 'light' || q === 'dark') return q;
+    }
+  } catch (_) {
+    // Ignore query parsing errors in non-browser or test environments
+  }
+  return null;
+};
+
 export function ThemeProvider({ children }) {
-  const [explicit, setExplicit] = useState(readStored);
-  const [theme, setThemeState] = useState(() => explicit || (systemPrefersDark() ? 'dark' : 'light'));
+  const urlTheme = readUrlTheme();
+  const [explicit, setExplicit] = useState(() => urlTheme || readStored());
+  const [theme, setThemeState] = useState(() => urlTheme || readStored() || (systemPrefersDark() ? 'dark' : 'light'));
   const [chart, setChart] = useState(readChartColors);
 
   // Follow the operating system until the person picks a theme themselves.

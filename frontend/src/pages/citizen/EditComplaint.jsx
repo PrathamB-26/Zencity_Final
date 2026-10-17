@@ -13,9 +13,11 @@ import {
   HiExclamationCircle,
   HiExclamationTriangle,
 } from 'react-icons/hi2';
+import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 
 export default function EditComplaint() {
   const { id } = useParams();
+  useDocumentTitle(`Edit Complaint #${id}`);
   const navigate = useNavigate();
   const toast = useToast();
 
@@ -90,6 +92,7 @@ export default function EditComplaint() {
   };
 
   const removeNewImage = () => {
+    if (imagePreview) URL.revokeObjectURL(imagePreview);
     setImageFile(null);
     setImagePreview(null);
   };
@@ -191,9 +194,9 @@ export default function EditComplaint() {
             </span>
           </div>
           <div className="mt-6 flex justify-end">
-            <Link to={`/citizen/complaints/${id}`}>
-              <Button variant="secondary">View Complaint Details</Button>
-            </Link>
+            <Button to={`/citizen/complaints/${id}`} variant="secondary">
+              View Complaint Details
+            </Button>
           </div>
         </div>
       </div>
@@ -202,7 +205,7 @@ export default function EditComplaint() {
 
   return (
     <div className="max-w-3xl mx-auto space-y-6">
-      <div className="bg-panel border border-line rounded-panel p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="bg-panel border border-line rounded-panel shadow-panel p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <Link to={`/citizen/complaints/${id}`} className="text-xs text-muted hover:text-brand-ink flex items-center gap-1 mb-2">
             <HiArrowLeft className="w-3.5 h-3.5" /> Back to Complaint Details
@@ -231,7 +234,7 @@ export default function EditComplaint() {
       )}
 
       <form onSubmit={handleSubmit} className="space-y-6">
-        <div className="bg-panel border border-line rounded-panel p-6 space-y-4">
+        <div className="bg-panel border border-line rounded-panel shadow-panel p-6 space-y-4">
           <div>
             <label className="block text-sm font-semibold text-ink mb-1.5" htmlFor="edit-title">
               Complaint Title <span className="text-signal-ink">*</span>
@@ -343,9 +346,9 @@ export default function EditComplaint() {
         </div>
 
         <div className="flex items-center justify-end gap-3">
-          <Link to={`/citizen/complaints/${id}`}>
-            <Button type="button" variant="secondary">Cancel</Button>
-          </Link>
+          <Button to={`/citizen/complaints/${id}`} variant="secondary">
+            Cancel
+          </Button>
           <Button type="submit" variant="primary" loading={submitting}>
             Save Changes
           </Button>

@@ -1,11 +1,13 @@
 import React, { useState, useEffect } from 'react';
 import { wardsApi } from '../../services/api';
-import LoadingSkeleton from '../../components/LoadingSkeleton';
+import { TableSkeleton } from '../../components/skeletons/PageSkeletons';
 import Button from '../../components/Button';
 import { useToast } from '../../context/ToastContext';
-import { HiMap, HiPlusCircle, HiXMark } from 'react-icons/hi2';
+import { HiPlusCircle, HiXMark } from 'react-icons/hi2';
+import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 
 export default function WardsManagement() {
+  useDocumentTitle('Wards');
   const toast = useToast();
   const [wards, setWards] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -197,7 +199,7 @@ export default function WardsManagement() {
       {/* Wards Table */}
       <div className="bg-panel border border-line rounded-panel overflow-hidden">
         {loading ? (
-          <div className="p-6"><LoadingSkeleton type="table" count={6} /></div>
+          <div className="p-6"><TableSkeleton rows={8} /></div>
         ) : (
           <>
             {/* Desktop Table View */}

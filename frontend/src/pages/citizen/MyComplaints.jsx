@@ -4,11 +4,14 @@ import { complaintsApi, categoriesApi } from '../../services/api';
 import StatusBadge from '../../components/StatusBadge';
 import PriorityBadge from '../../components/PriorityBadge';
 import Button from '../../components/Button';
-import LoadingSkeleton from '../../components/LoadingSkeleton';
+import { TableSkeleton } from '../../components/skeletons/PageSkeletons';
 import EmptyState from '../../components/EmptyState';
-import { HiMagnifyingGlass, HiXMark, HiStar, HiPlusCircle } from 'react-icons/hi2';
+import { HiMagnifyingGlass, HiXMark, HiPlusCircle } from 'react-icons/hi2';
+import { formatDate } from '../../utils/time';
+import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 
 export default function MyComplaints() {
+  useDocumentTitle('My Complaints');
   const [complaints, setComplaints] = useState([]);
   const [categories, setCategories] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -51,6 +54,7 @@ export default function MyComplaints() {
 
   useEffect(() => {
     fetchComplaints();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [page, status, categoryId, priority]);
 
   const handleSearchSubmit = (e) => {
@@ -76,15 +80,13 @@ export default function MyComplaints() {
             Tracking {totalCount} reported complaints and resolution progress
           </p>
         </div>
-        <Link to="/citizen/report">
-          <Button variant="primary" icon={HiPlusCircle}>
-            Report Problem
-          </Button>
-        </Link>
+        <Button to="/citizen/report" variant="primary" icon={HiPlusCircle}>
+          Report Problem
+        </Button>
       </div>
 
       {/* Filter and Search Panel */}
-      <div className="bg-panel border border-line rounded-panel p-4 space-y-3">
+      <div className="bg-panel border border-line rounded-panel shadow-panel p-4 space-y-3">
         <form onSubmit={handleSearchSubmit} className="flex gap-2">
           <div className="relative flex-1">
             <span className="absolute inset-y-0 left-0 pl-3 flex items-center text-faint">
@@ -148,22 +150,32 @@ export default function MyComplaints() {
       </div>
 
       {/* Complaints Table */}
-      <div className="bg-panel border border-line rounded-panel overflow-hidden">
+      <div className="bg-panel border border-line rounded-panel shadow-panel overflow-hidden">
         {loading ? (
           <div className="p-6">
-            <LoadingSkeleton type="table" count={5} />
+            <TableSkeleton rows={8} />
           </div>
         ) : complaints.length === 0 ? (
-          <EmptyState
-            title="No complaints match filters"
-            description="Try modifying search keywords or resetting filter options."
-            actionText="Reset All Filters"
-            onAction={handleClearFilters}
-          />
+          (search || status || categoryId || priority) ? (
+            <EmptyState
+              title="No complaints match filters"
+              description="Try modifying search keywords or resetting filter options."
+              actionText="Reset All Filters"
+              onAction={handleClearFilters}
+            />
+          ) : (
+            <EmptyState
+              title="You haven't reported any complaints yet"
+              description="See an issue in your ward? Report a pothole, broken streetlight or drainage problem to notify municipal crews."
+              actionText="Report a problem"
+              actionTo="/citizen/report"
+              icon={HiPlusCircle}
+            />
+          )
         ) : (
           <div className="overflow-x-auto">
             <table className="min-w-full text-sm">
-              <thead className="bg-sunken text-muted text-left">
+              <thead className="sticky top-0 bg-sunken text-muted text-left border-b border-line">
                 <tr>
                   <th className="px-4 py-2.5 font-semibold">No.</th>
                   <th className="px-4 py-2.5 font-semibold">Complaint</th>
@@ -189,7 +201,7 @@ export default function MyComplaints() {
                     </td>
                     <td className="px-4 py-3 text-ink-soft text-xs">{c.department_name}</td>
                     <td className="px-4 py-3 text-muted text-sm whitespace-nowrap">
-                      {new Date(c.created_at).toLocaleDateString()}
+                      {formatDate(c.created_at)}
                     </td>
                     <td className="px-4 py-3 text-right space-x-2">
                       <Link

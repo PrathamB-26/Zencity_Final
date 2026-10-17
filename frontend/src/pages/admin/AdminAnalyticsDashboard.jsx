@@ -7,7 +7,7 @@ import {
 } from 'recharts';
 import { analyticsApi, complaintsApi } from '../../services/api';
 import Button from '../../components/Button';
-import LoadingSkeleton from '../../components/LoadingSkeleton';
+import { AdminDashboardSkeleton } from '../../components/skeletons/PageSkeletons';
 import { useToast } from '../../context/ToastContext';
 import { useTheme } from '../../context/ThemeContext';
 import {
@@ -15,12 +15,14 @@ import {
   HiStar,
   HiExclamationCircle,
 } from 'react-icons/hi2';
+import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 
 import AnalyticsKpiGrid from './analytics/AnalyticsKpiGrid';
 import ChartPanel from './analytics/ChartPanel';
 import RecentComplaintsTable from './analytics/RecentComplaintsTable';
 
 export default function AdminAnalyticsDashboard() {
+  useDocumentTitle('Dashboard');
   const toast = useToast();
   const { chart } = useTheme();
   const [data, setData] = useState(null);
@@ -83,12 +85,7 @@ export default function AdminAnalyticsDashboard() {
   };
 
   if (loading) {
-    return (
-      <div className="space-y-6">
-        <LoadingSkeleton type="card" count={4} />
-        <LoadingSkeleton type="table" count={4} />
-      </div>
-    );
+    return <AdminDashboardSkeleton />;
   }
 
   if (error && !data) {
@@ -144,6 +141,15 @@ export default function AdminAnalyticsDashboard() {
     fontSize: 12,
     color: chart.axis,
   };
+  const tooltipItemStyle = {
+    color: chart.axis,
+    fontSize: 12,
+  };
+  const tooltipLabelStyle = {
+    color: chart.axis,
+    fontWeight: 600,
+    marginBottom: 4,
+  };
   const axisTick = { fill: chart.axis };
 
   return (
@@ -169,16 +175,18 @@ export default function AdminAnalyticsDashboard() {
             onToggleMode={() => toggleChartMode('cat')}
             className="lg:col-span-2"
           >
-            <div className="h-80">
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={catStats} layout="vertical" margin={{ left: 40, right: 20 }}>
-                  <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke={chart.grid} />
-                  <XAxis tick={axisTick} type="number" stroke={chart.axis} fontSize={11} />
-                  <YAxis tick={axisTick} dataKey="category_name" type="category" stroke={chart.axis} fontSize={11} width={130} />
-                  <Tooltip contentStyle={tooltipStyle} />
-                  <Bar dataKey="count" fill={chart.series[0]} radius={[0, 4, 4, 0]} name="Reported Complaints" />
-                </BarChart>
-              </ResponsiveContainer>
+            <div className="h-80" style={{ minHeight: 320 }}>
+              <div style={{ minHeight: 320 }}>
+                <ResponsiveContainer width="100%" height={320}>
+                  <BarChart data={catStats} layout="vertical" margin={{ left: 40, right: 20 }}>
+                    <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke={chart.grid} />
+                    <XAxis tick={axisTick} type="number" stroke={chart.axis} fontSize={11} />
+                    <YAxis tick={axisTick} dataKey="category_name" type="category" stroke={chart.axis} fontSize={11} width={130} />
+                    <Tooltip contentStyle={tooltipStyle} itemStyle={tooltipItemStyle} labelStyle={tooltipLabelStyle} />
+                    <Bar dataKey="count" fill={chart.series[0]} radius={[0, 4, 4, 0]} name="Reported Complaints" />
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
             </div>
           </ChartPanel>
 
@@ -189,28 +197,30 @@ export default function AdminAnalyticsDashboard() {
             isPythonMode={chartMode.status === 'python'}
             onToggleMode={() => toggleChartMode('status')}
           >
-            <div className="h-72">
-              <ResponsiveContainer width="100%" height="100%">
-                <PieChart>
-                  <Pie
-                    data={statusDist}
-                    dataKey="count"
-                    nameKey="status"
-                    cx="50%"
-                    cy="50%"
-                    innerRadius={60}
-                    outerRadius={90}
-                    paddingAngle={2}
-                    stroke="none"
-                  >
-                    {statusDist.map((entry, index) => (
-                      <Cell key={`cell-${index}`} fill={STATUS_COLORS[entry.status] || chart.series[5]} />
-                    ))}
-                  </Pie>
-                  <Tooltip contentStyle={tooltipStyle} />
-                  <Legend iconType="circle" wrapperStyle={{ fontSize: 12, color: chart.axis }} />
-                </PieChart>
-              </ResponsiveContainer>
+            <div className="h-72" style={{ minHeight: 288 }}>
+              <div style={{ minHeight: 288 }}>
+                <ResponsiveContainer width="100%" height={288}>
+                  <PieChart>
+                    <Pie
+                      data={statusDist}
+                      dataKey="count"
+                      nameKey="status"
+                      cx="50%"
+                      cy="50%"
+                      innerRadius={60}
+                      outerRadius={90}
+                      paddingAngle={2}
+                      stroke="none"
+                    >
+                      {statusDist.map((entry, index) => (
+                        <Cell key={`cell-${index}`} fill={STATUS_COLORS[entry.status] || chart.series[5]} />
+                      ))}
+                    </Pie>
+                    <Tooltip contentStyle={tooltipStyle} itemStyle={tooltipItemStyle} labelStyle={tooltipLabelStyle} />
+                    <Legend iconType="circle" wrapperStyle={{ fontSize: 12, color: chart.axis }} />
+                  </PieChart>
+                </ResponsiveContainer>
+              </div>
             </div>
           </ChartPanel>
         </div>
@@ -227,18 +237,20 @@ export default function AdminAnalyticsDashboard() {
             isPythonMode={chartMode.time === 'python'}
             onToggleMode={() => toggleChartMode('time')}
           >
-            <div className="h-72">
-              <ResponsiveContainer width="100%" height="100%">
-                <LineChart data={monthlyStats} margin={{ top: 10, right: 20, left: 0, bottom: 20 }}>
-                  <CartesianGrid strokeDasharray="3 3" stroke={chart.grid} />
-                  <XAxis tick={axisTick} dataKey="created_month" angle={-30} textAnchor="end" stroke={chart.axis} fontSize={10} />
-                  <YAxis tick={axisTick} stroke={chart.axis} fontSize={11} />
-                  <Tooltip contentStyle={tooltipStyle} />
-                  <Legend wrapperStyle={{ fontSize: 12, color: chart.axis }} />
-                  <Line type="monotone" dataKey="total_complaints" stroke={chart.series[0]} strokeWidth={2.5} name="Reported" />
-                  <Line type="monotone" dataKey="resolved_complaints" stroke={chart.series[3]} strokeWidth={2} strokeDasharray="5 4" name="Resolved" />
-                </LineChart>
-              </ResponsiveContainer>
+            <div className="h-72" style={{ minHeight: 288 }}>
+              <div style={{ minHeight: 288 }}>
+                <ResponsiveContainer width="100%" height={288}>
+                  <LineChart data={monthlyStats} margin={{ top: 10, right: 20, left: 0, bottom: 20 }}>
+                    <CartesianGrid strokeDasharray="3 3" stroke={chart.grid} />
+                    <XAxis tick={axisTick} dataKey="created_month" angle={-30} textAnchor="end" stroke={chart.axis} fontSize={10} />
+                    <YAxis tick={axisTick} stroke={chart.axis} fontSize={11} />
+                    <Tooltip contentStyle={tooltipStyle} itemStyle={tooltipItemStyle} labelStyle={tooltipLabelStyle} />
+                    <Legend wrapperStyle={{ fontSize: 12, color: chart.axis }} />
+                    <Line type="monotone" dataKey="total_complaints" stroke={chart.series[0]} strokeWidth={2.5} name="Reported" />
+                    <Line type="monotone" dataKey="resolved_complaints" stroke={chart.series[3]} strokeWidth={2} strokeDasharray="5 4" name="Resolved" />
+                  </LineChart>
+                </ResponsiveContainer>
+              </div>
             </div>
           </ChartPanel>
 
@@ -249,23 +261,25 @@ export default function AdminAnalyticsDashboard() {
             isPythonMode={chartMode.ward === 'python'}
             onToggleMode={() => toggleChartMode('ward')}
           >
-            <div className="h-72">
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={wardStats} margin={{ top: 10, right: 10, left: 0, bottom: 35 }}>
-                  <CartesianGrid strokeDasharray="3 3" stroke={chart.grid} />
-                  <XAxis
-                    dataKey="ward_name"
-                    angle={-35}
-                    textAnchor="end"
-                    stroke={chart.axis}
-                    fontSize={10}
-                    tickFormatter={(val) => val.split(' - ')[1] || val}
-                  />
-                  <YAxis tick={axisTick} stroke={chart.axis} fontSize={11} />
-                  <Tooltip contentStyle={tooltipStyle} />
-                  <Bar dataKey="total_complaints" fill={chart.series[0]} radius={[4, 4, 0, 0]} name="Total Complaints" />
-                </BarChart>
-              </ResponsiveContainer>
+            <div className="h-72" style={{ minHeight: 288 }}>
+              <div style={{ minHeight: 288 }}>
+                <ResponsiveContainer width="100%" height={288}>
+                  <BarChart data={wardStats} margin={{ top: 10, right: 10, left: 0, bottom: 35 }}>
+                    <CartesianGrid strokeDasharray="3 3" stroke={chart.grid} />
+                    <XAxis
+                      dataKey="ward_name"
+                      angle={-35}
+                      textAnchor="end"
+                      stroke={chart.axis}
+                      fontSize={10}
+                      tickFormatter={(val) => val.split(' - ')[1] || val}
+                    />
+                    <YAxis tick={axisTick} stroke={chart.axis} fontSize={11} />
+                    <Tooltip contentStyle={tooltipStyle} itemStyle={tooltipItemStyle} labelStyle={tooltipLabelStyle} />
+                    <Bar dataKey="total_complaints" fill={chart.series[0]} radius={[4, 4, 0, 0]} name="Total Complaints" />
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
             </div>
           </ChartPanel>
         </div>
@@ -281,19 +295,21 @@ export default function AdminAnalyticsDashboard() {
           isPythonMode={chartMode.dept === 'python'}
           onToggleMode={() => toggleChartMode('dept')}
         >
-          <div className="h-80">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={deptStats} margin={{ top: 10, right: 20, left: 0, bottom: 25 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke={chart.grid} />
-                <XAxis tick={axisTick} dataKey="department_name" stroke={chart.axis} fontSize={11} tickFormatter={(v) => v.replace(" Department", "")} />
-                <YAxis tick={axisTick} stroke={chart.axis} fontSize={11} />
-                <Tooltip contentStyle={tooltipStyle} />
-                <Legend wrapperStyle={{ fontSize: 12, color: chart.axis }} />
-                <Bar dataKey="resolved_count" fill={chart.series[3]} name="Resolved" radius={[3, 3, 0, 0]} />
-                <Bar dataKey="in_progress_count" fill={chart.series[2]} name="In Progress" radius={[3, 3, 0, 0]} />
-                <Bar dataKey="pending_count" fill={chart.series[5]} name="Pending" radius={[3, 3, 0, 0]} />
-              </BarChart>
-            </ResponsiveContainer>
+          <div className="h-80" style={{ minHeight: 320 }}>
+            <div style={{ minHeight: 320 }}>
+              <ResponsiveContainer width="100%" height={320}>
+                <BarChart data={deptStats} margin={{ top: 10, right: 20, left: 0, bottom: 25 }}>
+                  <CartesianGrid strokeDasharray="3 3" stroke={chart.grid} />
+                  <XAxis tick={axisTick} dataKey="department_name" stroke={chart.axis} fontSize={11} tickFormatter={(v) => v.replace(" Department", "")} />
+                  <YAxis tick={axisTick} stroke={chart.axis} fontSize={11} />
+                  <Tooltip contentStyle={tooltipStyle} itemStyle={tooltipItemStyle} labelStyle={tooltipLabelStyle} />
+                  <Legend wrapperStyle={{ fontSize: 12, color: chart.axis }} />
+                  <Bar dataKey="resolved_count" fill={chart.series[3]} name="Resolved" radius={[3, 3, 0, 0]} />
+                  <Bar dataKey="in_progress_count" fill={chart.series[2]} name="In Progress" radius={[3, 3, 0, 0]} />
+                  <Bar dataKey="pending_count" fill={chart.series[5]} name="Pending" radius={[3, 3, 0, 0]} />
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
           </div>
         </ChartPanel>
       </section>
@@ -335,16 +351,18 @@ export default function AdminAnalyticsDashboard() {
               </div>
             }
           >
-            <div className="h-72">
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={resStats.box_plot_data || []} margin={{ top: 10, right: 20, left: 0, bottom: 25 }}>
-                  <CartesianGrid strokeDasharray="3 3" stroke={chart.grid} />
-                  <XAxis tick={axisTick} dataKey="department" stroke={chart.axis} fontSize={11} />
-                  <YAxis tick={axisTick} stroke={chart.axis} fontSize={11} unit="d" />
-                  <Tooltip contentStyle={tooltipStyle} />
-                  <Bar dataKey="median" fill={chart.series[0]} name="Median Resolution Days" radius={[4, 4, 0, 0]} />
-                </BarChart>
-              </ResponsiveContainer>
+            <div className="h-72" style={{ minHeight: 288 }}>
+              <div style={{ minHeight: 288 }}>
+                <ResponsiveContainer width="100%" height={288}>
+                  <BarChart data={resStats.box_plot_data || []} margin={{ top: 10, right: 20, left: 0, bottom: 25 }}>
+                    <CartesianGrid strokeDasharray="3 3" stroke={chart.grid} />
+                    <XAxis tick={axisTick} dataKey="department" stroke={chart.axis} fontSize={11} />
+                    <YAxis tick={axisTick} stroke={chart.axis} fontSize={11} unit="d" />
+                    <Tooltip contentStyle={tooltipStyle} itemStyle={tooltipItemStyle} labelStyle={tooltipLabelStyle} />
+                    <Bar dataKey="median" fill={chart.series[0]} name="Median Resolution Days" radius={[4, 4, 0, 0]} />
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
             </div>
           </ChartPanel>
 
@@ -414,16 +432,18 @@ export default function AdminAnalyticsDashboard() {
             onToggleMode={() => toggleChartMode('scatter')}
             className="lg:col-span-2"
           >
-            <div className="h-72">
-              <ResponsiveContainer width="100%" height="100%">
-                <ScatterChart margin={{ top: 20, right: 20, bottom: 20, left: 20 }}>
-                  <CartesianGrid strokeDasharray="3 3" stroke={chart.grid} />
-                  <XAxis tick={axisTick} type="number" dataKey="volume" name="Complaint Volume" stroke={chart.axis} unit=" cases" fontSize={11} />
-                  <YAxis tick={axisTick} type="number" dataKey="avg_res_days" name="Avg Days" stroke={chart.axis} unit="d" fontSize={11} />
-                  <Tooltip cursor={{ strokeDasharray: '3 3' }} contentStyle={tooltipStyle} />
-                  <Scatter name="Wards" data={scatterPoints} fill={chart.series[0]} />
-                </ScatterChart>
-              </ResponsiveContainer>
+            <div className="h-72" style={{ minHeight: 288 }}>
+              <div style={{ minHeight: 288 }}>
+                <ResponsiveContainer width="100%" height={288}>
+                  <ScatterChart margin={{ top: 20, right: 20, bottom: 20, left: 20 }}>
+                    <CartesianGrid strokeDasharray="3 3" stroke={chart.grid} />
+                    <XAxis tick={axisTick} type="number" dataKey="volume" name="Complaint Volume" stroke={chart.axis} unit=" cases" fontSize={11} />
+                    <YAxis tick={axisTick} type="number" dataKey="avg_res_days" name="Avg Days" stroke={chart.axis} unit="d" fontSize={11} />
+                    <Tooltip cursor={{ strokeDasharray: '3 3' }} contentStyle={tooltipStyle} itemStyle={tooltipItemStyle} labelStyle={tooltipLabelStyle} />
+                    <Scatter name="Wards" data={scatterPoints} fill={chart.series[0]} />
+                  </ScatterChart>
+                </ResponsiveContainer>
+              </div>
             </div>
           </ChartPanel>
         </div>

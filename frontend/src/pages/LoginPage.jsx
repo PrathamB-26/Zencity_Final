@@ -1,19 +1,38 @@
 import React, { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import Button from '../components/Button';
-import { HiLockClosed, HiEnvelope } from 'react-icons/hi2';
+import { HiLockClosed, HiEnvelope, HiEye, HiEyeSlash } from 'react-icons/hi2';
+import { useDocumentTitle } from '../hooks/useDocumentTitle';
 
 export default function LoginPage() {
+  useDocumentTitle('Sign In');
   const { login } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
   const toast = useToast();
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [fieldErrors, setFieldErrors] = useState({});
+
+  const blurValidate = (name, value) => {
+    if (name === 'email') {
+      if (!value.trim()) return 'Email is required.';
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim())) return 'Enter a valid email.';
+    }
+    if (name === 'password' && !value) return 'Password is required.';
+    return '';
+  };
+
+  const handleBlur = (e) => {
+    const { name, value } = e.target;
+    setFieldErrors((prev) => ({ ...prev, [name]: blurValidate(name, value) }));
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -40,7 +59,11 @@ export default function LoginPage() {
 
     try {
       const user = await login(trimmedEmail, password);
-      if (user.role === 'ADMIN') {
+      const searchParams = new URLSearchParams(location.search);
+      const redirectTarget = searchParams.get('redirect') || location.state?.from?.pathname;
+      if (redirectTarget && redirectTarget.startsWith('/') && !redirectTarget.startsWith('//')) {
+        navigate(redirectTarget, { replace: true });
+      } else if (user.role === 'ADMIN') {
         navigate('/admin/dashboard');
       } else if (user.role === 'OFFICER') {
         navigate('/officer/dashboard');
@@ -66,15 +89,15 @@ export default function LoginPage() {
     <div className="max-w-md mx-auto my-6 sm:my-12">
       <h1 className="font-display text-3xl font-bold text-ink">Sign in</h1>
       <p className="text-muted mt-1.5 mb-6">Use the email address you registered with.</p>
-      <div className="bg-panel border border-line rounded-panel p-6 sm:p-8">
+      <div className="bg-panel border border-line rounded-panel shadow-panel p-6 sm:p-8">
 
       {error && (
-        <div role="alert" aria-live="polite" className="mb-5 p-3 rounded-control bg-signal-soft border border-signal-line text-signal-ink text-sm font-medium">
+        <div id="login-error" role="alert" aria-live="polite" className="mb-5 p-3 rounded-control bg-signal-soft border border-signal-line text-signal-ink text-sm font-medium">
           {error}
         </div>
       )}
 
-      <form onSubmit={handleSubmit} className="space-y-4">
+      <form onSubmit={handleSubmit} className="space-y-4" noValidate>
         <div>
           <label className="block text-sm font-semibold text-ink mb-1.5" htmlFor="login-email">
             Email address <span className="text-signal-ink">*</span>
@@ -85,14 +108,21 @@ export default function LoginPage() {
             </span>
             <input
               id="login-email"
+              name="email"
               type="email"
               required
+              aria-invalid={Boolean(error || fieldErrors.email)}
+              aria-describedby={error ? 'login-error' : undefined}
               value={email}
               onChange={(e) => setEmail(e.target.value)}
+              onBlur={handleBlur}
               placeholder="name@example.com"
               className="w-full pl-9 pr-3 py-2.5 text-sm border border-line-strong rounded-control focus:outline-none focus:ring-2 focus:ring-brand-ink focus:border-brand"
             />
           </div>
+          {fieldErrors.email && (
+            <p role="alert" className="mt-1 text-xs text-signal-ink font-medium">{fieldErrors.email}</p>
+          )}
         </div>
 
         <div>
@@ -110,14 +140,29 @@ export default function LoginPage() {
             </span>
             <input
               id="login-password"
-              type="password"
+              name="password"
+              type={showPassword ? 'text' : 'password'}
               required
+              aria-invalid={Boolean(error || fieldErrors.password)}
+              aria-describedby={error ? 'login-error' : undefined}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
+              onBlur={handleBlur}
               placeholder="••••••••"
-              className="w-full pl-9 pr-3 py-2.5 text-sm border border-line-strong rounded-control focus:outline-none focus:ring-2 focus:ring-brand-ink focus:border-brand"
+              className="w-full pl-9 pr-10 py-2.5 text-sm border border-line-strong rounded-control focus:outline-none focus:ring-2 focus:ring-brand-ink focus:border-brand"
             />
+            <button
+              type="button"
+              onClick={() => setShowPassword((prev) => !prev)}
+              aria-label={showPassword ? 'Hide password' : 'Show password'}
+              className="absolute inset-y-0 right-0 pr-3 flex items-center text-faint hover:text-ink-soft transition"
+            >
+              {showPassword ? <HiEyeSlash className="w-4 h-4" /> : <HiEye className="w-4 h-4" />}
+            </button>
           </div>
+          {fieldErrors.password && (
+            <p role="alert" className="mt-1 text-xs text-signal-ink font-medium">{fieldErrors.password}</p>
+          )}
         </div>
 
         <Button type="submit" variant="primary" loading={loading} className="w-full mt-2">

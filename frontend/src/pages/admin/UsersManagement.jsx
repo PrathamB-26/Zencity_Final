@@ -4,11 +4,13 @@ import { useToast } from '../../context/ToastContext';
 import { usersApi } from '../../services/api';
 import Button from '../../components/Button';
 import Modal from '../../components/Modal';
-import LoadingSkeleton from '../../components/LoadingSkeleton';
+import { TableSkeleton } from '../../components/skeletons/PageSkeletons';
 import EmptyState from '../../components/EmptyState';
 import { HiUsers, HiExclamationTriangle } from 'react-icons/hi2';
+import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 
 export default function UsersManagement() {
+  useDocumentTitle('Users');
   const { user: currentUser } = useAuth();
   const toast = useToast();
   const [users, setUsers] = useState([]);
@@ -30,8 +32,12 @@ export default function UsersManagement() {
   };
 
   useEffect(() => {
-    fetchUsers();
-  }, [roleFilter]);
+    const timer = setTimeout(() => {
+      fetchUsers();
+    }, 250);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [roleFilter, search]);
 
   const promptToggleUser = (user) => {
     if (user.is_active) {
@@ -67,11 +73,18 @@ export default function UsersManagement() {
           <h1 className="font-display text-3xl font-bold text-ink">Users</h1>
           <p className="text-muted mt-1">Accounts, roles and whether each account is active.</p>
         </div>
-        <div className="flex gap-2 text-xs">
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 text-xs">
+          <input
+            type="text"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search by name or email..."
+            className="px-3 py-2 border border-line-strong rounded-control bg-panel focus:outline-none focus:ring-2 focus:ring-brand-ink"
+          />
           <select
             value={roleFilter}
             onChange={(e) => setRoleFilter(e.target.value)}
-            className="px-3 py-2 border border-line-strong rounded-control bg-panel"
+            className="px-3 py-2 border border-line-strong rounded-control bg-panel focus:outline-none focus:ring-2 focus:ring-brand-ink"
           >
             <option value="">All Roles</option>
             <option value="CITIZEN">Citizens</option>
@@ -84,7 +97,7 @@ export default function UsersManagement() {
       <div className="bg-panel border border-line rounded-panel overflow-hidden">
         {loading ? (
           <div className="p-6">
-            <LoadingSkeleton type="table" count={6} />
+            <TableSkeleton rows={8} />
           </div>
         ) : users.length === 0 ? (
           <EmptyState title="No users found" description="Try clearing filters." icon={HiUsers} />
@@ -162,7 +175,7 @@ export default function UsersManagement() {
                     <p className="text-xs text-muted">{u.email}</p>
                     {u.phone && <p className="text-[11px] text-faint mt-0.5">{u.phone}</p>}
                   </div>
-                  <div className="flex items-center justify-between text-xs text-ink-soft pt-1">
+                  <div className="flex items-center justify-between flex-wrap gap-2 text-xs text-ink-soft pt-1">
                     <span className={`px-2 py-0.5 rounded text-[10px] font-semibold ${
  u.role === 'ADMIN' ? 'bg-ink text-page' : u.role === 'OFFICER' ? 'bg-brand-soft text-brand-ink' : 'bg-sunken text-ink-soft'
  }`}>

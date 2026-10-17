@@ -4,11 +4,14 @@ import { complaintsApi } from '../../services/api';
 import StatusBadge from '../../components/StatusBadge';
 import PriorityBadge from '../../components/PriorityBadge';
 import Button from '../../components/Button';
-import LoadingSkeleton from '../../components/LoadingSkeleton';
+import { TableSkeleton } from '../../components/skeletons/PageSkeletons';
 import EmptyState from '../../components/EmptyState';
 import { HiBriefcase, HiMagnifyingGlass, HiXMark } from 'react-icons/hi2';
+import { formatDate } from '../../utils/time';
+import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 
 export default function AssignedComplaints() {
+  useDocumentTitle('Assigned Complaints');
   const [complaints, setComplaints] = useState([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
@@ -49,6 +52,15 @@ export default function AssignedComplaints() {
       .catch((err) => console.error(err))
       .finally(() => setLoading(false));
   }, [currentPage, debouncedSearch, statusFilter, priorityFilter]);
+
+  const handleClearFilters = () => {
+    setSearch('');
+    setDebouncedSearch('');
+    setStatusFilter('');
+    setPriorityFilter('');
+    setCurrentPage(1);
+  };
+  const hasActiveFilters = Boolean(search || statusFilter || priorityFilter);
 
   return (
     <div className="space-y-6">
@@ -123,21 +135,31 @@ export default function AssignedComplaints() {
       </div>
 
       {/* Complaints Table */}
-      <div className="bg-panel border border-line rounded-panel overflow-hidden">
+      <div className="bg-panel border border-line rounded-panel shadow-panel overflow-hidden">
         {loading ? (
           <div className="p-6">
-            <LoadingSkeleton type="table" count={6} />
+            <TableSkeleton rows={8} />
           </div>
         ) : complaints.length === 0 ? (
-          <EmptyState
-            title="No records found"
-            description="No complaint matches the chosen filters."
-            icon={HiBriefcase}
-          />
+          hasActiveFilters ? (
+            <EmptyState
+              title="No complaints match filters"
+              description="No complaint in your queue matches the chosen search keywords or status filters."
+              actionText="Reset Filters"
+              onAction={handleClearFilters}
+              icon={HiBriefcase}
+            />
+          ) : (
+            <EmptyState
+              title="No assigned complaints"
+              description="Your department queue is clear. New assignments from municipal dispatch will appear here."
+              icon={HiBriefcase}
+            />
+          )
         ) : (
           <div className="overflow-x-auto">
             <table className="min-w-full text-sm">
-              <thead className="bg-sunken text-muted text-left">
+              <thead className="sticky top-0 bg-sunken text-muted text-left border-b border-line">
                 <tr>
                   <th className="px-4 py-2.5 font-semibold">No.</th>
                   <th className="px-4 py-2.5 font-semibold">Complaint</th>
@@ -153,7 +175,11 @@ export default function AssignedComplaints() {
                 {complaints.map((c) => (
                   <tr key={c.complaint_id} className="hover:bg-sunken/60 transition">
                     <td className="px-4 py-3 font-display font-semibold text-ink num whitespace-nowrap">#{c.complaint_id}</td>
-                    <td className="px-4 py-3 font-medium text-ink max-w-xs truncate">{c.title}</td>
+                    <td className="px-4 py-3 font-medium text-ink max-w-xs truncate">
+                      <Link to={`/officer/complaints/${c.complaint_id}`} className="hover:text-brand-ink hover:underline">
+                        {c.title}
+                      </Link>
+                    </td>
                     <td className="px-4 py-3 text-ink-soft">{c.category_name}</td>
                     <td className="px-4 py-3">
                       <PriorityBadge priority={c.priority} />
@@ -163,11 +189,11 @@ export default function AssignedComplaints() {
                     </td>
                     <td className="px-4 py-3 text-ink-soft text-xs">{c.location_text || c.ward_name}</td>
                     <td className="px-4 py-3 text-muted text-sm whitespace-nowrap">
-                      {new Date(c.created_at).toLocaleDateString()}
+                      {formatDate(c.created_at)}
                     </td>
                     <td className="px-4 py-3 text-right">
                       <Link
-                        to={`/citizen/complaints/${c.complaint_id}`}
+                        to={`/officer/complaints/${c.complaint_id}`}
                         className="text-xs font-semibold text-brand-ink hover:underline"
                       >
                         Open

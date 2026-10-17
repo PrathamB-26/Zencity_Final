@@ -4,8 +4,22 @@ import Button from '../../components/Button';
 import LoadingSkeleton from '../../components/LoadingSkeleton';
 import { useToast } from '../../context/ToastContext';
 import { HiPrinter, HiArrowDownTray } from 'react-icons/hi2';
+import { formatDate } from '../../utils/time';
+import { useDocumentTitle } from '../../hooks/useDocumentTitle';
+
+const downloadBlob = (blob, filename) => {
+  const url = URL.createObjectURL(blob);
+  const a   = document.createElement('a');
+  a.href     = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+};
 
 export default function ReportsPage() {
+  useDocumentTitle('Reports');
   const toast = useToast();
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -31,14 +45,8 @@ export default function ReportsPage() {
     setExporting(true);
     try {
       const res = await analyticsApi.exportComplaintsCSV();
-      const url = window.URL.createObjectURL(new Blob([res.data]));
-      const link = document.createElement('a');
-      link.href = url;
-      link.setAttribute('download', `zencity_complaints_${new Date().toISOString().split('T')[0]}.csv`);
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-      window.URL.revokeObjectURL(url);
+      const filename = `zencity_complaints_${new Date().toISOString().split('T')[0]}.csv`;
+      downloadBlob(new Blob([res.data], { type: 'text/csv' }), filename);
       toast.success('Municipal complaints CSV export downloaded successfully.');
     } catch (err) {
       toast.error('Failed to export CSV.');
@@ -55,16 +63,9 @@ export default function ReportsPage() {
       if (exportTo) params.to = exportTo;
 
       const res = await analyticsApi.exportData(params);
-      const blob = new Blob([res.data], { type: 'text/csv;charset=utf-8;' });
-      const url = window.URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = url;
       const dateStr = new Date().toISOString().slice(0, 10);
-      link.setAttribute('download', `zencity_complaints_${dateStr}.csv`);
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-      window.URL.revokeObjectURL(url);
+      const filename = `zencity_complaints_${dateStr}.csv`;
+      downloadBlob(new Blob([res.data], { type: 'text/csv' }), filename);
       toast.success('Municipal complaints CSV export downloaded successfully.');
     } catch (err) {
       toast.error('Failed to export CSV dataset. Please check date filters or try again.');
@@ -151,7 +152,7 @@ export default function ReportsPage() {
         <div className="border-b border-line pb-4">
           <div className="flex items-center justify-between">
             <h2 className="font-display text-2xl font-black text-ink">ZenCity Municipal Report</h2>
-            <span className="text-xs text-muted">Date: {new Date().toLocaleDateString()}</span>
+            <span className="text-xs text-muted">Date: {formatDate(new Date())}</span>
           </div>
           <p className="text-xs text-muted mt-1">Smart City Complaint & DBMS Analytics Platform</p>
         </div>

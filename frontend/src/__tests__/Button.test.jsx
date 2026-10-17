@@ -1,6 +1,7 @@
 import React from 'react';
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
 import Button from '../components/Button';
 
 describe('Button Component', () => {
@@ -37,4 +38,32 @@ describe('Button Component', () => {
     render(<Button variant="danger">Delete</Button>);
     expect(screen.getByRole('button').className).toContain('bg-signal');
   });
+
+  it('applies inverse and inverse-solid variant classes', () => {
+    const { rerender } = render(<Button variant="inverse">Inverse</Button>);
+    expect(screen.getByRole('button').className).toContain('border-white/35');
+
+    rerender(<Button variant="inverse-solid">Solid Inverse</Button>);
+    expect(screen.getByRole('button').className).toContain('bg-white');
+  });
+
+  it('renders as a Router Link when to prop is provided', () => {
+    render(
+      <MemoryRouter>
+        <Button to="/citizen/report" variant="primary">Report</Button>
+      </MemoryRouter>
+    );
+    const link = screen.getByRole('link', { name: 'Report' });
+    expect(link).toBeDefined();
+    expect(link.getAttribute('href')).toBe('/citizen/report');
+    expect(link.tagName.toLowerCase()).toBe('a');
+  });
+
+  it('renders as an anchor tag when href prop is provided', () => {
+    render(<Button href="https://example.com" variant="secondary">External</Button>);
+    const link = screen.getByRole('link', { name: 'External' });
+    expect(link).toBeDefined();
+    expect(link.getAttribute('href')).toBe('https://example.com');
+  });
 });
+

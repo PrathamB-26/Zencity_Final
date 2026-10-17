@@ -7,41 +7,42 @@
 :root {
   color-scheme: light;
 
-  --c-page: 228 234 240;        /* survey sheet */
-  --c-panel: 250 252 253;
-  --c-sunken: 239 243 247;
-  --c-inset: 255 255 255;       /* form fields */
-  --c-line: 205 214 224;
-  --c-line-soft: 224 231 238;
-  --c-line-strong: 174 187 203;
+  --c-page: 236 240 245;        /* warm survey sheet */
+  --c-panel: 255 255 255;       /* crisp panel stationery */
+  --c-elevated: 255 255 255;    /* floating popovers & dialogs */
+  --c-sunken: 231 237 243;      /* wells, tabs, chips */
+  --c-inset: 255 255 255;       /* form field wells */
+  --c-line: 204 214 225;
+  --c-line-soft: 226 233 241;
+  --c-line-strong: 168 181 198;
 
-  --c-ink: 15 27 45;
-  --c-ink-soft: 47 63 84;
-  --c-muted: 79 94 114;
-  --c-faint: 102 117 138;
+  --c-ink: 15 27 45;            /* deep carbon ink */
+  --c-ink-soft: 41 57 77;
+  --c-muted: 65 80 102;         /* > 5.2:1 against panel */
+  --c-faint: 82 98 120;
 
   --c-brand: 23 74 139;         /* signboard blue */
   --c-brand-strong: 15 58 112;
   --c-brand-ink: 23 74 139;
-  --c-brand-soft: 220 232 247;
-  --c-brand-line: 183 205 235;
+  --c-brand-soft: 222 234 249;
+  --c-brand-line: 180 203 234;
 
-  --c-lane: 232 168 0;          /* lane marking */
+  --c-lane: 232 168 0;          /* lane marking progress */
 
   --c-signal: 190 50 40;
   --c-signal-strong: 156 38 30;
   --c-signal-ink: 168 42 33;
-  --c-signal-soft: 251 233 231;
+  --c-signal-soft: 253 234 232;
   --c-signal-line: 240 189 183;
 
   --c-cleared: 29 122 88;
   --c-cleared-ink: 20 104 74;
-  --c-cleared-soft: 225 243 234;
+  --c-cleared-soft: 224 245 235;
   --c-cleared-line: 174 219 197;
 
   --c-warn: 180 83 9;
   --c-warn-ink: 138 90 0;
-  --c-warn-soft: 255 243 209;
+  --c-warn-soft: 254 243 214;
   --c-warn-line: 240 213 138;
 
   --c-rail: 16 41 74;
@@ -50,7 +51,16 @@
   --c-rail-line: 41 70 109;
   --c-rail-active: 255 255 255;
 
+  --c-focus-ring: 23 74 139;    /* high-contrast focus indicator */
   --c-shadow: 15 27 45;
+
+  /* Department lines: each department has its own line colour, used only on progress tracks, map pins and legends. */
+  --dept-roads: 196 87 31;
+  --dept-water: 31 127 196;
+  --dept-electricity: 124 63 184;
+  --dept-waste: 94 138 31;
+  --dept-drainage: 14 138 138;
+  --dept-environment: 184 60 122;
 
   --chart-1: #174a8b;
   --chart-2: #3f86d6;
@@ -66,21 +76,22 @@
 [data-theme='dark'] {
   color-scheme: dark;
 
-  --c-page: 13 19 26;           /* asphalt */
-  --c-panel: 20 28 38;
-  --c-sunken: 26 36 49;
-  --c-inset: 15 22 32;
-  --c-line: 42 54 67;
-  --c-line-soft: 32 43 55;
-  --c-line-strong: 60 75 92;
+  --c-page: 13 18 25;           /* deep asphalt */
+  --c-panel: 20 28 39;          /* console panel */
+  --c-elevated: 28 39 54;       /* popovers & floating menus */
+  --c-sunken: 25 35 48;         /* sunken wells */
+  --c-inset: 15 22 32;          /* input fields */
+  --c-line: 43 57 74;
+  --c-line-soft: 31 43 56;
+  --c-line-strong: 63 80 100;
 
-  --c-ink: 231 236 242;
-  --c-ink-soft: 195 205 217;
-  --c-muted: 150 165 183;
-  --c-faint: 127 142 161;
+  --c-ink: 234 239 245;
+  --c-ink-soft: 196 206 218;
+  --c-muted: 152 167 185;
+  --c-faint: 124 139 158;
 
   --c-brand: 47 107 201;
-  --c-brand-strong: 63 125 221;
+  --c-brand-strong: 38 93 181;
   --c-brand-ink: 141 180 243;
   --c-brand-soft: 27 45 71;
   --c-brand-line: 44 74 120;
@@ -88,17 +99,17 @@
   --c-lane: 244 196 48;
 
   --c-signal: 194 59 50;
-  --c-signal-strong: 214 78 68;
+  --c-signal-strong: 168 45 37;
   --c-signal-ink: 244 149 141;
   --c-signal-soft: 58 27 28;
   --c-signal-line: 107 46 45;
 
-  --c-cleared: 46 143 108;
+  --c-cleared: 33 125 93;
   --c-cleared-ink: 111 208 165;
   --c-cleared-soft: 18 48 42;
   --c-cleared-line: 31 88 70;
 
-  --c-warn: 183 121 31;
+  --c-warn: 154 94 15;
   --c-warn-ink: 244 196 48;
   --c-warn-soft: 51 40 12;
   --c-warn-line: 92 72 18;
@@ -109,7 +120,15 @@
   --c-rail-line: 32 44 57;
   --c-rail-active: 255 255 255;
 
+  --c-focus-ring: 141 180 243;  /* high-visibility ring on dark */
   --c-shadow: 0 0 0;
+
+  --dept-roads: 240 134 80;
+  --dept-water: 91 166 232;
+  --dept-electricity: 176 132 232;
+  --dept-waste: 150 200 80;
+  --dept-drainage: 70 200 200;
+  --dept-environment: 232 120 170;
 
   --chart-1: #6ea2ee;
   --chart-2: #3b7bd6;

@@ -39,7 +39,7 @@ export default function ChartPanel({
   }, [isPythonMode, pythonChartName, retryKey]);
 
   return (
-    <div className={`bg-panel border border-line rounded-panel p-5 space-y-4 ${className}`}>
+    <div className={`bg-panel border border-line rounded-panel shadow-panel p-5 space-y-4 ${className}`}>
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
         <div>
           <h3 className="font-display text-lg font-bold text-ink">{title}</h3>
@@ -49,6 +49,7 @@ export default function ChartPanel({
           <button
             type="button"
             onClick={onToggleMode}
+            aria-pressed={isPythonMode}
             className="self-start sm:self-auto text-sm px-3 py-1 border border-line-strong rounded-control text-ink-soft hover:bg-sunken font-semibold transition"
           >
             {isPythonMode ? 'Interactive chart' : 'Python image'}
@@ -57,7 +58,7 @@ export default function ChartPanel({
       </div>
 
       {isPythonMode && pythonChartName ? (
-        <div className="border border-line-soft rounded-control overflow-hidden flex items-center justify-center p-2 bg-white min-h-[300px]">
+        <div className="border border-line-soft rounded-control overflow-hidden flex items-center justify-center p-2 bg-white min-h-[300px]" style={{ minHeight: 300 }}>
           {imgError ? (
             <div className="text-center p-8 space-y-2">
               <HiPhoto className="w-8 h-8 text-faint mx-auto" />
@@ -70,19 +71,22 @@ export default function ChartPanel({
                 Try again
               </button>
             </div>
+          ) : !imgSrc ? (
+            <div className="flex flex-col items-center justify-center p-8 space-y-3 text-muted">
+              <div className="w-6 h-6 border-2 border-brand border-t-transparent rounded-full animate-spin" />
+              <p className="text-xs text-muted">Loading chart image...</p>
+            </div>
           ) : (
-            imgSrc && (
-              <img
-                src={imgSrc}
-                alt={title}
-                className="max-h-96 w-auto object-contain mx-auto rounded"
-                onError={() => setImgError(true)}
-              />
-            )
+            <img
+              src={imgSrc}
+              alt={title}
+              className="max-h-96 w-auto object-contain mx-auto rounded"
+              onError={() => setImgError(true)}
+            />
           )}
         </div>
       ) : (
-        <div className="min-h-[300px] flex flex-col justify-center">
+        <div className="min-h-[300px] flex flex-col justify-center" style={{ minHeight: 300 }}>
           {children}
         </div>
       )}

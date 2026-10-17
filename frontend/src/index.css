@@ -19,7 +19,15 @@
   input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']),
   select,
   textarea {
-    @apply bg-inset text-ink border-line-strong;
+    @apply bg-inset text-ink border-line rounded-control transition-colors duration-150;
+  }
+
+  input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']):focus,
+  select:focus,
+  textarea:focus {
+    outline: 2px solid rgb(var(--c-focus-ring));
+    outline-offset: -1px;
+    border-color: rgb(var(--c-brand-line));
   }
 
   input::placeholder,
@@ -29,7 +37,7 @@
   }
 
   :focus-visible {
-    outline: 2px solid rgb(var(--c-brand-ink));
+    outline: 2px solid rgb(var(--c-focus-ring));
     outline-offset: 2px;
   }
 
@@ -44,12 +52,111 @@
   .font-display {
     font-family: 'Archivo Variable', 'Public Sans Variable', system-ui, sans-serif;
     font-stretch: 88%;
-    letter-spacing: -0.006em;
-    word-spacing: 0.08em;
+    letter-spacing: -0.008em;
+    word-spacing: 0.06em;
   }
 
   .num {
     font-variant-numeric: tabular-nums;
+  }
+
+  /* Tactile interactive panel utility: subtle paper elevation on hover */
+  .card-tactile {
+    transition: border-color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
+  }
+  .card-tactile:hover {
+    border-color: rgb(var(--c-line-strong));
+    box-shadow: 0 4px 14px -3px rgb(var(--c-shadow) / 0.08);
+  }
+
+  /*
+   * The department line: stations joined by a line in the department's colour.
+   * Reached stretch is solid, the road still to travel is dashed.
+   */
+  .line-track {
+    position: relative;
+    padding: 0 10px;
+    --dash: 12px;
+    --gap: 8px;
+  }
+  .line-track-labelled {
+    padding: 0 44px;
+  }
+  .line-rail {
+    position: relative;
+    height: 22px;
+  }
+  .line-base,
+  .line-done {
+    position: absolute;
+    left: 0;
+    top: 9px;
+    height: 4px;
+    border-radius: 2px;
+  }
+  .line-base {
+    right: 0;
+    background-image: linear-gradient(90deg, rgb(var(--c-line-strong)) 0 var(--dash), transparent var(--dash));
+    background-size: calc(var(--dash) + var(--gap)) 100%;
+    background-repeat: round no-repeat;
+  }
+  .line-done {
+    background: var(--line);
+    transition: width 0.4s ease;
+  }
+  .line-draw .line-done {
+    animation: line-draw 1.1s cubic-bezier(0.22, 0.7, 0.2, 1) 0.2s both;
+  }
+  .line-stop {
+    position: absolute;
+    top: 5px;
+    width: 12px;
+    height: 12px;
+    margin-left: -6px;
+    border-radius: 9999px;
+    box-sizing: border-box;
+  }
+  .line-stop-todo {
+    background: rgb(var(--c-panel));
+    border: 2px solid rgb(var(--c-line-strong));
+  }
+  .line-stop-done {
+    background: var(--line);
+    border: 2px solid var(--line);
+  }
+  .line-stop-current {
+    top: 1px;
+    width: 20px;
+    height: 20px;
+    margin-left: -10px;
+    background: var(--line);
+    border: 2px solid var(--line);
+    box-shadow: 0 0 0 3px rgb(var(--c-panel));
+  }
+  .line-stop-current::after {
+    content: '';
+    position: absolute;
+    inset: 4px;
+    border-radius: 9999px;
+    background: rgb(var(--c-panel));
+  }
+  .line-draw .line-stop-done,
+  .line-draw .line-stop-current {
+    animation: line-stop 0.3s ease-out both;
+    animation-delay: calc(0.2s + var(--i, 0) * 0.35s);
+  }
+  .line-labels {
+    position: relative;
+    height: 20px;
+    margin-top: 6px;
+    font-size: 0.8125rem;
+    line-height: 1.25rem;
+  }
+  .line-labels span {
+    position: absolute;
+    top: 0;
+    transform: translateX(-50%);
+    white-space: nowrap;
   }
 
   /*
@@ -76,7 +183,7 @@
     --lane-color: rgb(var(--c-line-strong));
   }
   .lane-fill {
-    --lane-color: rgb(var(--c-lane));
+    --lane-color: var(--lane-fill, rgb(var(--c-lane)));
     clip-path: inset(0 calc(100% - var(--progress, 0%)) 0 0);
   }
   .lane-draw .lane-fill {
@@ -94,6 +201,31 @@
   }
   .lane-vertical .lane-fill {
     clip-path: inset(0 0 calc(100% - var(--progress, 0%)) 0);
+  }
+
+  .animate-page-in {
+    animation: page-in 0.18s cubic-bezier(0.22, 0.7, 0.2, 1) both;
+  }
+  @keyframes page-in {
+    from { opacity: 0.85; transform: translateY(4px); }
+    to   { opacity: 1; transform: translateY(0);   }
+  }
+
+  @keyframes toast-drain {
+    from { width: 100%; }
+    to   { width: 0%;   }
+  }
+}
+
+@keyframes line-draw {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+}
+
+@keyframes line-stop {
+  from {
+    transform: scale(0);
   }
 }
 
@@ -161,13 +293,150 @@
   background: rgb(var(--c-faint));
 }
 
+/* Responsive touch scrolling for tables and overflow panels */
+.overflow-x-auto,
+.overflow-y-auto {
+  -webkit-overflow-scrolling: touch;
+}
+
+/* ============================================================================
+ * LEAFLET GIS MAPPING: THEME INTEGRATION & ACCESSIBILITY
+ * ============================================================================ */
+.leaflet-container {
+  font-family: inherit;
+  background-color: rgb(var(--c-sunken));
+}
+
+/* Dark mode cartographic tile inversion filter: transforms bright OpenStreetMap tiles
+ * into restrained, high-contrast dark asphalt cartography without extra external tile APIs */
+[data-theme='dark'] .leaflet-tile-pane {
+  filter: brightness(0.7) invert(1) contrast(1.15) hue-rotate(200deg) saturate(0.35);
+}
+
+/* High-contrast accessible Leaflet popups */
+.leaflet-popup-content-wrapper {
+  background: rgb(var(--c-panel)) !important;
+  color: rgb(var(--c-ink)) !important;
+  border: 1px solid rgb(var(--c-line-strong)) !important;
+  border-radius: 8px !important;
+  box-shadow: 0 10px 25px -5px rgb(var(--c-shadow) / 0.35) !important;
+}
+
+.leaflet-popup-tip {
+  background: rgb(var(--c-panel)) !important;
+  border: 1px solid rgb(var(--c-line-strong)) !important;
+}
+
+.leaflet-popup-content {
+  margin: 12px 14px !important;
+  line-height: 1.45 !important;
+  color: rgb(var(--c-ink)) !important;
+}
+
+.leaflet-container a.leaflet-popup-close-button {
+  color: rgb(var(--c-muted)) !important;
+  padding: 6px 8px 0 0 !important;
+  font-size: 18px !important;
+}
+
+.leaflet-container a.leaflet-popup-close-button:hover,
+.leaflet-container a.leaflet-popup-close-button:focus-visible {
+  color: rgb(var(--c-ink)) !important;
+  outline: none;
+}
+
+/* Leaflet Zoom and Toolbar Controls */
+.leaflet-bar {
+  border: 1px solid rgb(var(--c-line-strong)) !important;
+  border-radius: 6px !important;
+  overflow: hidden;
+  box-shadow: 0 2px 6px rgb(var(--c-shadow) / 0.15) !important;
+}
+
+.leaflet-bar a,
+.leaflet-bar a:hover {
+  background-color: rgb(var(--c-panel)) !important;
+  color: rgb(var(--c-ink)) !important;
+  border-bottom: 1px solid rgb(var(--c-line)) !important;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.leaflet-bar a:hover {
+  background-color: rgb(var(--c-sunken)) !important;
+  color: rgb(var(--c-brand-ink)) !important;
+}
+
+.leaflet-bar a.leaflet-disabled {
+  background-color: rgb(var(--c-sunken)) !important;
+  color: rgb(var(--c-faint)) !important;
+}
+
+.leaflet-control-attribution {
+  background: rgb(var(--c-panel) / 0.85) !important;
+  color: rgb(var(--c-muted)) !important;
+  border-top-left-radius: 4px;
+}
+
+.leaflet-control-attribution a {
+  color: rgb(var(--c-brand-ink)) !important;
+}
+
+/* Touch targets for mobile and coarse pointer devices (WCAG 2.5.5 / 2.5.8) */
+@media (pointer: coarse) {
+  button,
+  [role='button'],
+  input[type='button'],
+  input[type='submit'],
+  input[type='reset'],
+  a.btn,
+  select,
+  input:not([type='hidden']):not([type='checkbox']):not([type='radio']) {
+    min-height: 44px;
+  }
+}
+
+/* Prevent disorienting auto-zoom on mobile browsers when focusing inputs */
+@media (max-width: 640px) {
+  input:not([type='checkbox']):not([type='radio']),
+  select,
+  textarea {
+    font-size: 16px;
+  }
+}
+
+@keyframes shrinkWidth {
+  from {
+    width: 100%;
+  }
+  to {
+    width: 0%;
+  }
+}
+
+@keyframes toastSlideIn {
+  from {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.animate-toast-enter {
+  animation: toastSlideIn 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
+    animation-delay: 0ms !important;
     transition-duration: 0.01ms !important;
+    transition-delay: 0ms !important;
     scroll-behavior: auto !important;
   }
 }

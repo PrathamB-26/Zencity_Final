@@ -8,7 +8,7 @@ import React from 'react';
 export default class ErrorBoundary extends React.Component {
   constructor(props) {
     super(props);
-    this.state = { hasError: false, error: null };
+    this.state = { hasError: false, error: null, retryCount: 0 };
   }
 
   static getDerivedStateFromError(error) {
@@ -18,6 +18,10 @@ export default class ErrorBoundary extends React.Component {
   componentDidCatch(error, errorInfo) {
     console.error('ZenCity Application Crash caught by ErrorBoundary:', error, errorInfo);
   }
+
+  handleRetry = () => {
+    this.setState((prev) => ({ hasError: false, error: null, retryCount: prev.retryCount + 1 }));
+  };
 
   handleReload = () => {
     window.location.reload();
@@ -56,6 +60,14 @@ export default class ErrorBoundary extends React.Component {
             )}
 
             <div className="mt-6 flex flex-col sm:flex-row items-center justify-center gap-3">
+              <button
+                type="button"
+                onClick={this.handleRetry}
+                className="w-full sm:w-auto px-4 py-2 bg-warn-soft border border-warn-line
+                  hover:bg-warn-soft/80 text-warn-ink rounded-control text-xs font-semibold transition"
+              >
+                Try again
+              </button>
               <button
                 type="button"
                 onClick={this.handleReload}

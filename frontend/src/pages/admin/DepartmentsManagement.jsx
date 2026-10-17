@@ -4,8 +4,10 @@ import LoadingSkeleton from '../../components/LoadingSkeleton';
 import Button from '../../components/Button';
 import { useToast } from '../../context/ToastContext';
 import { HiBuildingOffice2, HiPlusCircle, HiXMark } from 'react-icons/hi2';
+import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 
 export default function DepartmentsManagement() {
+  useDocumentTitle('Departments');
   const toast = useToast();
   const [departments, setDepartments] = useState([]);
   const [loading, setLoading] = useState(true);

@@ -3,8 +3,10 @@ import { Link } from 'react-router-dom';
 import { authApi } from '../services/api';
 import Button from '../components/Button';
 import { HiEnvelope } from 'react-icons/hi2';
+import { useDocumentTitle } from '../hooks/useDocumentTitle';
 
 export default function ForgotPasswordPage() {
+  useDocumentTitle('Forgot Password');
   const [email, setEmail] = useState('');
   const [status, setStatus] = useState({ loading: false, success: false, message: '' });
 
@@ -39,7 +41,7 @@ export default function ForgotPasswordPage() {
   };
 
   return (
-    <div className="max-w-md mx-auto my-6 sm:my-12 bg-panel border border-line rounded-panel p-6 sm:p-8">
+    <div className="max-w-md mx-auto my-6 sm:my-12 bg-panel border border-line rounded-panel shadow-panel p-6 sm:p-8">
       <h1 className="font-display text-3xl font-bold text-ink">Reset your password</h1>
       <p className="text-muted mt-1.5">
         Enter the email you registered with and we will send you a reset link.
@@ -47,17 +49,18 @@ export default function ForgotPasswordPage() {
 
       {status.message && (
         <div
+          id="forgot-status"
           role={status.success ? 'status' : 'alert'}
           aria-live="polite"
           className={`mt-4 p-3 rounded-control text-sm font-medium border ${
- status.success ? 'bg-cleared-soft text-cleared-ink border-cleared-line' : 'bg-signal-soft text-signal-ink border-signal-line'
- }`}
+            status.success ? 'bg-cleared-soft text-cleared-ink border-cleared-line' : 'bg-signal-soft text-signal-ink border-signal-line'
+          }`}
         >
           {status.message}
         </div>
       )}
 
-      <form onSubmit={handleSubmit} className="mt-5 space-y-4">
+      <form onSubmit={handleSubmit} className="mt-5 space-y-4" noValidate>
         <div>
           <label className="block text-sm font-semibold text-ink mb-1.5" htmlFor="forgot-email">
             Email address
@@ -70,6 +73,8 @@ export default function ForgotPasswordPage() {
               id="forgot-email"
               type="email"
               required
+              aria-invalid={Boolean(status.message && !status.success)}
+              aria-describedby={status.message ? 'forgot-status' : undefined}
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="name@example.com"

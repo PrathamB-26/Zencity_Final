@@ -1,22 +1,34 @@
 import React from 'react';
+import {
+  HiClock,
+  HiUserPlus as HiUserCheck,
+  HiArrowPath,
+  HiCheckCircle,
+  HiArchiveBox,
+  HiXCircle,
+  HiMinusCircle,
+} from 'react-icons/hi2';
 
-// A status is a dot and a word. Colour carries the stage; the word keeps it readable without colour.
 const STATUS = {
-  SUBMITTED: { label: 'Submitted', tone: 'text-ink-soft' },
-  ASSIGNED: { label: 'Assigned', tone: 'text-brand-ink' },
-  IN_PROGRESS: { label: 'In progress', tone: 'text-warn-ink' },
-  RESOLVED: { label: 'Resolved', tone: 'text-cleared-ink' },
-  CLOSED: { label: 'Closed', tone: 'text-muted' },
-  REJECTED: { label: 'Rejected', tone: 'text-signal-ink' },
-  WITHDRAWN: { label: 'Withdrawn', tone: 'text-faint' },
+  SUBMITTED:   { label: 'Submitted',   Icon: HiClock,        tone: 'text-ink-soft',    bg: 'bg-sunken',       border: 'border-line-strong'    },
+  ASSIGNED:    { label: 'Assigned',    Icon: HiUserCheck,    tone: 'text-brand-ink',   bg: 'bg-brand-soft',   border: 'border-brand-line'     },
+  IN_PROGRESS: { label: 'In progress', Icon: HiArrowPath,    tone: 'text-warn-ink',    bg: 'bg-warn-soft',    border: 'border-warn-line'      },
+  RESOLVED:    { label: 'Resolved',    Icon: HiCheckCircle,  tone: 'text-cleared-ink', bg: 'bg-cleared-soft', border: 'border-cleared-line'   },
+  CLOSED:      { label: 'Closed',      Icon: HiArchiveBox,   tone: 'text-muted',       bg: 'bg-sunken',       border: 'border-line-strong'    },
+  REJECTED:    { label: 'Rejected',    Icon: HiXCircle,      tone: 'text-signal-ink',  bg: 'bg-signal-soft',  border: 'border-signal-line'    },
+  WITHDRAWN:   { label: 'Withdrawn',   Icon: HiMinusCircle,  tone: 'text-faint',       bg: '',                border: 'border-line'           },
 };
 
 export default function StatusBadge({ status }) {
-  const entry = STATUS[status] || { label: status, tone: 'text-ink-soft' };
+  const entry = STATUS[status] || { label: status, Icon: HiClock, tone: 'text-ink-soft', bg: '', border: 'border-line' };
+  const { Icon, label, tone, bg, border } = entry;
   return (
-    <span className={`inline-flex items-center gap-1.5 text-xs font-semibold whitespace-nowrap ${entry.tone}`}>
-      <span className="w-2 h-2 rounded-full bg-current" aria-hidden="true"></span>
-      {entry.label}
+    <span
+      className={`inline-flex items-center gap-1.5 text-xs font-semibold whitespace-nowrap
+        px-2.5 py-0.5 rounded-badge border tracking-tight ${tone} ${bg} ${border}`}
+    >
+      <Icon className="w-3.5 h-3.5 flex-shrink-0" aria-hidden="true" />
+      <span>{label}</span>
     </span>
   );
 }

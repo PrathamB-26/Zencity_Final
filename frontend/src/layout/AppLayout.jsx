@@ -1,5 +1,5 @@
 import React, { useState, useEffect, Suspense } from 'react';
-import { Outlet } from 'react-router-dom';
+import { Outlet, useLocation } from 'react-router-dom';
 import Navbar from './Navbar';
 import Sidebar from './Sidebar';
 import MobileDrawer from './MobileDrawer';
@@ -8,6 +8,7 @@ import ErrorBoundary from '../components/ErrorBoundary';
 import { useAuth } from '../context/AuthContext';
 
 export default function AppLayout() {
+  const location = useLocation();
   const { user } = useAuth();
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
   const [isOnline, setIsOnline] = useState(() => (typeof navigator !== 'undefined' ? navigator.onLine : true));
@@ -38,7 +39,7 @@ export default function AppLayout() {
           <svg className="w-4 h-4 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
           </svg>
-          <span>Offline mode: Your internet connection is currently unavailable. Changes will be synchronized when connection is restored.</span>
+          <span>You’re offline. Some actions may not work; check whether your submission reached ZenCity once connection is restored.</span>
         </div>
       )}
       
@@ -70,7 +71,9 @@ export default function AppLayout() {
                 </div>
               }
             >
-              <Outlet />
+              <div key={location.pathname} className="animate-page-in">
+                <Outlet />
+              </div>
             </Suspense>
           </ErrorBoundary>
           </div>

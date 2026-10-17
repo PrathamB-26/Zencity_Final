@@ -24,6 +24,7 @@ vi.mock('react-leaflet', () => ({
   TileLayer: () => <div data-testid="mock-tile" />,
   Marker: () => <div data-testid="mock-marker" />,
   useMapEvents: () => ({}),
+  useMap: () => ({ setView: vi.fn(), getZoom: () => 15 }),
 }));
 
 // Mock API services
@@ -82,9 +83,9 @@ describe('ReportProblem Form Validation', () => {
 
     await waitFor(() => expect(screen.getByText(/Potholes & Roads/i)).toBeInTheDocument());
 
-    const titleInput = screen.getByPlaceholderText(/Deep pothole causing two-wheeler/i);
-    const descInput = screen.getByPlaceholderText(/Provide exact landmarks/i);
-    const submitBtn = screen.getByRole('button', { name: /Submit Complaint/i });
+    const titleInput = screen.getByPlaceholderText(/Deep pothole outside the bus stop/i);
+    const descInput = screen.getByPlaceholderText(/How big is it/i);
+    const submitBtn = screen.getByRole('button', { name: /Send complaint/i });
 
     // Set title with less than 5 characters
     fireEvent.change(titleInput, { target: { value: 'Fix' } });
@@ -100,9 +101,9 @@ describe('ReportProblem Form Validation', () => {
 
     await waitFor(() => expect(screen.getByText(/Potholes & Roads/i)).toBeInTheDocument());
 
-    const titleInput = screen.getByPlaceholderText(/Deep pothole causing two-wheeler/i);
-    const descInput = screen.getByPlaceholderText(/Provide exact landmarks/i);
-    const submitBtn = screen.getByRole('button', { name: /Submit Complaint/i });
+    const titleInput = screen.getByPlaceholderText(/Deep pothole outside the bus stop/i);
+    const descInput = screen.getByPlaceholderText(/How big is it/i);
+    const submitBtn = screen.getByRole('button', { name: /Send complaint/i });
 
     fireEvent.change(titleInput, { target: { value: 'Deep Pothole on 5th Ave' } });
     fireEvent.change(descInput, { target: { value: 'Short' } });
@@ -117,7 +118,7 @@ describe('ReportProblem Form Validation', () => {
 
     await waitFor(() => expect(screen.getByText(/Potholes & Roads/i)).toBeInTheDocument());
 
-    const fileInput = screen.getByLabelText(/Upload photographic evidence/i);
+    const fileInput = screen.getByLabelText(/Choose a photo of the problem/i);
     const invalidFile = new File(['dummy content'], 'document.pdf', { type: 'application/pdf' });
 
     fireEvent.change(fileInput, { target: { files: [invalidFile] } });
@@ -137,9 +138,9 @@ describe('ReportProblem Form Validation', () => {
 
     await waitFor(() => expect(screen.getByText(/Potholes & Roads/i)).toBeInTheDocument());
 
-    const titleInput = screen.getByPlaceholderText(/Deep pothole causing two-wheeler/i);
-    const descInput = screen.getByPlaceholderText(/Provide exact landmarks/i);
-    const submitBtn = screen.getByRole('button', { name: /Submit Complaint/i });
+    const titleInput = screen.getByPlaceholderText(/Deep pothole outside the bus stop/i);
+    const descInput = screen.getByPlaceholderText(/How big is it/i);
+    const submitBtn = screen.getByRole('button', { name: /Send complaint/i });
 
     fireEvent.change(titleInput, { target: { value: 'Deep Pothole on 5th Ave' } });
     fireEvent.change(descInput, { target: { value: 'Dangerous road hazard right in front of municipal bus stop.' } });
