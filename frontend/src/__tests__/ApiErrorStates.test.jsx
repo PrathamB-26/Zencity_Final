@@ -1,5 +1,4 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import axios from 'axios';
 
 describe('API Interceptor Error States', () => {
   let originalLocation;
@@ -8,7 +7,7 @@ describe('API Interceptor Error States', () => {
     localStorage.clear();
     originalLocation = window.location;
     delete window.location;
-    window.location = { href: '' };
+    window.location = { href: '', pathname: '/citizen/dashboard' };
   });
 
   afterEach(() => {
@@ -49,6 +48,22 @@ describe('API Interceptor Error States', () => {
     expect(window.location.href).toBe('/login');
   });
 
+  it('clears the session but does not reload when a 401 arrives on the login page', async () => {
+    localStorage.setItem('zencity_token', 'expired-token');
+    window.location = { href: '', pathname: '/login' };
+    const { default: api } = await import('../services/api');
+
+    const responseErrorHandler = api.interceptors.response.handlers[0].rejected;
+    const error401 = {
+      config: { url: '/auth/me' },
+      response: { status: 401, data: { message: 'Invalid or expired session' } },
+    };
+
+    await expect(responseErrorHandler(error401)).rejects.toEqual(error401);
+    expect(localStorage.getItem('zencity_token')).toBeNull();
+    expect(window.location.href).toBe('');
+  });
+
   it('does not redirect on 401 login credential failure', async () => {
     const { default: api } = await import('../services/api');
 
@@ -81,5 +96,31 @@ describe('API Interceptor Error States', () => {
     };
     await expect(responseErrorHandler(error500)).rejects.toEqual(error500);
     expect(localStorage.getItem('zencity_token')).toBe('valid-officer-token');
+    expect(error500.userMessage).toBe('Database connection failed');
+  });
+
+  it('populates userMessage on rate limits, timeouts, and network disconnects', async () => {
+    const { default: api } = await import('../services/api');
+    const responseErrorHandler = api.interceptors.response.handlers[0].rejected;
+
+    const rateLimitError = {
+      config: { url: '/complaints' },
+      response: { status: 429, headers: { 'retry-after': '30' }, data: {} },
+    };
+    await expect(responseErrorHandler(rateLimitError)).rejects.toEqual(rateLimitError);
+    expect(rateLimitError.userMessage).toContain('Too many requests. Please try again in 30 seconds.');
+
+    const timeoutError = {
+      config: { url: '/analytics/full' },
+      code: 'ECONNABORTED',
+    };
+    await expect(responseErrorHandler(timeoutError)).rejects.toEqual(timeoutError);
+    expect(timeoutError.userMessage).toContain('Request timed out');
+
+    const networkError = {
+      config: { url: '/complaints' },
+    };
+    await expect(responseErrorHandler(networkError)).rejects.toEqual(networkError);
+    expect(networkError.userMessage).toContain('Network connection lost');
   });
 });

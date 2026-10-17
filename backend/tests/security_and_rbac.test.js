@@ -48,11 +48,22 @@ test('Security & Access Control - Authentication Guards', async (t) => {
     assert.equal(res.status, 401, 'Must reject unauthenticated officer list request with 401');
   });
 
-  await t.test('Tampered or invalid token returns HTTP 403', async () => {
+  await t.test('Tampered or invalid token returns HTTP 401', async () => {
     const res = await fetch(`${baseUrl}/api/complaints`, {
       headers: { Authorization: 'Bearer forged.token.signature' },
     });
-    assert.equal(res.status, 403, 'Must reject invalid token with 403');
+    assert.equal(res.status, 401, 'Must reject invalid token with 401 so the client re-authenticates');
+  });
+
+  await t.test('Expired token returns HTTP 401', async () => {
+    const expired = jwt.sign(
+      { userId: 14, role: 'CITIZEN', exp: Math.floor(Date.now() / 1000) - 60 },
+      JWT_SECRET
+    );
+    const res = await fetch(`${baseUrl}/api/complaints`, {
+      headers: { Authorization: `Bearer ${expired}` },
+    });
+    assert.equal(res.status, 401, 'Must reject expired token with 401 so the client re-authenticates');
   });
 
   await t.test('Citizen role is forbidden from accessing Admin analytics (RBAC check)', async () => {

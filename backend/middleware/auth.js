@@ -36,7 +36,8 @@ async function authenticateToken(req, res, next) {
 
   verifyToken(token, async (err, decodedUser) => {
     if (err) {
-      return res.status(403).json({
+      // 401 (not 403): the client must re-authenticate, and the SPA clears its session on 401.
+      return res.status(401).json({
         success: false,
         message: 'Invalid or expired session. Please sign in again.',
       });

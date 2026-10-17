@@ -32,7 +32,10 @@ api.interceptors.response.use(
       if (localStorage.getItem('zencity_token')) {
         localStorage.removeItem('zencity_token');
         localStorage.removeItem('zencity_user');
-        window.location.href = '/login';
+        // Avoid a reload loop when the 401 comes from a request made on the login page itself
+        if (window.location.pathname !== '/login') {
+          window.location.href = '/login';
+        }
       }
     }
     if (error.response && error.response.status === 429) {
@@ -42,6 +45,14 @@ api.interceptors.response.use(
         || (retryAfter
           ? `Too many requests. Please try again in ${retryAfter} seconds.`
           : 'Too many requests. Please wait a moment and try again.');
+    } else if (!error.response) {
+      if (error.code === 'ECONNABORTED') {
+        error.userMessage = 'Request timed out. Please check your connection and try again.';
+      } else {
+        error.userMessage = 'Network connection lost. Please check your internet connection.';
+      }
+    } else if (error.response.status >= 500) {
+      error.userMessage = error.response.data?.message || 'Municipal server error. Please try again shortly.';
     }
     return Promise.reject(error);
   }
@@ -79,6 +90,7 @@ export const complaintsApi = {
   }),
   list: (params) => api.get('/complaints', { params }),
   getById: (id) => api.get(`/complaints/${id}`),
+  getPublicDocket: (id) => api.get(`/complaints/public/${id}`),
   updateStatus: (id, payload) => api.patch(`/complaints/${id}/status`, payload),
   assign: (id, payload) => api.patch(`/complaints/${id}/assign`, payload),
   dispute: (id, payload) => api.post(`/complaints/${id}/dispute`, payload),
