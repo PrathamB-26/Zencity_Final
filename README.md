@@ -58,7 +58,7 @@ React Admin Dashboard (Interactive Recharts + Python Seaborn Toggle)
 
 ## 3. Demo Login Credentials
 
-All seed accounts share the default password: **`password123`** (demo data only; never deploy with these accounts, and note that new passwords must be at least 8 characters).
+All seed accounts share the default password: **`password123`** (demo data only; never deploy with these accounts, and note that new passwords must be at least 8 characters). The seed is loaded by the manual `psql` setup below, by `docker-compose.dev.yml`, and by the Render demo blueprint; the production compose files do not load it (create an admin with `npm run create-admin`, see [DEPLOYMENT.md](DEPLOYMENT.md)).
 
 | Role | Email Address | Password | Access Scope |
 | :--- | :--- | :--- | :--- |
@@ -165,7 +165,11 @@ docker compose up -d --build
 
 # 3. Verify healthy status across all containers
 docker compose ps
+
+# 4. Create the first administrator (the production stack starts without demo data)
+docker compose exec -e ADMIN_EMAIL=ops@city.gov -e ADMIN_PASSWORD='<12+ characters>' backend npm run create-admin
 ```
+For a local stack with the demo dataset and `password123` accounts, use `docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d --build` on a fresh volume instead.
 The application will be accessible at:
 - **Web Application:** `http://localhost:80`
 - **Backend API:** `http://localhost:5000/api`
@@ -235,9 +239,10 @@ The Python module executes statistical analysis on PostgreSQL complaint data and
 
 For the complete threat model, defense-in-depth architecture, and vulnerability reporting procedures, refer to [**SECURITY.md**](SECURITY.md).
 
-- **Stateful Revocation & Session Defense:** Stateless JWT authentication paired with an authoritative PostgreSQL revocation table (`token_blacklist`), instant logout invalidation, active-account guards on every request, and single-use SHA-256 hashed reset tokens with 1-hour expiration.
+- **Stateful Revocation & Session Defense:** Stateless JWT authentication paired with PostgreSQL revocation tables (`revoked_tokens`, `user_session_revocations`), instant logout invalidation, active-account guards on every request, and single-use SHA-256 hashed reset tokens with a 15-minute expiry. Invalid or expired tokens get HTTP 401, which signs the browser out.
+- **Public Tracking Without Enumeration:** Unauthenticated status lookups use a random 12-character tracking code issued at filing (`GET /api/complaints/public/:code`), never the sequential complaint number, and return status-level fields only (no description, photo, location, officer or remarks).
 - **Zero-Trust Input & Database Hardening:** 100% parameterized SQL queries using `pg.Pool`, strict UUID and coordinate validations, zero shell interpolation (`execFile` with argument vectors), and magic-byte MIME inspection on photo uploads.
-- **Perimeter & Infrastructure Controls:** Hardened Helmet security headers, dual-tier rate limiting (200 req/15 min general, 5 req/15 min auth), strict private proxy trust (`loopback, linklocal, uniquelocal`), and non-root container user sandboxing (`node`, `appuser`).
+- **Perimeter & Infrastructure Controls:** Hardened Helmet security headers, dual-tier rate limiting (200 req/15 min general, 10 failed logins/15 min), strict private proxy trust (`loopback, linklocal, uniquelocal`), and non-root container user sandboxing (`node`, `appuser`).
 
 ---
 
@@ -269,6 +274,7 @@ For the complete threat model, defense-in-depth architecture, and vulnerability 
 - **Answer:** Interactive Swagger UI documentation is available when running the backend in development at [**http://localhost:5000/api/docs**](http://localhost:5000/api/docs). The raw OpenAPI 3.0 specification is available at [**http://localhost:5000/api/docs.json**](http://localhost:5000/api/docs.json).
 
 Key API endpoints include:
+- `GET /api/complaints/public/:code` — Public status lookup by tracking code (no auth)
 - `PATCH /api/complaints/:id` — Edit a SUBMITTED complaint (citizen owner or admin)
 - `POST /api/complaints/:id/withdraw` — Withdraw a complaint (citizen owner only)
 - `GET /api/notifications/unread-count` — Lightweight badge count endpoint

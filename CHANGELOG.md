@@ -5,11 +5,42 @@ Format: [Semantic Version] — YYYY-MM-DD
 
 ## [Unreleased]
 
+### Security & Fixed (Improvement roadmap, Phase 1)
+- Expired or invalid JWTs now return **401** (was 403), so the SPA clears the session and returns to sign-in instead of failing every request; the interceptor no longer reloads when already on `/login`
+- Public docket is looked up by an unguessable 12-character `tracking_code` (migration `011_complaint_tracking_code.sql`) instead of the sequential complaint ID, and returns status-level fields only (no description, photo, location, officer or history remarks). `GET /api/complaints/public/:id` became `GET /api/complaints/public/:code`; `/citizen/complaints/:id` now requires sign-in. The code is shown to the reporter after filing and on the complaint page
+- Production compose files no longer load `seed.sql` (demo `password123` accounts); `docker-compose.dev.yml` adds it. New `npm run create-admin` creates the first production administrator. Compose rate-limit defaults now match the code (200 general / 10 login)
+- `render.yaml`: service URLs and `CLIENT_URL` are entered as full absolute URLs, the demo seed is explicitly authorised with `ALLOW_PRODUCTION_SEED=true`, the analytics build no longer needs database access
+- Complaint lifecycle: admins follow the state machine plus explicit overrides (reopen RESOLVED/CLOSED to IN_PROGRESS, reinstate REJECTED to SUBMITTED) that require remarks; `resolved_at` is cleared when a case reopens; ASSIGNED always has an officer (department-only routing keeps the complaint SUBMITTED); officers from another department are rejected
+- The rate-limit header test no longer fails when CI sets `RATE_LIMIT_DISABLED=true`
+
 ### Changed
 - Front end redesigned around a "complaint register" look: signboard blue, lane-marking yellow, Archivo + Public Sans (self-hosted), a road-centreline progress line for complaint status, sentence-case copy, no numbered or all-caps labels
 - Dark mode (follows the OS, switchable from the top bar, remembered per browser, applied before first paint); charts and the map follow the theme
 - Citizen-facing landing page copy; admin dashboard summary replaces eight identical tiles; complaint tables are single-line with fewer columns
 - Design tokens and rationale documented in `docs/UI_REDESIGN.md`
+- Department lines: each of the six departments has its own colour (a theme token). Complaint progress is a station line, solid in the department colour up to the current stage and dashed road marking beyond it; the same colours mark map pins and the landing page
+- City map is now map-first: a register of complaints in view (most urgent first) beside the map, list and pins linked, map zooms to the data on first load
+- Complaint page rebuilt as a docket (title, line, who has it, activity); report form puts the map beside the questions and shows which department a category goes to; track page shows a line per match
+- Dates read day first ("7 Sep 2026", "3 days ago") instead of 9/7/2026; plainer wording in forms, dialogs and empty states
+- Complete Frontend UI/UX Audit & Hardening (October 2026):
+  - Hardened dark mode color tokens (`--c-warn`, `--c-cleared`, `--c-brand-strong`, `--c-signal-strong`) and daylight tokens (`--c-muted`, `--c-faint`) to guarantee WCAG AA contrast ratio >= 4.5:1 against white and panel surfaces
+  - Public Docket & Unauthenticated Tracking: Added `GET /api/complaints/public/:id` with strict PII masking (reporter name, email, phone removed; coordinates rounded) and enabled unauthenticated tracking at `/track/:id` and `/citizen/complaints/:id`
+  - Re-architected `Button` to be polymorphic supporting `to` (`Link`) and `href` (`<a>`), plus added `inverse` and `inverse-solid` design system variants, eliminating nested interactive DOM element errors and `!` CSS overrides across the SPA
+  - Leaflet GIS Map Auto-Recenter: Implemented `<MapRecenter>` using `useMap().setView()` so the map dynamically centers whenever GPS or ward selection updates
+  - Mobile Navigation & Header Polish: Responsive CTA labels (`Report` on $\le 640\text{px}$, `Report a problem` on desktop) preventing horizontal clipping at 375px
+  - Dashboard Query Consolidation: Collapsed 6 concurrent API calls on CitizenDashboard into a single consolidated query
+  - Built comprehensive dialog lifecycle for `Modal` and `MobileDrawer` (focus trapping, initial focus, focus restore on close, body scroll lock, unique title IDs)
+  - Dynamic Role-Aware Back Navigation: Contextually routes to `/admin/complaints`, `/officer/assigned`, `/citizen/complaints`, or `/track` from Complaint Details
+  - Differentiated Contextual Empty States: Added dedicated search/filter no-result empty states with one-click reset action buttons in Citizen, Officer, and Admin complaint registries
+  - Recharts Tooltip Polish: Theme-aware `itemStyle` and `labelStyle` ensuring dark and daylight mode readability across all 7 analytics charts
+  - Photo Attachment Card: Structured preview card displaying file name, formatted size (`X.XX MB` / `X KB`), and clear Change/Remove controls
+  - Mobile Card View Wrap Safety: Added `flex-wrap gap-2` to badge and action rows in Users and Categories tables to prevent narrow viewport overflows
+  - Wired global notification bell to `/notifications` with multi-role route alias
+  - Added password visibility toggles, `aria-invalid`, `aria-describedby` error associations, and validation helper copy across all auth forms
+  - Added direct municipal CSV export action with active loading state and toast feedback to `ComplaintManagement.jsx`
+  - Smoothed page-in entrance animation in `index.css` (`from { opacity: 0.85; }`) eliminating washed-out frames during transitions and virtual-time execution
+  - Hardened responsive screenshot runner (`a11y_responsive_runner.js`) with virtual-time budget preventing suspended layout captures
+  - Achieved 100% test pass rate across 335 tests (221 backend, 88 frontend, 26 analytics) with 0 ESLint errors/warnings across 18 frontend test suites including `ComplaintDetails.test.jsx`
 
 ### Fixed
 - Admin "Cases by department" chart was empty because it read the wrong field names

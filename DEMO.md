@@ -20,6 +20,7 @@ Welcome to the **ZenCity** smart municipal complaint management and data analyti
 3. **Complaint Tracking & Timeline:**
    - Observe the 5-stage visual lifecycle stepper (**SUBMITTED → ASSIGNED → IN_PROGRESS → RESOLVED → CLOSED**).
    - Note the calculated SLA resolution target deadline.
+   - Copy the 12-character **tracking code** shown after submitting (also on the complaint page). Open **Track a complaint** in a private window and enter it: anyone with the code sees the status and timeline, but not the description, photo, location or remarks.
 4. **Notifications & Recourse:**
    - Click **Notifications** in the sidebar to see instant confirmation: *"Your complaint #... has been submitted."*
    - Once marked resolved, rate field work or click **"Dispute this resolution"** to reopen for supervisor review.
@@ -53,7 +54,7 @@ Welcome to the **ZenCity** smart municipal complaint management and data analyti
      - 🟢 **Medium Priority**
      - ⚪ **Low Priority**
 4. **Administrative Triage & Work Allocation:**
-   - Open a pending `SUBMITTED` complaint and assign it to an administrative department and available field officer.
+   - Open a pending `SUBMITTED` complaint and assign it to an administrative department and available field officer. Choosing only a department routes it there but keeps it `SUBMITTED` until an officer is picked.
 5. **Raw Data Export & Analytics:**
    - Navigate to **"Reports & Analytics"**.
    - Select date filters and click **"Export CSV"** to stream comprehensive raw datasets.
