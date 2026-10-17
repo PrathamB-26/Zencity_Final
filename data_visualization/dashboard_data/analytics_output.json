@@ -1,109 +1,109 @@
 {
-  "generated_at": "2026-10-13T19:09:14.230621",
-  "data_source": "seed_sql_parser",
+  "generated_at": "2026-10-14T21:17:00.362863",
+  "data_source": "postgresql",
   "kpis": {
-    "total_complaints": 1100,
-    "pending_complaints": 242,
-    "resolved_complaints": 651,
-    "in_progress_complaints": 122,
+    "total_complaints": 1273,
+    "pending_complaints": 328,
+    "resolved_complaints": 737,
+    "in_progress_complaints": 123,
     "rejected_complaints": 85,
-    "resolution_rate": 59.2,
-    "average_resolution_time_days": 2.17,
-    "average_resolution_time_hours": 52.1,
-    "average_citizen_rating": 4.08,
-    "overdue_complaints": 364
+    "resolution_rate": 57.9,
+    "average_resolution_time_days": 4.46,
+    "average_resolution_time_hours": 107.1,
+    "average_citizen_rating": 4.21,
+    "overdue_complaints": 366
   },
   "category_statistics": {
     "most_common": {
-      "category_name": "Waterlogging",
-      "count": 124,
-      "percentage": 11.27
+      "category_name": "Pothole",
+      "count": 249,
+      "percentage": 19.56
     },
     "least_common": {
       "category_name": "Stray Animals",
       "count": 50,
-      "percentage": 4.55
+      "percentage": 3.93
     },
     "category_breakdown": [
       {
-        "category_name": "Waterlogging",
-        "count": 124,
-        "percentage": 11.27
+        "category_name": "Pothole",
+        "count": 249,
+        "percentage": 19.56
       },
       {
-        "category_name": "Pothole",
-        "count": 108,
-        "percentage": 9.82
+        "category_name": "Damaged Road",
+        "count": 130,
+        "percentage": 10.21
+      },
+      {
+        "category_name": "Waterlogging",
+        "count": 124,
+        "percentage": 9.74
       },
       {
         "category_name": "Water Leakage",
         "count": 107,
-        "percentage": 9.73
-      },
-      {
-        "category_name": "Damaged Road",
-        "count": 98,
-        "percentage": 8.91
+        "percentage": 8.41
       },
       {
         "category_name": "Drainage Blockage",
         "count": 95,
-        "percentage": 8.64
+        "percentage": 7.46
       },
       {
         "category_name": "Traffic Signal",
         "count": 71,
-        "percentage": 6.45
+        "percentage": 5.58
       },
       {
         "category_name": "Fallen Tree",
         "count": 70,
-        "percentage": 6.36
+        "percentage": 5.5
       },
       {
         "category_name": "Damaged Footpath",
         "count": 69,
-        "percentage": 6.27
+        "percentage": 5.42
       },
       {
         "category_name": "Other Civic Problems",
         "count": 68,
-        "percentage": 6.18
+        "percentage": 5.34
       },
       {
         "category_name": "Overflowing Garbage Bin",
         "count": 67,
-        "percentage": 6.09
+        "percentage": 5.26
       },
       {
         "category_name": "Water Supply Interruption",
         "count": 60,
-        "percentage": 5.45
+        "percentage": 4.71
       },
       {
         "category_name": "Garbage Not Collected",
         "count": 57,
-        "percentage": 5.18
+        "percentage": 4.48
       },
       {
         "category_name": "Street Light Not Working",
         "count": 56,
-        "percentage": 5.09
+        "percentage": 4.4
       },
       {
         "category_name": "Stray Animals",
         "count": 50,
-        "percentage": 4.55
+        "percentage": 3.93
       }
     ],
     "group_breakdown": [
       {
-        "group": "Water and Drainage",
-        "count": 386
+        "group": "Infrastructure",
+        "count": 519
       },
       {
-        "group": "Infrastructure",
-        "count": 346
+        "group": "Water and Drainage",
+        "count": 386
       },
       {
         "group": "Waste Management",
@@ -169,14 +169,14 @@
       },
       {
         "created_month": "2025-06",
-        "total_complaints": 55,
-        "resolved_complaints": 32,
+        "total_complaints": 57,
+        "resolved_complaints": 33,
         "partial": false
       },
       {
         "created_month": "2025-07",
-        "total_complaints": 53,
-        "resolved_complaints": 36,
+        "total_complaints": 51,
+        "resolved_complaints": 35,
         "partial": false
       },
       {
@@ -187,14 +187,14 @@
       },
       {
         "created_month": "2025-09",
-        "total_complaints": 44,
-        "resolved_complaints": 21,
+        "total_complaints": 45,
+        "resolved_complaints": 22,
         "partial": false
       },
       {
         "created_month": "2025-10",
-        "total_complaints": 51,
-        "resolved_complaints": 32,
+        "total_complaints": 50,
+        "resolved_complaints": 31,
         "partial": false
       },
       {
@@ -217,31 +217,31 @@
       },
       {
         "created_month": "2026-02",
-        "total_complaints": 43,
-        "resolved_complaints": 24,
+        "total_complaints": 44,
+        "resolved_complaints": 25,
         "partial": false
       },
       {
         "created_month": "2026-03",
         "total_complaints": 40,
-        "resolved_complaints": 23,
+        "resolved_complaints": 22,
         "partial": false
       },
       {
         "created_month": "2026-04",
-        "total_complaints": 37,
+        "total_complaints": 36,
         "resolved_complaints": 20,
         "partial": false
       },
       {
         "created_month": "2026-05",
-        "total_complaints": 56,
+        "total_complaints": 57,
         "resolved_complaints": 37,
         "partial": false
       },
       {
         "created_month": "2026-06",
-        "total_complaints": 59,
+        "total_complaints": 58,
         "resolved_complaints": 37,
         "partial": false
       },
@@ -259,30 +259,48 @@
       },
       {
         "created_month": "2026-09",
-        "total_complaints": 60,
+        "total_complaints": 61,
         "resolved_complaints": 32,
         "partial": false
       },
       {
         "created_month": "2026-10",
-        "total_complaints": 4,
-        "resolved_complaints": 1,
+        "total_complaints": 176,
+        "resolved_complaints": 87,
         "partial": true
       }
     ],
     "partial_months": [
       "2026-10"
     ],
-    "trend_slope": 0.34,
+    "trend_slope": 0.35,
     "trend_direction": "stable",
     "rising_categories": [
-      "Damaged Footpath",
-      "Garbage Not Collected",
-      "Fallen Tree"
+      "Pothole",
+      "Damaged Road",
+      "Damaged Footpath"
     ]
   },
   "ward_statistics": {
     "ward_breakdown": [
+      {
+        "ward_id": 1,
+        "ward_name": "Ward 1 - Central Market",
+        "zone": "Central Zone",
+        "total_complaints": 225,
+        "resolved_count": 137,
+        "unresolved_count": 81,
+        "unresolved_rate": 36.0
+      },
+      {
+        "ward_id": 2,
+        "ward_name": "Ward 2 - Riverside North",
+        "zone": "North Zone",
+        "total_complaints": 118,
+        "resolved_count": 47,
+        "unresolved_count": 64,
+        "unresolved_rate": 54.2
+      },
       {
         "ward_id": 11,
         "ward_name": "Ward 11 - University Heights",
@@ -356,15 +374,6 @@
         "unresolved_rate": 29.5
       },
       {
-        "ward_id": 2,
-        "ward_name": "Ward 2 - Riverside North",
-        "zone": "North Zone",
-        "total_complaints": 86,
-        "resolved_count": 47,
-        "unresolved_count": 32,
-        "unresolved_rate": 37.2
-      },
-      {
         "ward_id": 12,
         "ward_name": "Ward 12 - Eastern Suburbs",
         "zone": "East Zone",
@@ -372,15 +381,6 @@
         "resolved_count": 44,
         "unresolved_count": 34,
         "unresolved_rate": 40.0
-      },
-      {
-        "ward_id": 1,
-        "ward_name": "Ward 1 - Central Market",
-        "zone": "Central Zone",
-        "total_complaints": 84,
-        "resolved_count": 51,
-        "unresolved_count": 26,
-        "unresolved_rate": 31.0
       },
       {
         "ward_id": 6,
@@ -393,28 +393,28 @@
       }
     ],
     "most_problematic_ward": {
-      "ward_id": 11,
-      "ward_name": "Ward 11 - University Heights",
-      "zone": "West Zone",
-      "total_complaints": 109,
-      "resolved_count": 69,
-      "unresolved_count": 35,
-      "unresolved_rate": 32.1
+      "ward_id": 1,
+      "ward_name": "Ward 1 - Central Market",
+      "zone": "Central Zone",
+      "total_complaints": 225,
+      "resolved_count": 137,
+      "unresolved_count": 81,
+      "unresolved_rate": 36.0
     },
     "highest_unresolved_ward": {
-      "ward_id": 12,
-      "ward_name": "Ward 12 - Eastern Suburbs",
-      "zone": "East Zone",
-      "total_complaints": 85,
-      "resolved_count": 44,
-      "unresolved_count": 34,
-      "unresolved_rate": 40.0
+      "ward_id": 2,
+      "ward_name": "Ward 2 - Riverside North",
+      "zone": "North Zone",
+      "total_complaints": 118,
+      "resolved_count": 47,
+      "unresolved_count": 64,
+      "unresolved_rate": 54.2
     },
     "primary_issues": [
       {
         "ward_name": "Ward 1 - Central Market",
-        "primary_category": "Waterlogging",
-        "count": 12
+        "primary_category": "Pothole",
+        "count": 148
       },
       {
         "ward_name": "Ward 10 - Metro Junction",
@@ -433,8 +433,8 @@
       },
       {
         "ward_name": "Ward 2 - Riverside North",
-        "primary_category": "Water Leakage",
-        "count": 11
+        "primary_category": "Damaged Road",
+        "count": 40
       },
       {
         "ward_name": "Ward 3 - Green Meadows",
@@ -512,7 +512,7 @@
           2,
           6,
           4,
-          7,
+          148,
           3,
           6,
           3,
@@ -570,7 +570,7 @@
         ],
         [
           7,
-          8,
+          40,
           6,
           4,
           5,
@@ -704,13 +704,13 @@
       {
         "department_id": 1,
         "department_name": "Road Department",
-        "total_assigned": 414,
-        "resolved_count": 256,
-        "in_progress_count": 44,
-        "pending_count": 89,
-        "avg_res_days": 3.49,
-        "avg_rating": 4.19,
-        "resolution_rate": 61.8
+        "total_assigned": 587,
+        "resolved_count": 342,
+        "in_progress_count": 45,
+        "pending_count": 175,
+        "avg_res_days": 5.52,
+        "avg_rating": 4.42,
+        "resolution_rate": 58.3
       },
       {
         "department_id": 5,
@@ -719,7 +719,7 @@
         "resolved_count": 121,
         "in_progress_count": 25,
         "pending_count": 49,
-        "avg_res_days": 2.07,
+        "avg_res_days": 2.39,
         "avg_rating": 4.06,
         "resolution_rate": 55.3
       },
@@ -741,7 +741,7 @@
         "resolved_count": 94,
         "in_progress_count": 28,
         "pending_count": 33,
-        "avg_res_days": 1.04,
+        "avg_res_days": 2.2,
         "avg_rating": 3.92,
         "resolution_rate": 56.3
       },
@@ -752,7 +752,7 @@
         "resolved_count": 47,
         "in_progress_count": 5,
         "pending_count": 9,
-        "avg_res_days": 1.26,
+        "avg_res_days": 5.12,
         "avg_rating": 4.08,
         "resolution_rate": 67.1
       },
@@ -763,110 +763,110 @@
         "resolved_count": 27,
         "in_progress_count": 4,
         "pending_count": 18,
-        "avg_res_days": 0.82,
+        "avg_res_days": 21.28,
         "avg_rating": 4.0,
         "resolution_rate": 48.2
       }
     ],
     "fastest_department": {
-      "department_id": 3,
-      "department_name": "Electricity Department",
-      "total_assigned": 56,
-      "resolved_count": 27,
-      "in_progress_count": 4,
-      "pending_count": 18,
-      "avg_res_days": 0.82,
-      "avg_rating": 4.0,
-      "resolution_rate": 48.2
+      "department_id": 4,
+      "department_name": "Waste Management",
+      "total_assigned": 174,
+      "resolved_count": 106,
+      "in_progress_count": 16,
+      "pending_count": 44,
+      "avg_res_days": 0.86,
+      "avg_rating": 4.02,
+      "resolution_rate": 60.9
     },
     "highest_workload_department": {
       "department_id": 1,
       "department_name": "Road Department",
-      "total_assigned": 414,
-      "resolved_count": 256,
-      "in_progress_count": 44,
-      "pending_count": 89,
-      "avg_res_days": 3.49,
-      "avg_rating": 4.19,
-      "resolution_rate": 61.8
+      "total_assigned": 587,
+      "resolved_count": 342,
+      "in_progress_count": 45,
+      "pending_count": 175,
+      "avg_res_days": 5.52,
+      "avg_rating": 4.42,
+      "resolution_rate": 58.3
     }
   },
   "resolution_statistics": {
     "status_distribution": [
       {
         "status": "RESOLVED",
-        "count": 430
+        "count": 431
       },
       {
         "status": "CLOSED",
-        "count": 221
+        "count": 306
       },
       {
         "status": "SUBMITTED",
-        "count": 127
-      },
-      {
-        "status": "IN_PROGRESS",
-        "count": 122
+        "count": 168
       },
       {
         "status": "ASSIGNED",
-        "count": 115
+        "count": 160
+      },
+      {
+        "status": "IN_PROGRESS",
+        "count": 123
       },
       {
         "status": "REJECTED",
         "count": 85
       }
     ],
-    "avg_resolution_hours": 52.1,
-    "avg_resolution_days": 2.17,
-    "min_resolution_hours": 3.0,
-    "max_resolution_hours": 560.0,
-    "pct_resolved_24h": 37.3,
-    "pct_resolved_48h": 65.0,
-    "overdue_count": 364,
+    "avg_resolution_hours": 107.1,
+    "avg_resolution_days": 4.46,
+    "min_resolution_hours": 0.0,
+    "max_resolution_hours": 13262.7,
+    "pct_resolved_24h": 44.1,
+    "pct_resolved_48h": 68.2,
+    "overdue_count": 366,
     "priority_resolution_hours": {
-      "CRITICAL": 38.5,
-      "HIGH": 40.9,
+      "CRITICAL": 223.2,
+      "HIGH": 71.2,
       "LOW": 80.9,
-      "MEDIUM": 62.5
+      "MEDIUM": 66.5
     },
     "box_plot_data": [
       {
         "department": "Drainage",
         "q25": 1.04,
         "median": 1.75,
-        "q75": 2.38,
+        "q75": 2.5,
         "lower_whisker": 0.38,
-        "upper_whisker": 4.38,
-        "outliers_count": 5
+        "upper_whisker": 4.69,
+        "outliers_count": 6
       },
       {
         "department": "Electricity",
-        "q25": 0.42,
-        "median": 0.58,
-        "q75": 0.92,
+        "q25": 0.44,
+        "median": 0.62,
+        "q75": 0.94,
         "lower_whisker": 0.21,
-        "upper_whisker": 1.67,
-        "outliers_count": 1
+        "upper_whisker": 1.69,
+        "outliers_count": 2
       },
       {
         "department": "Environment",
         "q25": 0.65,
         "median": 1.08,
-        "q75": 1.35,
+        "q75": 1.4,
         "lower_whisker": 0.25,
-        "upper_whisker": 2.42,
-        "outliers_count": 1
+        "upper_whisker": 2.52,
+        "outliers_count": 2
       },
       {
         "department": "Road",
-        "q25": 1.71,
-        "median": 2.62,
-        "q75": 4.05,
-        "lower_whisker": 0.54,
-        "upper_whisker": 7.57,
-        "outliers_count": 12
+        "q25": 0.14,
+        "median": 2.0,
+        "q75": 3.71,
+        "lower_whisker": 0.0,
+        "upper_whisker": 9.07,
+        "outliers_count": 16
       },
       {
         "department": "Waste Management",
@@ -881,26 +881,26 @@
         "department": "Water",
         "q25": 0.5,
         "median": 0.79,
-        "q75": 1.12,
+        "q75": 1.16,
         "lower_whisker": 0.21,
-        "upper_whisker": 2.06,
-        "outliers_count": 3
+        "upper_whisker": 2.14,
+        "outliers_count": 4
       }
     ],
-    "correlation_volume_resolution": 0.47,
+    "correlation_volume_resolution": -0.22,
     "correlation_n": 12,
-    "correlation_p_value": 0.1253,
+    "correlation_p_value": 0.4871,
     "correlation_significant": false,
     "scatter_points": [
       {
         "ward_name": "Ward 1 - Central Market",
-        "volume": 84,
-        "avg_res_days": 2.142156862745098
+        "volume": 225,
+        "avg_res_days": 2.1191558895704077
       },
       {
         "ward_name": "Ward 10 - Metro Junction",
         "volume": 90,
-        "avg_res_days": 2.3725961538461537
+        "avg_res_days": 4.455633069565972
       },
       {
         "ward_name": "Ward 11 - University Heights",
@@ -910,32 +910,32 @@
       {
         "ward_name": "Ward 12 - Eastern Suburbs",
         "volume": 85,
-        "avg_res_days": 1.6060606060606062
+        "avg_res_days": 5.051399345409828
       },
       {
         "ward_name": "Ward 2 - Riverside North",
-        "volume": 86,
+        "volume": 118,
         "avg_res_days": 1.8980496453900708
       },
       {
         "ward_name": "Ward 3 - Green Meadows",
         "volume": 89,
-        "avg_res_days": 1.873397435897436
+        "avg_res_days": 2.5136968760556893
       },
       {
         "ward_name": "Ward 4 - Tech Corridor",
         "volume": 98,
-        "avg_res_days": 2.30530303030303
+        "avg_res_days": 10.765589153555977
       },
       {
         "ward_name": "Ward 5 - Industrial Belt",
         "volume": 95,
-        "avg_res_days": 2.598611111111111
+        "avg_res_days": 11.805320034671684
       },
       {
         "ward_name": "Ward 6 - Airport Boulevard",
         "volume": 83,
-        "avg_res_days": 2.4121376811594204
+        "avg_res_days": 3.2400482459908413
       },
       {
         "ward_name": "Ward 7 - Heritage Quarter",
@@ -945,7 +945,7 @@
       {
         "ward_name": "Ward 8 - South Ridge",
         "volume": 101,
-        "avg_res_days": 1.7595628415300546
+        "avg_res_days": 7.42505840690422
       },
       {
         "ward_name": "Ward 9 - Lake District",
@@ -955,40 +955,40 @@
     ]
   },
   "feedback_statistics": {
-    "total_feedbacks": 523,
-    "average_rating": 4.08,
+    "total_feedbacks": 608,
+    "average_rating": 4.21,
     "rating_distribution": [
       {
         "rating": 5.0,
-        "count": 237,
-        "percentage": 45.3
+        "count": 322,
+        "percentage": 53.0
       },
       {
         "rating": 4.0,
         "count": 167,
-        "percentage": 31.9
+        "percentage": 27.5
       },
       {
         "rating": 3.0,
         "count": 71,
-        "percentage": 13.6
+        "percentage": 11.7
       },
       {
         "rating": 2.0,
         "count": 22,
-        "percentage": 4.2
+        "percentage": 3.6
       },
       {
         "rating": 1.0,
         "count": 26,
-        "percentage": 5.0
+        "percentage": 4.3
       }
     ],
     "department_ratings": [
       {
         "department_name": "Road Department",
-        "avg_rating": 4.19,
-        "feedback_count": 210
+        "avg_rating": 4.42,
+        "feedback_count": 295
       },
       {
         "department_name": "Environment Department",
@@ -1019,8 +1019,8 @@
     "category_ratings": [
       {
         "category_name": "Pothole",
-        "avg_rating": 4.33,
-        "feedback_count": 55
+        "avg_rating": 4.74,
+        "feedback_count": 140
       },
       {
         "category_name": "Damaged Road",
