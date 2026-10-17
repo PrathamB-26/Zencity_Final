@@ -109,7 +109,7 @@ Follow these step-by-step instructions to run ZenCity on your local machine:
    ```
    *The backend will run at **http://localhost:5000/api**.*
    *Interactive Swagger API documentation is available at **http://localhost:5000/api/docs** (OpenAPI 3.0 spec at `/api/docs.json`).*
-   *(ZenCity includes a resilient fallback parser: if your PostgreSQL server is not running during initial UI evaluation, the backend seamlessly loads seed data in-memory without crashing).*
+   *PostgreSQL is required: while it is unreachable, `/health` reports unhealthy and API routes answer 503 until it is back.*
 
 ### Step 3: Python Analytics & Visualization Module
 1. Navigate to `data_visualization/`:
@@ -202,7 +202,7 @@ For full production operations, security checklist, automated database backups, 
 
 Beyond minimal CRUD designs, ZenCity incorporates intentional columns required for realistic municipal operations:
 
-- **`assigned_officer_id` (FK to `users`)**: Allows dispatching individual field engineers to cases. Officers only see tickets assigned to them.
+- **`assigned_officer_id` (FK to `users`)**: Allows dispatching individual field engineers to cases. Officers can open complaints assigned to them or routed to their department (their work queue lists only their own cases; `?assigned=all` widens it), and only the assigned officer sees the reporter's contact details.
 - **`due_date` (`TIMESTAMP WITH TIME ZONE`)**: Computed based on complaint priority SLAs (Critical: 24h, High: 48h, Medium: 96h, Low: 168h). Used by PostgreSQL views and Python for overdue detection.
 - **`users.department_id` (FK to `departments`)**: Associates municipal staff with their operational division (e.g. Road, Water, Electricity).
 - **`location_text` (`VARCHAR(255)`)**: Stores local landmark details alongside raw decimal coordinates.

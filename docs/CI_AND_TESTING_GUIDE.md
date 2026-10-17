@@ -138,4 +138,4 @@ To guarantee deterministic test execution across Windows, Linux, macOS, Docker c
 2. **SQLAlchemy Connection Pre-Ping:** `create_engine(..., pool_pre_ping=True)` ensures stale connections are recycled before executing analytical queries.
 3. **Database Test Isolation:** Dedicated tests utilize fresh disposable databases (`zencity_disposable_lifecycle_test_db`) or wrap operations in transactions, leaving shared state unaltered.
 4. **Platform-Independent Binary Resolvers:** Scripts dynamically detect whether to invoke Windows binaries (`npm.cmd`, `.venv\Scripts\python.exe`) or POSIX binaries (`npm`, `.venv/bin/python`).
-5. **Truthful Mock Fallbacks:** In-memory fallbacks fail closed in production while remaining strictly available in local demo and offline environments.
+5. **One Data Path:** There is no in-memory or seed-file fallback. Backend and analytics tests run against a real PostgreSQL loaded with the seed data (CI provides a PostgreSQL 16 service for both jobs).

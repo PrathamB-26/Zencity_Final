@@ -5,6 +5,17 @@ Format: [Semantic Version] — YYYY-MM-DD
 
 ## [Unreleased]
 
+### Changed (Improvement roadmap, Phase 2)
+- PostgreSQL is the only data store: the in-memory "demo" database, `seed.json`, the regex seed parsers (Node and Python) and `ALLOW_IN_MEMORY_FALLBACK` are gone. `/health` reports unhealthy and `/api` routes answer 503 while the database is down; a database that comes back is used immediately
+- Complaints are handled by `services/complaintService.js` (state machine, transactions, notifications, email) over `repositories/complaintRepository.js`, with `db/withTransaction.js`; controllers only map HTTP. All routes use `asyncHandler` and zod schemas (`validation/`), and errors follow one convention: 400 malformed input/ID, 401 auth, 403 forbidden, 404, 409 conflict/duplicate, 422 field validation, 503 dependency down
+- One visibility rule (`services/complaintScope.js`) for list, detail and map: officers see complaints assigned to them or routed to their department; the officer queue still defaults to their own cases (`?assigned=all` widens it); only the assigned officer sees reporter contact details
+- Disputes are recorded in `complaints.disputed_at` (migration `012_complaint_disputed_at.sql`, backfilled from history) instead of matching remark text
+- Complaint edits follow the filing rules, write an audit row in the status history and delete a replaced photo; withdrawing notifies the assigned officer; complaints cannot be filed under an inactive category
+- Deactivating an officer, removing the OFFICER role or moving them to another department returns their open cases to SUBMITTED for reassignment and notifies admins
+- Removed: the purpose-bound JWT password-reset path, the duplicate `/api/analytics/export/complaints.csv` route (use `/api/analytics/export`, which gained due date, rating and description columns), the `python main.py` fallback inside the API, the test-only chart auth bypass, and `swagger-jsdoc`
+- Login runs a bcrypt comparison for unknown emails too and only reveals a deactivated account to someone with the right password; search escapes LIKE wildcards; the revoked-token cache expires entries
+- CI: the analytics job now runs against a PostgreSQL service loaded with schema, views and seed
+
 ### Security & Fixed (Improvement roadmap, Phase 1)
 - Expired or invalid JWTs now return **401** (was 403), so the SPA clears the session and returns to sign-in instead of failing every request; the interceptor no longer reloads when already on `/login`
 - Public docket is looked up by an unguessable 12-character `tracking_code` (migration `011_complaint_tracking_code.sql`) instead of the sequential complaint ID, and returns status-level fields only (no description, photo, location, officer or history remarks). `GET /api/complaints/public/:id` became `GET /api/complaints/public/:code`; `/citizen/complaints/:id` now requires sign-in. The code is shown to the reporter after filing and on the complaint page
