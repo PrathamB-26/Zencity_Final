@@ -104,6 +104,13 @@ docker compose up -d --build
 ```bash
 docker compose ps
 ```
+
+### Step 4: Create the First Administrator
+Production compose files (`docker-compose.yml`, `docker-compose.prod.yml`) load only the schema and views, **not** the demo dataset, because `database/seed.sql` contains well-known `password123` accounts. Create your own admin, then add departments, wards and categories from the admin console:
+```bash
+docker compose exec -e ADMIN_EMAIL=ops@city.gov -e ADMIN_NAME="City Operations" -e ADMIN_PASSWORD='<12+ characters>' backend npm run create-admin
+```
+Running it again for the same email promotes that account to ADMIN and resets its password.
 Expected production output (PostgreSQL and Analytics internal to network; only Frontend and API Gateway exposed):
 ```
 NAME                IMAGE                  STATUS                    PORTS
@@ -114,12 +121,12 @@ zencity-frontend    zencity-frontend       Up (healthy)              0.0.0.0:80-
 ```
 
 ### Local Development / Debugging Port Access
-To expose PostgreSQL (5432) or Python Analytics (8000) for local GUI tools (DBeaver, Postman) on your local machine, use the opt-in development override:
+To expose PostgreSQL (5432) or Python Analytics (8000) for local GUI tools (DBeaver, Postman) on your local machine, and to load the demo dataset, use the opt-in development override:
 ```bash
 docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d
 ```
 > [!NOTE]
-> `docker-compose.dev.yml` binds internal ports strictly to `127.0.0.1` (loopback only) to prevent accidental public network exposure.
+> `docker-compose.dev.yml` binds internal ports strictly to `127.0.0.1` (loopback only) to prevent accidental public network exposure, and mounts `database/seed.sql` so a fresh volume starts with the demo accounts. PostgreSQL only runs init scripts on an empty volume; run `docker compose down -v` first if the volume already exists.
 
 ### Safe Credential Rotation Checklist
 If deploying this system to any staging or production environment, immediately rotate any credentials present in local `.env` files:
@@ -271,13 +278,20 @@ ZenCity is designed to deploy smoothly across modern cloud application platforms
    - Python FastAPI Analytics Engine
    - Express Node.js Backend API
    - React Vite Static Web App
-4. All service URLs and internal keys are linked automatically via environment references.
+4. Database credentials, `JWT_SECRET` and `INTERNAL_SERVICE_KEY` are generated and linked automatically. Render asks for three values when the blueprint is applied; enter full absolute URLs:
+   - `PYTHON_API_URL` (backend): `https://zencity-analytics.onrender.com`
+   - `CLIENT_URL` (backend, CORS + reset links): `https://zencity-frontend.onrender.com`
+   - `VITE_API_URL` (frontend, build time): `https://zencity-backend.onrender.com/api`
+
+   If Render gives a service a different hostname (name already taken), use that hostname instead.
+5. The blueprint deploys the **demo**: `ALLOW_PRODUCTION_SEED=true` lets the backend build load `seed.sql` (demo `password123` accounts). For a real deployment set it to `false`, remove `npm run seed` from the backend `buildCommand`, and run `npm run create-admin` from the Render shell.
+6. Uploaded photos live on the instance disk, which Render resets on every deploy or restart, so they do not survive redeploys.
 
 ### Option B: Railway
 1. Install the Railway CLI or use the web dashboard at [railway.app](https://railway.app).
 2. Create a new project and add:
    - **PostgreSQL**: Standard database plugin.
-   - **Backend Service**: Set root directory to `backend`, start command `npm run migrate && npm run seed && node server.js`.
+   - **Backend Service**: Set root directory to `backend`, start command `npm run migrate && node server.js`. For a demo, set `ALLOW_PRODUCTION_SEED=true` and add `npm run seed` before `node server.js`; otherwise create an admin with `npm run create-admin`.
    - **Analytics Service**: Set root directory to `data_visualization`, start command `python main.py && uvicorn api:app --host 0.0.0.0 --port $PORT`.
    - **Frontend Service**: Set root directory to `frontend`, build command `npm run build`, output `./dist`.
 3. Provide environment variables matching `.env.example`.

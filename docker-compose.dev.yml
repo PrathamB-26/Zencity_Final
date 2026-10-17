@@ -3,7 +3,8 @@
 # Usage: docker compose -f docker-compose.yml -f docker-compose.dev.yml up
 # ==============================================================================
 # Exposes internal PostgreSQL and Python Analytics ports to 127.0.0.1 (localhost)
-# ONLY for local debugging tools, pgAdmin, DBeaver, or interactive test scripts.
+# ONLY for local debugging tools, pgAdmin, DBeaver, or interactive test scripts,
+# and loads the demo dataset (seed.sql, password123 accounts) on first start.
 # Never include this file in production deployments.
 # ==============================================================================
 
@@ -11,6 +12,8 @@ services:
   postgres:
     ports:
       - "127.0.0.1:5432:5432"
+    volumes:
+      - ./database/seed.sql:/docker-entrypoint-initdb.d/03_seed.sql:ro
 
   analytics:
     ports:

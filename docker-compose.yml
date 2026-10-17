@@ -10,11 +10,12 @@ services:
     # Security: Database port mapping for development and automated host verification
     ports:
       - "127.0.0.1:${DB_PORT:-5432}:5432"
+    # Demo data (seed.sql, which includes password123 accounts) is NOT loaded here.
+    # docker-compose.dev.yml adds it for local use; see DEPLOYMENT.md for the first production admin.
     volumes:
       - pgdata:/var/lib/postgresql/data
       - ./database/schema.sql:/docker-entrypoint-initdb.d/01_schema.sql:ro
       - ./database/views.sql:/docker-entrypoint-initdb.d/02_views.sql:ro
-      - ./database/seed.sql:/docker-entrypoint-initdb.d/03_seed.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres} -d ${POSTGRES_DB:-zencity_db}"]
       interval: 5s
@@ -40,8 +41,10 @@ services:
       JWT_SECRET: ${JWT_SECRET:?JWT_SECRET must be provided in environment}
       INTERNAL_SERVICE_KEY: ${INTERNAL_SERVICE_KEY:?INTERNAL_SERVICE_KEY must be provided in environment}
       PYTHON_API_URL: http://analytics:8000
-      CLIENT_URL: ${CLIENT_URL:-http://localhost,http://localhost:80}
+      CLIENT_URL: ${CLIENT_URL:-http://localhost,http://localhost:80,http://127.0.0.1,http://127.0.0.1:80,http://localhost:5173,http://127.0.0.1:5173}
       RATE_LIMIT_DISABLED: ${RATE_LIMIT_DISABLED:-false}
+      # Defaults match the code (server.js); raise only for load testing
+      RATE_LIMIT_MAX: ${RATE_LIMIT_MAX:-200}
       AUTH_RATE_LIMIT_MAX: ${AUTH_RATE_LIMIT_MAX:-10}
     ports:
       - "127.0.0.1:5000:5000"

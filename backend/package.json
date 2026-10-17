@@ -9,6 +9,7 @@
     "migrate": "node scripts/migrate.js",
     "migrate:status": "node scripts/migrate.js status",
     "seed": "node scripts/seed.js",
+    "create-admin": "node scripts/create-admin.js",
     "db:reset": "node scripts/reset.js",
     "db:backup": "node scripts/backup.js",
     "db:restore": "node scripts/restore.js",

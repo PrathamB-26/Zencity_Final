@@ -14,11 +14,12 @@ services:
       POSTGRES_USER: ${POSTGRES_USER:?POSTGRES_USER must be provided in environment}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be provided in environment}
       POSTGRES_DB: ${POSTGRES_DB:-zencity_db}
+    # No demo seed in production: seed.sql contains password123 accounts.
+    # Create the first admin with `docker compose exec backend npm run create-admin` (DEPLOYMENT.md).
     volumes:
       - pgdata:/var/lib/postgresql/data
       - ./database/schema.sql:/docker-entrypoint-initdb.d/01_schema.sql:ro
       - ./database/views.sql:/docker-entrypoint-initdb.d/02_views.sql:ro
-      - ./database/seed.sql:/docker-entrypoint-initdb.d/03_seed.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres} -d ${POSTGRES_DB:-zencity_db}"]
       interval: 5s
