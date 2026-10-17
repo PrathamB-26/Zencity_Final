@@ -34,15 +34,16 @@ const viewports = [
 console.log('=== ZENCITY A11Y & RESPONSIVE AUDIT RUNNER ===');
 
 if (chromePath) {
+  const targetUrl = process.env.VITE_URL || 'http://localhost:5173';
   viewports.forEach(vp => {
     const outPath = path.join(ROOT_DIR, `screenshot_${vp.name}.png`);
     try {
-      const cmd = `"${chromePath}" --headless=new --disable-gpu --hide-scrollbars --window-size=${vp.width},${vp.height} --screenshot="${outPath}" http://localhost:80`;
-      execSync(cmd, { timeout: 10000, stdio: 'ignore' });
+      const cmd = `"${chromePath}" --headless=new --disable-gpu --hide-scrollbars --window-size=${vp.width},${vp.height} --virtual-time-budget=5000 --screenshot="${outPath}" ${targetUrl}`;
+      execSync(cmd, { timeout: 15000, stdio: 'ignore' });
       const stat = fs.statSync(outPath);
       console.log(`[PASS] Viewport ${vp.name} (${vp.width}x${vp.height}): Rendered successfully (${stat.size} bytes)`);
     } catch {
-      console.log(`[INFO] Viewport ${vp.name}: Live server not running on port 80. Skipping screenshot capture.`);
+      console.log(`[INFO] Viewport ${vp.name}: Live server not responding at ${targetUrl}. Skipping screenshot capture.`);
     }
   });
 } else {

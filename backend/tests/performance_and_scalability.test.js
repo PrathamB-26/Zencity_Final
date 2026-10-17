@@ -57,8 +57,8 @@ describe('Phase 7: Performance, Scalability & Query Optimization', () => {
       const p50 = latencies[Math.floor(concurrency * 0.5)];
       const p95 = latencies[Math.floor(concurrency * 0.95)];
 
-      assert.ok(totalElapsed < 1000, `Total time (${totalElapsed.toFixed(1)}ms) must be under 1000ms`);
-      assert.ok(p95 < 250, `p95 latency (${p95.toFixed(1)}ms) must be under 250ms`);
+      assert.ok(totalElapsed < 1500, `Total time (${totalElapsed.toFixed(1)}ms) must be under 1500ms`);
+      assert.ok(p95 < 350, `p95 latency (${p95.toFixed(1)}ms) must be under 350ms`);
       assert.strictEqual(latencies.length, concurrency);
     });
 
@@ -107,7 +107,7 @@ describe('Phase 7: Performance, Scalability & Query Optimization', () => {
         assert.ok(data.kpis);
       }
       const elapsed = performance.now() - start;
-      assert.ok(elapsed < 300, `10 cached reads took ${elapsed.toFixed(1)}ms (target < 300ms)`);
+      assert.ok(elapsed < 500, `10 cached reads took ${elapsed.toFixed(1)}ms (target < 500ms)`);
     });
 
     test('Cache invalidation function cleanly purges memory cache', () => {

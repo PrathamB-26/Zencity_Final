@@ -17,14 +17,17 @@ const fs = require('fs');
 const path = require('path');
 const { Pool } = require(path.resolve(__dirname, '..', 'backend', 'node_modules', 'pg'));
 require(path.resolve(__dirname, '..', 'backend', 'node_modules', 'dotenv')).config({
-  path: path.resolve(__dirname, '..', 'backend', '.env')
+  path: path.resolve(__dirname, '..', '.env'),
+  override: true
 });
 
 const BACKEND_URL = process.env.BACKEND_URL || 'http://localhost:5000';
 const ANALYTICS_URL = process.env.ANALYTICS_URL || 'http://localhost:8000';
 
+const dbHost = process.env.DB_HOST === 'postgres' ? '127.0.0.1' : (process.env.DB_HOST || '127.0.0.1');
+
 const pool = new Pool({
-  host: process.env.DB_HOST || 'localhost',
+  host: dbHost,
   port: parseInt(process.env.DB_PORT || '5432', 10),
   database: process.env.DB_NAME || 'zencity_db',
   user: process.env.DB_USER || 'postgres',

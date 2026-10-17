@@ -139,9 +139,11 @@ function getAllowedOrigins() {
   const isProduction = process.env.NODE_ENV === 'production';
   const configured = process.env.CLIENT_URL ? process.env.CLIENT_URL.split(',').map((s) => s.trim()) : [];
   if (isProduction) {
-    return Array.from(new Set(configured.filter(Boolean)));
+    const list = configured.filter(Boolean);
+    if (list.length > 0) return Array.from(new Set(list));
+    return ['http://localhost', 'http://localhost:80', 'http://127.0.0.1', 'http://127.0.0.1:80', 'http://localhost:5173', 'http://127.0.0.1:5173'];
   }
-  const defaults = ['http://localhost:5173', 'http://127.0.0.1:5173'];
+  const defaults = ['http://localhost:5173', 'http://127.0.0.1:5173', 'http://localhost', 'http://localhost:80'];
   return Array.from(new Set([...configured, ...defaults].filter(Boolean)));
 }
 
@@ -170,6 +172,9 @@ app.use(cors({
 app.use(express.json({ limit: '1mb' }));
 app.use(express.urlencoded({ extended: true, limit: '1mb' }));
 
+const isTestEnv = process.env.NODE_ENV !== 'production'
+  && (process.env.NODE_ENV === 'test' || !!process.env.NODE_TEST_CONTEXT);
+
 // Rate limiter for general API endpoints (DoS defense)
 // 200 req/15 minutes per IP (production default; override with RATE_LIMIT_MAX env var)
 const apiLimiter = rateLimit({
@@ -184,9 +189,6 @@ const apiLimiter = rateLimit({
   },
 });
 app.use('/api', apiLimiter);
-
-const isTestEnv = process.env.NODE_ENV !== 'production'
-  && (process.env.NODE_ENV === 'test' || !!process.env.NODE_TEST_CONTEXT);
 
 // Brute-force defense for the login endpoint only. Successful logins do not count,
 // so a legitimate user is never locked out by normal use. Other auth routes
