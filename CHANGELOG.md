@@ -5,6 +5,16 @@ Format: [Semantic Version] — YYYY-MM-DD
 
 ## [Unreleased]
 
+### Testing (Improvement roadmap, Phase 5)
+- Playwright end-to-end suite (`e2e/`): full complaint lifecycle through the UI (register, file, assign, work, resolve, rate, track by code), citizen dispute, expired and revoked sessions, public tracking privacy, and no horizontal scrolling at 375 px. Runs its own API and Vite on ports 5055/5175 against a seeded PostgreSQL; new CI job uploads the report on failure
+- Unit tests for the complaint rules imported from the real modules (full state-machine matrix, admin overrides, `resolved_at`, SLA due dates, visibility scope); security tests for cross-account access on every complaint endpoint, role escalation and tracking-code guessing; Python tests for every analysis module on a hand-checkable fixture
+- Removed tests that checked source text or tested their own copies of the rules (`frontend/tests/frontend_reliability.test.js`, `complaintController.unit.test.js`); their meaningful checks were rewritten as behaviour tests (role navigation, error boundary, offline banner, skip link, image URLs, the shipped `index.html`)
+- Latency budgets moved to `backend/tests/perf` and run alone (`npm run test:perf`), because inside the parallel suite they measured CPU contention and failed intermittently. CI runs them as a separate step, and the analytics job now runs every Python test file
+
+### Fixed (found by the new tests)
+- Analytics output could contain `NaN` (no variance in ward volumes, or a priority with nothing resolved yet), which Python wrote as invalid JSON that the API could not parse. Those values are now `null`, the dashboard says "not defined"/"no data yet", and the pipeline writes with `allow_nan=False` so it fails loudly instead
+- The officer status dialog offered RESOLVED for ASSIGNED complaints (always rejected by the API), listed RESOLVED twice for IN_PROGRESS, and showed "Update Status" on rejected or withdrawn cases. It now offers only the allowed moves
+
 ### Performance (Improvement roadmap, Phase 4)
 - Auth lookup cache (`services/authCache.js`): the user row, session-revocation time and "token not revoked" answer are cached per instance for `AUTH_CACHE_TTL_MS` (default 30 s, `0` disables). This instance clears entries the moment it logs a token out, revokes sessions or changes a user; other instances' changes apply within the TTL. Authenticated requests go from 4 database queries to 1; on a local benchmark throughput rose from about 650 to 1,100 req/s and p50 latency fell from about 29 ms to 16 ms
 - Migration `013_user_recent_indexes.sql`: `(user_id, created_at DESC)` indexes on complaints and notifications. On a ~100k-complaint copy the citizen list page went from 3.0 ms to 0.12 ms and the notification list from 5.5 ms to 0.2 ms; the SLA job's notification lookup also uses it. Full study in `docs/QUERY_PERFORMANCE.md`

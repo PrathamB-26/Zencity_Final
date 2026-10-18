@@ -4,83 +4,87 @@
 
 ## 1. Overview & Testing Architecture
 
-ZenCity employs a multi-tiered, defense-in-depth verification strategy spanning three distinct technological tiers:
-1. **Node.js Express Backend:** Identity, RBAC, SLA calculations, database transactions, 3NF integrity, magic-byte upload validation, rate limiting, and circuit-breaker telemetry.
-2. **React + Vite Frontend:** WAI-ARIA accessibility, error boundary crash isolation, live offline status detection, responsive overflow data tables, client validation, and code-split production bundles.
-3. **Python FastAPI Analytics Engine:** Mathematical KPI invariants, SQLAlchemy connection pool pre-pinging, fail-closed database guards, safe string parsing, headless Matplotlib (`Agg`) chart rendering, and automated image delivery.
+Tests check behaviour against a real PostgreSQL 16; there is no in-memory database. They are grouped by how much of the system each one exercises:
+
+1. **Unit tests**: pure business rules imported from the modules the API uses: the state machine, admin overrides, `resolved_at` bookkeeping, SLA due dates and the visibility scope (`backend/tests/complaint_rules.unit.test.js`). The Python analysis modules are tested on a small hand-checkable dataset (`data_visualization/test_analysis_modules.py`).
+2. **API integration tests**: HTTP requests against the Express app with a migrated, seeded database (`backend/tests/*.test.js`), including security regressions for IDOR, privilege escalation and tracking-code guessing (`security_idor.test.js`).
+3. **Component tests**: React components rendered with Testing Library in jsdom (`frontend/src/__tests__`). They test what users can see and do, not source text.
+4. **End-to-end tests**: Playwright drives the real UI in Chromium against the real API (`e2e/tests`). It covers the full complaint lifecycle, disputes, expired and revoked sessions, public tracking, and phone-width layout.
+5. **Latency budgets**: wall-clock performance checks (`backend/tests/perf`), run on their own after the main suite so parallel test files don't skew the timings.
 
 ---
 
 ## 2. Test Execution Matrix
 
-| Test Layer | Command | Location | Tests / Scenarios | Scope |
-| :--- | :--- | :--- | :--- | :--- |
-| **Unified Multi-Service Suite** | `npm test` | Workspace Root | **245 tests** | Runs Backend, Frontend, and Python suites sequentially with aggregate reporting. |
-| **Backend Integration & Unit** | `npm run test:backend` | `backend/` | **198 tests** | Native Node.js test runner suites covering auth, state transitions, SLAs, validation, and disposable DB lifecycle. |
-| **Frontend Reliability & A11y** | `npm run test:frontend` | `frontend/` | **23 tests** | Semantic HTML, error boundaries, offline banner, 12 responsive table views, ARIA roles, and production bundles. |
-| **Python Analytics Suite** | `npm run test:analytics` | `data_visualization/` | **24 tests** | Pytest validating KPI invariants, pool pre-ping, fail-closed handling, empty dataset resilience, and safe ward parsing. |
-| **Live API Integration Runner** | `npm run test:integration` | Workspace Root | **53 scenarios** | End-to-end HTTP request testing across all user roles (Citizen, Officer, Admin), permissions, and mutations. |
-| **Automated Security Audit** | `npm run test:security` | Workspace Root | **11 tests** | Automated vulnerability scanner: JWT tampering, vertical/horizontal privilege escalation, SQLi, stored XSS, and security headers. |
-| **Analytics Verification Runner** | `npm run test:analytics-verify` | Workspace Root | **7 tests** | Validates generated chart PNGs, FastAPI endpoints, circuit breaker telemetry, and Express proxying. |
-| **Complete CI Pipeline Check** | `npm run verify:ci` | Workspace Root | **5 stages** | Full pre-commit & CI simulation: secrets audit, unified tests, API runner, security audit, and Vite production build. |
+| Test Layer | Command | Needs | Scope |
+| :--- | :--- | :--- | :--- |
+| Backend unit + API integration | `npm run test:backend` | Migrated + seeded PostgreSQL | Auth, sessions, lifecycle, validation, scope, IDOR, uploads, analytics proxy |
+| Backend latency budgets | `npm run test:perf` | Same database, run alone | Concurrency and latency targets, cache headers, index presence |
+| Frontend components | `npm run test:frontend` | Nothing | Pages, forms, routing, accessibility behaviour, app shell |
+| Python analytics | `npm run test:analytics` | Seeded PostgreSQL | Module outputs on a fixture, API endpoints, refresh lock, strict JSON |
+| End-to-end | `npm run test:e2e` | Seeded PostgreSQL; `cd e2e && npm ci && npx playwright install chromium` once | Real browser flows; starts its own API (port 5055) and Vite (5175) |
+| Live API runners | `npm run test:integration`, `test:security`, `test:analytics-verify` | A running stack | Scripted checks against a deployed or local stack |
+
+Database settings come from `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER` and `DB_PASSWORD`. Prepare a fresh database with `npm run migrate && npm run seed` from `backend/` (or `docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d postgres`).
 
 ---
 
 ## 3. GitHub Actions CI/CD Pipeline
 
-The automated CI workflow is defined in [`.github/workflows/ci.yml`](file:///d:/Data%20Visulalization%20Project/Zencity-main/.github/workflows/ci.yml) and runs on all pushes and pull requests to `main` and `master`.
+The workflow in [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) runs on pushes to `main` and `develop` and on pull requests to `main`.
 
 ### Pipeline Jobs
 
 ```mermaid
 graph TD
-    A[Push / PR Trigger] --> B[backend-test]
-    A --> C[frontend-build]
-    A --> D[analytics-test]
-    A --> E[container-validation]
-    
-    subgraph B [Backend Test Job]
-        B1[Postgres 15 Service Container] --> B2[npm ci & npm audit]
-        B2 --> B3[npm run migrate & seed]
-        B3 --> B4[npm test - 198 Tests]
+    A[Push / PR] --> B[backend-tests]
+    A --> E[e2e-tests]
+    A --> C[frontend-tests]
+    A --> D[analytics-tests]
+    A --> L[lint]
+
+    subgraph B [Backend]
+        B1[PostgreSQL 16 service] --> B2[npm ci + npm audit]
+        B2 --> B3[migrate + seed]
+        B3 --> B4[npm test]
+        B4 --> B5[npm run test:perf]
     end
 
-    subgraph C [Frontend Build Job]
-        C1[Node 20 Setup] --> C2[npm ci]
-        C2 --> C3[npm test - 23 Tests]
-        C3 --> C4[npm run build - Vite Bundle]
+    subgraph E [End-to-end]
+        E1[PostgreSQL 16 service] --> E2[npm ci backend, frontend, e2e]
+        E2 --> E3[playwright install chromium]
+        E3 --> E4[migrate + seed]
+        E4 --> E5[playwright test; report uploaded on failure]
     end
 
-    subgraph D [Analytics Test Job]
-        D1[Python 3.11 Setup] --> D2[pip install -r requirements.txt]
-        D2 --> D3[compileall syntax check]
-        D3 --> D4[pytest - 24 Tests]
+    subgraph C [Frontend]
+        C1[npm ci] --> C2[vitest] --> C3[vite build]
     end
 
-    subgraph E [Container Validation Job]
-        E1[Docker Compose config check] --> E2[Docker build context validation]
+    subgraph D [Analytics]
+        D1[PostgreSQL 16 service] --> D2[load schema, views, seed]
+        D2 --> D3[pip install] --> D4[pytest]
     end
 ```
-
 ### Deterministic Service Container Configuration
 
-To eliminate environment flake, the `backend-test` job in GitHub Actions provisions an ephemeral, healthy PostgreSQL container:
+The `backend-tests`, `e2e-tests` and `analytics-tests` jobs each provision an ephemeral PostgreSQL container and wait for it to be healthy:
 
 ```yaml
 services:
   postgres:
-    image: postgres:15-alpine
+    image: postgres:16-alpine
     env:
-      POSTGRES_DB: zencity_db
       POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: postgrespassword
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: zencity_db
     ports:
       - 5432:5432
     options: >-
-      --health-cmd pg_isready
+      --health-cmd "pg_isready -U postgres"
       --health-interval 5s
       --health-timeout 5s
-      --health-retries 5
+      --health-retries 10
 ```
 
 ---
@@ -139,3 +143,6 @@ To guarantee deterministic test execution across Windows, Linux, macOS, Docker c
 3. **Database Test Isolation:** Dedicated tests utilize fresh disposable databases (`zencity_disposable_lifecycle_test_db`) or wrap operations in transactions, leaving shared state unaltered.
 4. **Platform-Independent Binary Resolvers:** Scripts dynamically detect whether to invoke Windows binaries (`npm.cmd`, `.venv\Scripts\python.exe`) or POSIX binaries (`npm`, `.venv/bin/python`).
 5. **One Data Path:** There is no in-memory or seed-file fallback. Backend and analytics tests run against a real PostgreSQL loaded with the seed data (CI provides a PostgreSQL 16 service for both jobs).
+6. **Isolated Latency Budgets:** Wall-clock assertions live in `backend/tests/perf` and run alone (`npm run test:perf`, `--test-concurrency=1`) after the main suite, which runs many files in parallel and would otherwise measure CPU contention rather than the code.
+7. **Independent E2E Data:** Each end-to-end flow registers its own citizen and creates its own complaints, so specs don't depend on each other or on seeded complaint states. They run serially (one worker) because they share one database.
+8. **Behaviour Over Source Text:** Application code is tested through what it does (responses, rendered UI, database rows), not by searching its source. File-content checks remain only for configuration that has no runtime to exercise: `index.html`, Docker Compose files, migrations and the seed.

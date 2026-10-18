@@ -64,7 +64,7 @@ const pythonCmd = require('fs').existsSync(path.join(rootDir, 'data_visualizatio
 runStep(
   'Data Visualization & Analytics Suite (pytest)',
   pythonCmd,
-  ['-m', 'pytest', 'test_api_baseline.py'],
+  ['-m', 'pytest'],
   path.join(rootDir, 'data_visualization')
 );
 
