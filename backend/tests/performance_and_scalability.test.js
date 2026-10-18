@@ -199,7 +199,7 @@ describe('Phase 7: Performance, Scalability & Query Optimization', () => {
       assert.ok(cacheHeader && cacheHeader.includes('max-age=60'), 'Must specify max-age=60');
     });
 
-    test('/api/analytics/charts/:name emits Cache-Control: public, max-age=300', async () => {
+    test('/api/analytics/charts/:name emits Cache-Control: private, max-age=300', async () => {
       const res = await fetch(`${baseUrl}/api/analytics/charts/complaint_status.png`, {
         headers: { Authorization: `Bearer ${adminToken}` },
       });

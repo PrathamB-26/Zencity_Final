@@ -18,7 +18,7 @@ if os.path.exists(_local_env):
 else:
     load_dotenv()
 
-from main import generate_full_analytics
+from main import generate_full_analytics, GenerationInProgress
 
 WEAK_INTERNAL_KEYS = {
     "zencity-internal-service-secret",
@@ -55,7 +55,10 @@ _executor = ThreadPoolExecutor(max_workers=1)
 
 def _safe_generate_analytics():
     try:
-        generate_full_analytics()
+        # Skip rather than queue when a refresh is already producing fresh output
+        generate_full_analytics(blocking=False)
+    except GenerationInProgress:
+        print("[Analytics] Background generation skipped: a refresh is already running.")
     except Exception as e:
         print(f"[Analytics] Background generation failed: {e}")
 
@@ -188,13 +191,15 @@ def get_feedback():
 def refresh_analytics(x_internal_token: Optional[str] = Header(None, alias="X-Internal-Token")):
     verify_internal_token(x_internal_token)
     try:
-        updated_data = generate_full_analytics()
+        updated_data = generate_full_analytics(blocking=False)
         return {
             "status": "success",
             "message": "Analytics and charts successfully refreshed from database.",
             "generated_at": updated_data.get("generated_at"),
             "total_complaints": updated_data.get("kpis", {}).get("total_complaints")
         }
+    except GenerationInProgress:
+        raise HTTPException(status_code=409, detail="Analytics generation is already running. Try again shortly.")
     except Exception as e:
         is_production = os.getenv("NODE_ENV") == "production"
         err_msg = "Refresh pipeline execution failed." if is_production else f"Refresh failed: {str(e)}"

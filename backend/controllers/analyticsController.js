@@ -168,7 +168,8 @@ exports.getChartImage = async (req, res) => {
 
   if (fs.existsSync(filePath)) {
     res.setHeader('Content-Type', 'image/png');
-    res.setHeader('Cache-Control', 'public, max-age=300');
+    // Admin-only data: browsers may cache it, shared proxies must not
+    res.setHeader('Cache-Control', 'private, max-age=300');
     return res.sendFile(filePath);
   }
 
@@ -187,7 +188,7 @@ exports.getChartImage = async (req, res) => {
     }
     const arrayBuffer = await response.arrayBuffer();
     res.setHeader('Content-Type', 'image/png');
-    res.setHeader('Cache-Control', 'public, max-age=300');
+    res.setHeader('Cache-Control', 'private, max-age=300');
     return res.send(Buffer.from(arrayBuffer));
   } catch (err) {
     return res.status(404).json({ success: false, message: `Chart image '${chartName}' not found.` });
@@ -221,6 +222,13 @@ exports.refreshAnalytics = async (req, res) => {
       signal: controller.signal,
     });
     clearTimeout(timeout);
+    // The service runs one generation at a time (its 30-minute job may be mid-run)
+    if (response.status === 409) {
+      return res.status(409).json({
+        success: false,
+        message: 'Analytics are already being regenerated. Try again in a minute.',
+      });
+    }
     if (!response.ok) {
       throw new Error(`Python refresh API responded with HTTP ${response.status}`);
     }

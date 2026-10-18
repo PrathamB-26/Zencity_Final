@@ -239,6 +239,28 @@ def test_database_engine_pool_pre_ping():
     engine = get_engine()
     assert getattr(engine.pool, "_pre_ping", False) is True
 
+def test_refresh_refuses_to_overlap_a_running_generation():
+    import main as main_mod
+
+    assert main_mod.GENERATION_LOCK.acquire(blocking=False)
+    try:
+        with pytest.raises(main_mod.GenerationInProgress):
+            main_mod.generate_full_analytics(blocking=False)
+        with pytest.raises(HTTPException) as exc_info:
+            refresh_analytics(x_internal_token=INTERNAL_SERVICE_KEY)
+        assert exc_info.value.status_code == 409
+    finally:
+        main_mod.GENERATION_LOCK.release()
+
+def test_analytics_json_is_replaced_atomically():
+    import json as json_mod
+    from api import OUTPUT_JSON_PATH
+
+    refresh_analytics(x_internal_token=INTERNAL_SERVICE_KEY)
+    assert not os.path.exists(OUTPUT_JSON_PATH + ".tmp")
+    with open(OUTPUT_JSON_PATH, encoding="utf-8") as f:
+        assert "kpis" in json_mod.load(f)
+
 def test_db_connection_fails_closed_without_seed_fallback(monkeypatch):
     import database.db_connection as db_mod
 

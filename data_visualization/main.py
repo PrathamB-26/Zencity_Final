@@ -3,6 +3,7 @@ import matplotlib
 matplotlib.use("Agg")
 import json
 import datetime
+import threading
 from database.db_connection import load_data_from_db
 from utils.data_processing import clean_and_prepare_data
 from analysis.category_analysis import run_category_analysis
@@ -12,7 +13,26 @@ from analysis.department_analysis import run_department_analysis
 from analysis.resolution_analysis import run_resolution_analysis
 from analysis.feedback_analysis import run_feedback_analysis
 
-def generate_full_analytics():
+# One generation at a time per process: the 30-minute background job and an admin-triggered
+# refresh would otherwise write the same chart and JSON files concurrently.
+GENERATION_LOCK = threading.Lock()
+
+
+class GenerationInProgress(RuntimeError):
+    """Raised when a non-blocking generation finds another one already running."""
+
+
+def generate_full_analytics(blocking=True):
+    """Runs the pipeline under GENERATION_LOCK; with blocking=False a busy lock raises GenerationInProgress."""
+    if not GENERATION_LOCK.acquire(blocking=blocking):
+        raise GenerationInProgress("Analytics generation is already running.")
+    try:
+        return _generate_full_analytics()
+    finally:
+        GENERATION_LOCK.release()
+
+
+def _generate_full_analytics():
     """
     ZenCity Core Analytics Pipeline:
     PostgreSQL -> DB Connection -> Pandas DataFrame -> Data Cleaning ->
@@ -80,8 +100,11 @@ def generate_full_analytics():
     }
 
     output_json_path = os.path.join(dashboard_data_dir, "analytics_output.json")
-    with open(output_json_path, "w", encoding="utf-8") as f:
+    # Write to a temp file and rename, so readers never see a half-written JSON document
+    tmp_path = output_json_path + ".tmp"
+    with open(tmp_path, "w", encoding="utf-8") as f:
         json.dump(output_payload, f, indent=2)
+    os.replace(tmp_path, output_json_path)
 
     print(f"[5/5] Analytics successfully written to {output_json_path} and charts saved in {charts_dir}/")
     return output_payload
