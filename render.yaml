@@ -132,3 +132,6 @@ services:
       # (read at build time by Vite; getImageUrl() strips /api to reach /uploads)
       - key: VITE_API_URL
         sync: false
+      # Shows the password123 demo-account buttons on the sign-in page (demo deployment only)
+      - key: VITE_DEMO_MODE
+        value: "true"

@@ -25,16 +25,29 @@ function CopyButton({ text }) {
   );
 }
 
-export default function SettingsPage() {
+// Local service addresses and demo passwords are only meaningful on a developer machine,
+// so production builds (import.meta.env.DEV === false) leave them out.
+export default function SettingsPage({ showDevInfo = import.meta.env.DEV }) {
   useDocumentTitle('System Reference');
   return (
     <div className="max-w-3xl mx-auto space-y-6">
       <div>
         <h1 className="font-display text-3xl font-bold text-ink">System Reference</h1>
-        <p className="text-muted mt-1">Service addresses, demo accounts and the database concepts used in this project.</p>
+        <p className="text-muted mt-1">
+          {showDevInfo
+            ? 'Local service addresses, demo accounts and the database concepts used in this project.'
+            : 'The database concepts used in this project.'}
+        </p>
       </div>
 
       <div className="bg-panel border border-line rounded-panel p-6 space-y-6 text-sm">
+        {!showDevInfo && (
+          <p className="text-ink-soft">
+            Service addresses and accounts for this deployment are managed by your operations team.
+          </p>
+        )}
+        {showDevInfo && (
+        <>
         <div>
           <h3 className="font-display font-bold text-ink mb-2">Service Endpoints</h3>
           <div className="space-y-2 text-xs font-mono bg-sunken p-4 rounded-control border border-line-soft">
@@ -92,6 +105,8 @@ export default function SettingsPage() {
             </table>
           </div>
         </div>
+        </>
+        )}
 
         <div>
           <h3 className="font-display font-bold text-ink mb-2">DBMS Concepts Implemented</h3>
@@ -100,6 +115,7 @@ export default function SettingsPage() {
             <li>6 Relational Views for pre-aggregated statistical summaries</li>
             <li>Window functions (ROW_NUMBER, SUM OVER, LAG) for ward ranking and running totals</li>
             <li>Database transactions (BEGIN / COMMIT / ROLLBACK) for status lifecycle and audit log integrity</li>
+            <li>Versioned migrations, a BEFORE UPDATE trigger, and pg_trgm GIN indexes for text search</li>
             <li>B-Tree multi-column indexing on spatial coordinates, categories, and status</li>
           </ul>
         </div>

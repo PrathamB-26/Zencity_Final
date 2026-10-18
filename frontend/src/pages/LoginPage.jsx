@@ -6,6 +6,10 @@ import Button from '../components/Button';
 import { HiLockClosed, HiEnvelope, HiEye, HiEyeSlash } from 'react-icons/hi2';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 
+// The seeded password123 accounts exist only on dev machines and the public demo
+// (render.yaml sets VITE_DEMO_MODE=true); real deployments don't advertise them.
+const SHOW_DEMO_ACCOUNTS = import.meta.env.DEV || import.meta.env.VITE_DEMO_MODE === 'true';
+
 export default function LoginPage() {
   useDocumentTitle('Sign In');
   const { login } = useAuth();
@@ -112,7 +116,7 @@ export default function LoginPage() {
               type="email"
               required
               aria-invalid={Boolean(error || fieldErrors.email)}
-              aria-describedby={error ? 'login-error' : undefined}
+              aria-describedby={[error ? 'login-error' : null, fieldErrors.email ? 'login-email-error' : null].filter(Boolean).join(' ') || undefined}
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               onBlur={handleBlur}
@@ -121,7 +125,7 @@ export default function LoginPage() {
             />
           </div>
           {fieldErrors.email && (
-            <p role="alert" className="mt-1 text-xs text-signal-ink font-medium">{fieldErrors.email}</p>
+            <p id="login-email-error" role="alert" className="mt-1 text-xs text-signal-ink font-medium">{fieldErrors.email}</p>
           )}
         </div>
 
@@ -144,7 +148,7 @@ export default function LoginPage() {
               type={showPassword ? 'text' : 'password'}
               required
               aria-invalid={Boolean(error || fieldErrors.password)}
-              aria-describedby={error ? 'login-error' : undefined}
+              aria-describedby={[error ? 'login-error' : null, fieldErrors.password ? 'login-password-error' : null].filter(Boolean).join(' ') || undefined}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               onBlur={handleBlur}
@@ -161,7 +165,7 @@ export default function LoginPage() {
             </button>
           </div>
           {fieldErrors.password && (
-            <p role="alert" className="mt-1 text-xs text-signal-ink font-medium">{fieldErrors.password}</p>
+            <p id="login-password-error" role="alert" className="mt-1 text-xs text-signal-ink font-medium">{fieldErrors.password}</p>
           )}
         </div>
 
@@ -170,7 +174,8 @@ export default function LoginPage() {
         </Button>
       </form>
 
-      {/* Demo Credentials Quick-Fill Panel */}
+      {/* Demo Credentials Quick-Fill Panel (development builds and the public demo only) */}
+      {SHOW_DEMO_ACCOUNTS && (
       <div className="mt-7 pt-5 border-t border-line-soft">
         <span className="text-sm text-muted block mb-3">
           Demo accounts (password: password123)
@@ -199,6 +204,7 @@ export default function LoginPage() {
           </button>
         </div>
       </div>
+      )}
 
       </div>
       <p className="text-sm text-muted mt-6">
