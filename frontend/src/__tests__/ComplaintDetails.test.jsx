@@ -88,8 +88,22 @@ describe('ComplaintDetails Component', () => {
 
     renderComponent('/citizen/complaints/7');
 
-    expect(await screen.findByText(/You can only view your own complaints/i)).toBeInTheDocument();
+    expect(await screen.findByText(/isn.t available to your account/i)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Track with a code/i }).getAttribute('href')).toBe('/track');
     expect(complaintsApi.getPublicDocket).not.toHaveBeenCalled();
+  });
+
+  it('says a complaint does not exist on 404', async () => {
+    vi.spyOn(AuthContextModule, 'useAuth').mockReturnValue({
+      user: { user_id: 42, role: 'CITIZEN' },
+      loading: false,
+      role: 'CITIZEN',
+    });
+    complaintsApi.getById.mockRejectedValue({ response: { status: 404, data: { message: 'Complaint not found.' } } });
+
+    renderComponent('/citizen/complaints/999999');
+
+    expect(await screen.findByText(/Complaint #999999 doesn.t exist/i)).toBeInTheDocument();
   });
 
   it('shows the public tracking code to the owner', async () => {

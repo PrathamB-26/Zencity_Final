@@ -13,6 +13,7 @@ import { stationPin } from '../../utils/mapPins';
 import Button from '../../components/Button';
 import { ComplaintDetailSkeleton } from '../../components/skeletons/PageSkeletons';
 import Modal from '../../components/Modal';
+import TrackingCodeShare from '../../components/TrackingCodeShare';
 import { useToast } from '../../context/ToastContext';
 import { useAuth } from '../../context/AuthContext';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
@@ -29,6 +30,8 @@ export default function ComplaintDetails() {
   const [complaint, setComplaint] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  // 'forbidden' (403), 'missing' (404/400) or 'failed' (network/5xx) decides the error copy
+  const [errorKind, setErrorKind] = useState('failed');
 
   // Feedback form
   const [rating, setRating] = useState(5);
@@ -76,7 +79,9 @@ export default function ComplaintDetails() {
         }
       })
       .catch((err) => {
-        setError(err.response?.data?.message || 'Unable to load complaint details.');
+        const status = err.response?.status;
+        setErrorKind(status === 403 ? 'forbidden' : status === 404 || status === 400 ? 'missing' : 'failed');
+        setError(err.response?.data?.message || err.userMessage || 'Unable to load complaint details.');
       })
       .finally(() => setLoading(false));
   };
@@ -163,13 +168,33 @@ export default function ComplaintDetails() {
           ? { to: '/officer/assigned', label: 'Back to assigned complaints' }
           : { to: '/citizen/complaints', label: 'Back to my complaints' };
 
+    const errorCopy = {
+      forbidden: {
+        title: 'This complaint isn’t available to your account',
+        body: 'It belongs to another reporter or to a department you don’t work in. If you have its tracking code, you can still check its status on the tracking page.',
+      },
+      missing: {
+        title: `Complaint #${id} doesn’t exist`,
+        body: 'Check the number and try again.',
+      },
+      failed: {
+        title: 'We couldn’t open this complaint',
+        body: error || 'Check your connection and try again.',
+      },
+    }[errorKind];
+
     return (
-      <div className="max-w-xl mx-auto py-12 bg-panel rounded-panel border border-line p-8">
-        <h2 className="font-display text-2xl font-bold text-ink">We couldn&rsquo;t open this complaint</h2>
-        <p className="text-muted mt-2">{error || 'It may have been removed, or it belongs to another account.'}</p>
-        <Link to={errorBackLink.to} className="inline-block mt-5 font-semibold text-brand-ink hover:underline">
-          {errorBackLink.label}
-        </Link>
+      <div role="alert" className="max-w-xl mx-auto py-12 bg-panel rounded-panel border border-line p-8">
+        <h2 className="font-display text-2xl font-bold text-ink">{errorCopy.title}</h2>
+        <p className="text-muted mt-2">{errorCopy.body}</p>
+        <div className="mt-5 flex flex-wrap gap-4">
+          <Link to={errorBackLink.to} className="font-semibold text-brand-ink hover:underline">
+            {errorBackLink.label}
+          </Link>
+          {errorKind === 'forbidden' && (
+            <Link to="/track" className="font-semibold text-brand-ink hover:underline">Track with a code</Link>
+          )}
+        </div>
       </div>
     );
   }
@@ -219,15 +244,7 @@ export default function ComplaintDetails() {
               Reported {timeAgo(complaint.created_at)}
               {complaint.ward_name ? ` in ${complaint.ward_name}` : ''}
             </p>
-            {showTrackingCode && (
-              <p className="text-sm text-muted mt-1">
-                Public tracking code{' '}
-                <Link to={`/track/${complaint.tracking_code}`} className="font-mono font-semibold text-brand-ink hover:underline">
-                  {complaint.tracking_code}
-                </Link>
-                <span className="ml-1">(share this to let others follow the status)</span>
-              </p>
-            )}
+            {showTrackingCode && <TrackingCodeShare code={complaint.tracking_code} />}
           </div>
 
           <div className="flex md:flex-col md:items-end gap-4 md:gap-3 flex-none">
