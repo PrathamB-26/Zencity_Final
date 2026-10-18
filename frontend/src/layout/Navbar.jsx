@@ -92,7 +92,7 @@ export default function Navbar({ onToggleSidebar }) {
 
               <div className="flex items-center gap-2 pl-3 ml-1 border-l border-line">
                 <Link
-                  to={role === 'ADMIN' ? '/admin/profile' : role === 'OFFICER' ? '/officer/profile' : '/citizen/profile'}
+                  to="/profile"
                   className="hidden sm:flex flex-col text-right hover:opacity-85 transition group"
                   title="View user profile"
                 >

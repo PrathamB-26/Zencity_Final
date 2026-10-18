@@ -18,7 +18,7 @@ export default function Footer() {
           </p>
         </div>
         <nav className="flex items-center gap-5 text-muted text-xs sm:text-sm" aria-label="Footer">
-          <Link to="/track" className="hover:text-ink font-semibold transition-colors">Track by #</Link>
+          <Link to="/track" className="hover:text-ink font-semibold transition-colors">Track a complaint</Link>
           <Link to="/terms" className="hover:text-ink transition-colors">Terms of Service</Link>
           <Link to="/privacy" className="hover:text-ink transition-colors">Privacy Notice</Link>
           <a

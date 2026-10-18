@@ -1,5 +1,5 @@
 import React, { lazy } from 'react';
-import { Routes, Route } from 'react-router-dom';
+import { Routes, Route, Navigate } from 'react-router-dom';
 import AppLayout from './layout/AppLayout';
 import ProtectedRoute from './components/ProtectedRoute';
 
@@ -91,35 +91,12 @@ export default function App() {
             </ProtectedRoute>
           }
         />
-        <Route
-          path="/citizen/track"
-          element={
-            <ProtectedRoute allowedRoles={['CITIZEN', 'ADMIN', 'OFFICER']}>
-              <TrackComplaint />
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path="/citizen/notifications"
-          element={
-            <ProtectedRoute allowedRoles={['CITIZEN', 'ADMIN', 'OFFICER']}>
-              <NotificationsPage />
-            </ProtectedRoute>
-          }
-        />
+        {/* Shared account pages: one canonical path each, for every role */}
         <Route
           path="/notifications"
           element={
             <ProtectedRoute allowedRoles={['CITIZEN', 'ADMIN', 'OFFICER']}>
               <NotificationsPage />
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path="/citizen/profile"
-          element={
-            <ProtectedRoute allowedRoles={['CITIZEN', 'ADMIN', 'OFFICER']}>
-              <ProfilePage />
             </ProtectedRoute>
           }
         />
@@ -131,6 +108,13 @@ export default function App() {
             </ProtectedRoute>
           }
         />
+        {/* Old role-prefixed addresses keep working through redirects */}
+        <Route path="/citizen/notifications" element={<Navigate to="/notifications" replace />} />
+        <Route path="/citizen/profile" element={<Navigate to="/profile" replace />} />
+        <Route path="/officer/profile" element={<Navigate to="/profile" replace />} />
+        <Route path="/admin/profile" element={<Navigate to="/profile" replace />} />
+        <Route path="/settings" element={<Navigate to="/admin/settings" replace />} />
+        <Route path="/citizen/track" element={<Navigate to="/track" replace />} />
 
         {/* Officer Routes */}
         <Route
@@ -146,14 +130,6 @@ export default function App() {
           element={
             <ProtectedRoute allowedRoles={['OFFICER', 'ADMIN']}>
               <AssignedComplaints />
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path="/officer/profile"
-          element={
-            <ProtectedRoute allowedRoles={['OFFICER', 'ADMIN']}>
-              <ProfilePage />
             </ProtectedRoute>
           }
         />
@@ -236,22 +212,6 @@ export default function App() {
           element={
             <ProtectedRoute allowedRoles={['ADMIN']}>
               <SettingsPage />
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path="/settings"
-          element={
-            <ProtectedRoute allowedRoles={['ADMIN']}>
-              <SettingsPage />
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path="/admin/profile"
-          element={
-            <ProtectedRoute allowedRoles={['ADMIN']}>
-              <ProfilePage />
             </ProtectedRoute>
           }
         />

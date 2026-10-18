@@ -192,7 +192,7 @@ export default function LandingPage() {
             size="lg"
             variant="inverse"
           >
-            Track by number
+            Track a complaint
           </Button>
           <Button
             to="/login"

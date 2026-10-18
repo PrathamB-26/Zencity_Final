@@ -24,13 +24,13 @@ const citizenNav = [
       { label: 'Overview', to: '/citizen/dashboard', icon: HiChartBar },
       { label: 'Report a problem', to: '/citizen/report', icon: HiPlusCircle },
       { label: 'My complaints', to: '/citizen/complaints', icon: HiClipboardDocumentList },
-      { label: 'Track by number', to: '/citizen/track', icon: HiMagnifyingGlass },
+      { label: 'Track a complaint', to: '/track', icon: HiMagnifyingGlass },
     ],
   },
   {
     items: [
-      { label: 'Notifications', to: '/citizen/notifications', icon: HiBell },
-      { label: 'Profile', to: '/citizen/profile', icon: HiUserCircle },
+      { label: 'Notifications', to: '/notifications', icon: HiBell },
+      { label: 'Profile', to: '/profile', icon: HiUserCircle },
     ],
   },
 ];
@@ -40,7 +40,7 @@ const officerNav = [
     items: [
       { label: 'Overview', to: '/officer/dashboard', icon: HiChartBar },
       { label: 'Assigned complaints', to: '/officer/assigned', icon: HiBriefcase },
-      { label: 'Profile', to: '/officer/profile', icon: HiUserCircle },
+      { label: 'Profile', to: '/profile', icon: HiUserCircle },
     ],
   },
 ];
