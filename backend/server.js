@@ -207,19 +207,8 @@ const authLimiter = rateLimit({
   },
 });
 
-// Serve uploaded complaint images statically (no directory indexing, no dotfiles, strict nosniff)
-app.use('/uploads', express.static(path.join(__dirname, 'uploads'), {
-  dotfiles: 'ignore',
-  index: false,
-  setHeaders: (res) => {
-    res.setHeader('X-Content-Type-Options', 'nosniff');
-    res.setHeader('Content-Security-Policy', "default-src 'none'");
-  },
-}));
-// Explicit 404 for missing uploads
-app.use('/uploads', (req, res) => {
-  res.status(404).json({ success: false, message: 'Requested image not found.' });
-});
+// Complaint photos are not served statically: GET /api/complaints/:id/photo checks access
+// first (see services/storage.js).
 
 // Health check endpoint (serves both /health and /api/health for container orchestrators and API clients)
 const handleHealthCheck = async (req, res) => {

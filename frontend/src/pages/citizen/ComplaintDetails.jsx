@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { MapContainer, TileLayer, Marker, Popup } from 'react-leaflet';
-import { complaintsApi, feedbackApi, getImageUrl } from '../../services/api';
+import { complaintsApi, feedbackApi } from '../../services/api';
+import ComplaintPhoto from '../../components/ComplaintPhoto';
 import { getMapDefaultCenter } from '../../config/mapConfig';
 import StatusBadge from '../../components/StatusBadge';
 import PriorityBadge from '../../components/PriorityBadge';
@@ -288,19 +289,20 @@ export default function ComplaintDetails() {
             <p className="text-ink-soft mt-3 whitespace-pre-wrap leading-relaxed max-w-prose">{complaint.description}</p>
 
             {complaint.image && (
-              <figure className="mt-5">
-                <div className="rounded-control overflow-hidden border border-line max-h-80 bg-sunken flex items-center justify-center">
-                  <img
-                    src={getImageUrl(complaint.image)}
-                    alt="Photo attached to the complaint"
-                    className="max-h-80 w-full object-contain"
-                    onError={(e) => {
-                      e.target.closest('figure').style.display = 'none';
-                    }}
-                  />
-                </div>
-                <figcaption className="text-sm text-muted mt-1.5">Photo added with the complaint</figcaption>
-              </figure>
+              <ComplaintPhoto
+                complaintId={complaint.complaint_id}
+                alt="Photo attached to the complaint"
+                className="max-h-80 w-full object-contain"
+              >
+                {(img) => (
+                  <figure className="mt-5">
+                    <div className="rounded-control overflow-hidden border border-line max-h-80 bg-sunken flex items-center justify-center">
+                      {img}
+                    </div>
+                    <figcaption className="text-sm text-muted mt-1.5">Photo added with the complaint</figcaption>
+                  </figure>
+                )}
+              </ComplaintPhoto>
             )}
           </section>
 

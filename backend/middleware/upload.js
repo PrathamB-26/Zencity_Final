@@ -1,11 +1,13 @@
 const multer = require('multer');
 const path = require('path');
 const fs = require('fs');
+const os = require('os');
+const crypto = require('crypto');
 
-const uploadsDir = path.join(__dirname, '..', 'uploads');
-if (!fs.existsSync(uploadsDir)) {
-  fs.mkdirSync(uploadsDir, { recursive: true });
-}
+// Uploads land in a private temp directory; services/storage.js moves a validated photo
+// to its final home (local directory or S3) only once the request succeeds.
+const tempDir = path.join(os.tmpdir(), 'zencity-uploads');
+fs.mkdirSync(tempDir, { recursive: true });
 
 const ALLOWED_EXTENSIONS = new Set(['.jpg', '.jpeg', '.png', '.webp']);
 const ALLOWED_MIMETYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
@@ -51,13 +53,13 @@ function isValidImageBuffer(buffer) {
 
 const storage = multer.diskStorage({
   destination: (req, file, cb) => {
-    cb(null, uploadsDir);
+    cb(null, tempDir);
   },
+  // The file name becomes the storage key, so it is random and never derived from user input
+  // beyond the (already allow-listed) extension.
   filename: (req, file, cb) => {
-    const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1e9);
-    const sanitizedBase = path.basename(file.originalname).replace(/[^a-zA-Z0-9._-]/g, '_');
-    const ext = path.extname(sanitizedBase).toLowerCase();
-    cb(null, `complaint-${uniqueSuffix}${ext}`);
+    const ext = path.extname(path.basename(file.originalname || '')).toLowerCase();
+    cb(null, `complaint-${Date.now()}-${crypto.randomBytes(8).toString('hex')}${ext}`);
   },
 });
 

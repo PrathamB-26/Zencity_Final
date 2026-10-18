@@ -29,6 +29,7 @@ vi.mock('react-leaflet', () => ({
 vi.mock('../services/api', () => ({
   complaintsApi: {
     getById: vi.fn(),
+    getPhotoBlob: vi.fn().mockRejectedValue(new Error('no photo')),
     getPublicDocket: vi.fn(),
     withdraw: vi.fn(),
     reopen: vi.fn(),
@@ -37,7 +38,6 @@ vi.mock('../services/api', () => ({
     getByComplaint: vi.fn(),
     create: vi.fn(),
   },
-  getImageUrl: (url) => url,
 }));
 
 describe('ComplaintDetails Component', () => {

@@ -1,5 +1,5 @@
 // Behaviour tests for the app shell: role-specific navigation, the error boundary,
-// the offline banner and image URL resolution. They replace the old source-text
+// the offline banner and the skip link. They replace the old source-text
 // checks in tests/frontend_reliability.test.js.
 import React from 'react';
 import { describe, it, expect, vi, afterEach } from 'vitest';
@@ -107,26 +107,5 @@ describe('AppLayout', () => {
     expect(document.activeElement).toHaveTextContent(/skip to main content/i);
     expect(document.activeElement.getAttribute('href')).toBe('#main-content');
     expect(document.getElementById('main-content')).not.toBeNull();
-  });
-});
-
-describe('getImageUrl', () => {
-  const load = async (apiUrl) => {
-    vi.resetModules();
-    vi.stubEnv('VITE_API_URL', apiUrl);
-    return (await vi.importActual('../services/api')).getImageUrl;
-  };
-
-  it('keeps absolute URLs and returns relative paths under the same origin by default', async () => {
-    const getImageUrl = await load('');
-    expect(getImageUrl('https://cdn.example.com/a.jpg')).toBe('https://cdn.example.com/a.jpg');
-    expect(getImageUrl('/uploads/a.jpg')).toBe('/uploads/a.jpg');
-    expect(getImageUrl('uploads/a.jpg')).toBe('/uploads/a.jpg');
-    expect(getImageUrl(null)).toBe('');
-  });
-
-  it('serves uploads from the API host when the API is on another origin', async () => {
-    const getImageUrl = await load('https://api.example.com/api');
-    expect(getImageUrl('/uploads/a.jpg')).toBe('https://api.example.com/uploads/a.jpg');
   });
 });

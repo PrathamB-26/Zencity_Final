@@ -58,23 +58,6 @@ api.interceptors.response.use(
   }
 );
 
-/**
- * Resolves full URL for uploaded media assets across environments
- */
-export const getImageUrl = (imagePath) => {
-  if (!imagePath) return '';
-  if (imagePath.startsWith('http://') || imagePath.startsWith('https://')) {
-    return imagePath;
-  }
-  const normalized = imagePath.startsWith('/') ? imagePath : `/${imagePath}`;
-  const apiUrl = import.meta.env.VITE_API_URL;
-  if (apiUrl && (apiUrl.startsWith('http://') || apiUrl.startsWith('https://'))) {
-    const base = apiUrl.replace(/\/api\/?$/, '');
-    return `${base}${normalized}`;
-  }
-  return normalized;
-};
-
 export const authApi = {
   login: (credentials) => api.post('/auth/login', credentials),
   register: (data) => api.post('/auth/register', data),
@@ -92,6 +75,8 @@ export const complaintsApi = {
   }),
   list: (params) => api.get('/complaints', { params }),
   getById: (id) => api.get(`/complaints/${id}`),
+  // Photos need the Authorization header, so they are fetched as a blob (see ComplaintPhoto)
+  getPhotoBlob: (id) => api.get(`/complaints/${id}/photo`, { responseType: 'blob' }),
   getPublicDocket: (id) => api.get(`/complaints/public/${id}`),
   updateStatus: (id, payload) => api.patch(`/complaints/${id}/status`, payload),
   assign: (id, payload) => api.patch(`/complaints/${id}/assign`, payload),

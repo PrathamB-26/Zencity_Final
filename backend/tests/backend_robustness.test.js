@@ -312,12 +312,11 @@ describe('Phase 4: Backend Robustness, Error Handling & Business Logic', () => {
       assert.strictEqual(upload.isValidImageBuffer(shortBuf), false);
     });
 
-    test('Missing static uploaded file returns dedicated HTTP 404 response', async () => {
+    test('There is no public /uploads directory: photos are only served through the API', async () => {
       const res = await fetch(`${baseUrl}/uploads/non_existent_image_12345.jpg`);
       assert.strictEqual(res.status, 404);
       const data = await res.json();
       assert.strictEqual(data.success, false);
-      assert.strictEqual(data.message, 'Requested image not found.');
     });
 
     test('Map complaints endpoint clamps excessive limits to 1000', async () => {

@@ -24,6 +24,9 @@ router.get('/public/:code', validate({ params: schemas.trackingCodeParams }),
 // Get single complaint with details & history
 router.get('/:id', authenticateToken, validate(byId), asyncHandler(complaintController.getComplaintById));
 
+// Complaint photo, for the same people who may open the complaint
+router.get('/:id/photo', authenticateToken, validate(byId), asyncHandler(complaintController.getComplaintPhoto));
+
 // Update status (Officer or Admin)
 router.patch('/:id/status', authenticateToken, authorizeRoles('OFFICER', 'ADMIN'),
   validate({ ...byId, body: schemas.updateStatusBody }), asyncHandler(complaintController.updateStatus));

@@ -19,6 +19,7 @@
     "lint:fix": "eslint . --ext .js --fix --ignore-path .gitignore"
   },
   "dependencies": {
+    "@aws-sdk/client-s3": "3.1146.0",
     "bcrypt": "^6.0.0",
     "compression": "^1.8.2",
     "cors": "^2.8.5",

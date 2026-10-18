@@ -1,6 +1,5 @@
-const fs = require('fs');
-const path = require('path');
 const withTransaction = require('../db/withTransaction');
+const { getStorage, toKey } = require('./storage');
 const repo = require('../repositories/complaintRepository');
 const { canView, maskCitizenContact } = require('./complaintScope');
 const { sendStatusUpdateEmail } = require('./emailService');
@@ -29,7 +28,6 @@ const ADMIN_OVERRIDE_TRANSITIONS = {
 const ASSIGNABLE_STATUSES = ['SUBMITTED', 'ASSIGNED'];
 const WITHDRAWABLE_STATUSES = ['SUBMITTED', 'ASSIGNED'];
 const SLA_HOURS = { CRITICAL: 24, HIGH: 48, MEDIUM: 96, LOW: 168 };
-const UPLOADS_DIR = path.join(__dirname, '..', 'uploads');
 
 function calculateDueDate(priority, startDate = new Date()) {
   const hours = SLA_HOURS[priority] || 96;
@@ -82,10 +80,9 @@ async function emailCitizen(complaint, oldStatus, newStatus, remarks) {
   }).catch((err) => console.warn('[Email] Status update email failed:', err.message));
 }
 
-function removeUploadedFile(imagePath) {
-  if (!imagePath || !imagePath.startsWith('/uploads/')) return;
-  const file = path.join(UPLOADS_DIR, path.basename(imagePath));
-  fs.unlink(file, () => {});
+function removeStoredPhoto(stored) {
+  const key = toKey(stored);
+  if (key) getStorage().remove(key).catch(() => {});
 }
 
 async function lockOrThrow(client, id) {
@@ -281,8 +278,18 @@ async function editComplaint(user, id, changes, newImagePath) {
     });
     return { updated: row, replacedImage: newImagePath ? complaint.image : null };
   });
-  removeUploadedFile(replacedImage);
+  removeStoredPhoto(replacedImage);
   return updated;
+}
+
+// Same access rule as the complaint itself; 404 when there is no photo
+async function getComplaintPhoto(user, id) {
+  const complaint = await repo.findDetail(id);
+  if (!complaint) throw notFound('Complaint not found.');
+  if (!canView(user, complaint)) throw forbidden('Forbidden: you cannot view this complaint.');
+  const key = toKey(complaint.image);
+  if (!key) throw notFound('This complaint has no photo.');
+  return getStorage().read(key);
 }
 
 async function withdrawComplaint(user, id) {
@@ -314,6 +321,7 @@ module.exports = {
   listComplaints,
   getComplaint,
   getPublicDocket,
+  getComplaintPhoto,
   updateStatus,
   assignComplaint,
   disputeComplaint,

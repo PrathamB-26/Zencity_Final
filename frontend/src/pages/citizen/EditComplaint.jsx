@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
-import { complaintsApi, getImageUrl } from '../../services/api';
+import { complaintsApi } from '../../services/api';
+import ComplaintPhoto from '../../components/ComplaintPhoto';
 import Button from '../../components/Button';
 import Modal from '../../components/Modal';
 import LoadingSkeleton from '../../components/LoadingSkeleton';
@@ -305,7 +306,7 @@ export default function EditComplaint() {
             ) : existingImage ? (
               <div className="space-y-2">
                 <div className="relative inline-block border border-line rounded-control overflow-hidden">
-                  <img src={getImageUrl(existingImage)} alt="Current complaint photo" className="h-40 w-auto object-cover" />
+                  <ComplaintPhoto complaintId={id} alt="Current complaint photo" className="h-40 w-auto object-cover" />
                 </div>
                 <div>
                   <label
