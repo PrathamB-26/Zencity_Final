@@ -5,6 +5,13 @@ Format: [Semantic Version] — YYYY-MM-DD
 
 ## [Unreleased]
 
+### Performance (Improvement roadmap, Phase 4)
+- Auth lookup cache (`services/authCache.js`): the user row, session-revocation time and "token not revoked" answer are cached per instance for `AUTH_CACHE_TTL_MS` (default 30 s, `0` disables). This instance clears entries the moment it logs a token out, revokes sessions or changes a user; other instances' changes apply within the TTL. Authenticated requests go from 4 database queries to 1; on a local benchmark throughput rose from about 650 to 1,100 req/s and p50 latency fell from about 29 ms to 16 ms
+- Migration `013_user_recent_indexes.sql`: `(user_id, created_at DESC)` indexes on complaints and notifications. On a ~100k-complaint copy the citizen list page went from 3.0 ms to 0.12 ms and the notification list from 5.5 ms to 0.2 ms; the SLA job's notification lookup also uses it. Full study in `docs/QUERY_PERFORMANCE.md`
+- Analytics service runs one generation at a time (a refresh during the 30-minute job gets 409, passed to the admin as "already being regenerated"), and `analytics_output.json` is written atomically so readers never see a half-written file
+- Admin-only chart images use `Cache-Control: private` instead of `public`
+- The unread-notification badge stops polling while the tab is hidden and refreshes when it becomes visible again
+
 ### Added & Fixed (Improvement roadmap, Phase 3)
 - Account management: `PATCH /api/auth/me` (name, phone) and `POST /api/auth/change-password` (checks the current password, signs out every other session and returns a fresh token for this one). The profile page has an editable details form and a change-password form instead of linking to "forgot password"
 - Complaint page explains why it cannot open a complaint: not available to your account (403, with a link to tracking by code), does not exist (404), or a connection problem
