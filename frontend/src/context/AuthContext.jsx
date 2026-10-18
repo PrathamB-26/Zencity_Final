@@ -64,6 +64,18 @@ export const AuthProvider = ({ children }) => {
     throw new Error(res.data.message || 'Registration failed');
   };
 
+  // Keeps the cached profile in sync after the user edits it
+  const updateUser = (nextUser) => {
+    setUser(nextUser);
+    localStorage.setItem('zencity_user', JSON.stringify(nextUser));
+  };
+
+  // Swaps in the token issued after a password change (other sessions were revoked)
+  const replaceToken = (nextToken) => {
+    setToken(nextToken);
+    localStorage.setItem('zencity_token', nextToken);
+  };
+
   const logout = async () => {
     try {
       if (token) {
@@ -90,6 +102,8 @@ export const AuthProvider = ({ children }) => {
         login,
         register,
         logout,
+        updateUser,
+        replaceToken,
       }}
     >
       {children}

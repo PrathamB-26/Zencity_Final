@@ -36,6 +36,9 @@ const registerLimiter = rateLimit({
 router.post('/register', registerLimiter, validate({ body: schemas.registerBody }), asyncHandler(authController.register));
 router.post('/login', validate({ body: schemas.loginBody }), asyncHandler(authController.login));
 router.get('/me', authenticateToken, asyncHandler(authController.getMe));
+router.patch('/me', authenticateToken, validate({ body: schemas.updateMeBody }), asyncHandler(authController.updateMe));
+// Shares the reset limiter: both endpoints check passwords and invite guessing
+router.post('/change-password', authenticateToken, passwordResetLimiter, validate({ body: schemas.changePasswordBody }), asyncHandler(authController.changePassword));
 router.post('/logout', authenticateToken, asyncHandler(authController.logout));
 router.post('/forgot-password', passwordResetLimiter, validate({ body: schemas.forgotPasswordBody }), asyncHandler(authController.forgotPassword));
 router.post('/reset-password', passwordResetLimiter, validate({ body: schemas.resetPasswordBody }), asyncHandler(authController.resetPassword));

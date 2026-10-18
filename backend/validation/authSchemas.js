@@ -34,4 +34,20 @@ const resetPasswordBody = requireFields(['token', 'newPassword'], 'Token and new
   newPassword,
 }));
 
-module.exports = { registerBody, loginBody, forgotPasswordBody, resetPasswordBody };
+const PHONE = z.preprocess(
+  (v) => (isBlank(v) ? null : String(v).trim()),
+  z.string().regex(/^[\d\s+\-().]{7,20}$/, 'Invalid phone number format.').nullable()
+);
+
+// Profile edits: name and/or phone (an empty phone clears it)
+const updateMeBody = z.object({
+  name: boundedText(2, 150, 'Name must be between 2 and 150 characters.').optional(),
+  phone: PHONE.optional(),
+}).refine((b) => b.name !== undefined || b.phone !== undefined, { message: 'Provide a name or phone number to update.' });
+
+const changePasswordBody = requireFields(['currentPassword', 'newPassword'], 'Current and new password are required.').pipe(z.object({
+  currentPassword: z.preprocess((v) => String(v), z.string().max(1024)),
+  newPassword,
+})).refine((b) => b.currentPassword !== b.newPassword, { message: 'The new password must be different from the current one.' });
+
+module.exports = { registerBody, loginBody, forgotPasswordBody, resetPasswordBody, updateMeBody, changePasswordBody };

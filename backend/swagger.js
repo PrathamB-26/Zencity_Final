@@ -198,6 +198,58 @@ const swaggerSpec = {
           401: { description: 'Missing or expired token' },
         },
       },
+      patch: {
+        summary: 'Update your own name and/or phone (email, role and department are admin-managed)',
+        tags: ['Authentication'],
+        security: [{ bearerAuth: [] }],
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  name: { type: 'string', minLength: 2, maxLength: 150 },
+                  phone: { type: 'string', nullable: true, description: 'Empty string clears the phone number' },
+                },
+              },
+            },
+          },
+        },
+        responses: {
+          200: { description: 'Updated profile' },
+          401: { description: 'Missing or expired token' },
+          422: { description: 'Invalid name or phone, or nothing to update' },
+        },
+      },
+    },
+    '/api/auth/change-password': {
+      post: {
+        summary: 'Change password; signs out every other session and returns a fresh token',
+        tags: ['Authentication'],
+        security: [{ bearerAuth: [] }],
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                required: ['currentPassword', 'newPassword'],
+                properties: {
+                  currentPassword: { type: 'string' },
+                  newPassword: { type: 'string', minLength: 8, maxLength: 128 },
+                },
+              },
+            },
+          },
+        },
+        responses: {
+          200: { description: 'Password changed; response includes the new token' },
+          401: { description: 'Missing or expired token' },
+          422: { description: 'Wrong current password, or new password too short/long or unchanged' },
+          429: { description: 'Too many attempts' },
+        },
+      },
     },
     '/api/auth/logout': {
       post: {

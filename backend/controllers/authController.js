@@ -92,19 +92,61 @@ exports.login = async (req, res) => {
   });
 };
 
-exports.getMe = async (req, res) => {
+async function loadProfile(userId) {
   const result = await db.query(
     `SELECT u.user_id, u.name, u.email, u.phone, u.role, u.department_id, u.is_active, u.created_at,
             d.department_name
      FROM users u
      LEFT JOIN departments d ON u.department_id = d.department_id
      WHERE u.user_id = $1`,
-    [req.user.userId]
+    [userId]
   );
-  if (result.rows.length === 0) {
+  return result.rows[0] || null;
+}
+
+exports.getMe = async (req, res) => {
+  const user = await loadProfile(req.user.userId);
+  if (!user) {
     return res.status(404).json({ success: false, message: 'User profile not found.' });
   }
-  res.json({ success: true, user: result.rows[0] });
+  res.json({ success: true, user });
+};
+
+// Users may change their own name and phone; email, role and department are admin-managed.
+exports.updateMe = async (req, res) => {
+  const { name, phone } = req.valid.body;
+  const fields = {};
+  if (name !== undefined) fields.name = name;
+  if (phone !== undefined) fields.phone = phone;
+  const keys = Object.keys(fields);
+  await db.query(
+    `UPDATE users SET ${keys.map((k, i) => `${k} = $${i + 2}`).join(', ')} WHERE user_id = $1`,
+    [req.user.userId, ...keys.map((k) => fields[k])]
+  );
+  res.json({ success: true, message: 'Profile updated.', user: await loadProfile(req.user.userId) });
+};
+
+// Changing the password signs out every other session; this session gets a fresh token.
+exports.changePassword = async (req, res) => {
+  const { currentPassword, newPassword } = req.valid.body;
+  const result = await db.query('SELECT password_hash FROM users WHERE user_id = $1', [req.user.userId]);
+  const row = result.rows[0];
+  if (!row || !(await bcrypt.compare(currentPassword, row.password_hash))) {
+    return res.status(422).json({ success: false, message: 'Your current password is incorrect.' });
+  }
+
+  const passwordHash = await bcrypt.hash(newPassword, 10);
+  await db.query('UPDATE users SET password_hash = $1 WHERE user_id = $2', [passwordHash, req.user.userId]);
+  await revokeAllUserSessions(req.user.userId);
+
+  const token = signToken({
+    userId: req.user.userId,
+    role: req.user.role,
+    email: req.user.email,
+    name: req.user.name,
+    departmentId: req.user.departmentId,
+  });
+  res.json({ success: true, message: 'Password changed. Other devices have been signed out.', token });
 };
 
 exports.logout = async (req, res) => {
