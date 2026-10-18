@@ -18,6 +18,17 @@ import {
 import { formatDate } from '../../utils/time';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 
+// Moves an assigned officer may make, matching VALID_TRANSITIONS in the API's complaintService
+const OFFICER_NEXT_STATUS = {
+  ASSIGNED: [
+    { value: 'IN_PROGRESS', label: 'IN_PROGRESS (Dispatched work crew)' },
+    { value: 'REJECTED', label: 'REJECTED (Not actionable; explain why)' },
+  ],
+  IN_PROGRESS: [
+    { value: 'RESOLVED', label: 'RESOLVED (Maintenance completed)' },
+  ],
+};
+
 export default function OfficerDashboard() {
   useDocumentTitle('Work Queue');
   const [complaints, setComplaints] = useState([]);
@@ -146,11 +157,11 @@ export default function OfficerDashboard() {
                       >
                         Inspect
                       </Link>
-                      {!['RESOLVED', 'CLOSED'].includes(c.status) && (
+                      {OFFICER_NEXT_STATUS[c.status] && (
                         <button
                           onClick={() => {
                             setActiveComplaint(c);
-                            setTargetStatus(c.status === 'ASSIGNED' ? 'IN_PROGRESS' : 'RESOLVED');
+                            setTargetStatus(OFFICER_NEXT_STATUS[c.status][0].value);
                             setUpdateError('');
                           }}
                           className="inline-flex items-center gap-1 text-xs font-semibold text-brand-ink bg-brand-soft px-2.5 py-1 rounded hover:bg-brand hover:text-white transition"
@@ -195,13 +206,9 @@ export default function OfficerDashboard() {
                 onChange={(e) => setTargetStatus(e.target.value)}
                 className="w-full px-3 py-2 text-sm border border-line-strong rounded-control focus:outline-none focus:ring-2 focus:ring-brand-ink bg-panel"
               >
-                {activeComplaint.status === 'ASSIGNED' && (
-                  <option value="IN_PROGRESS">IN_PROGRESS (Dispatched work crew)</option>
-                )}
-                {activeComplaint.status === 'IN_PROGRESS' && (
-                  <option value="RESOLVED">RESOLVED (Maintenance completed)</option>
-                )}
-                <option value="RESOLVED">RESOLVED (Direct resolution)</option>
+                {(OFFICER_NEXT_STATUS[activeComplaint.status] || []).map((option) => (
+                  <option key={option.value} value={option.value}>{option.label}</option>
+                ))}
               </select>
             </div>
 
