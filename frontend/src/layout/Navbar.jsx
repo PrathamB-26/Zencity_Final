@@ -31,12 +31,31 @@ export default function Navbar({ onToggleSidebar }) {
       }
     };
 
-    fetchUnreadCount(); // immediate fetch on mount
+    // Poll every 30 s only while the tab is visible; refresh as soon as it is shown again
+    const startPolling = () => {
+      if (pollRef.current) return;
+      pollRef.current = setInterval(fetchUnreadCount, 30000);
+    };
+    const stopPolling = () => {
+      if (pollRef.current) clearInterval(pollRef.current);
+      pollRef.current = null;
+    };
+    const handleVisibility = () => {
+      if (document.visibilityState === 'hidden') {
+        stopPolling();
+      } else {
+        fetchUnreadCount();
+        startPolling();
+      }
+    };
 
-    pollRef.current = setInterval(fetchUnreadCount, 30000); // poll every 30s
+    fetchUnreadCount(); // immediate fetch on mount
+    if (document.visibilityState !== 'hidden') startPolling();
+    document.addEventListener('visibilitychange', handleVisibility);
 
     return () => {
-      if (pollRef.current) clearInterval(pollRef.current);
+      stopPolling();
+      document.removeEventListener('visibilitychange', handleVisibility);
     };
   }, [user]);
 
