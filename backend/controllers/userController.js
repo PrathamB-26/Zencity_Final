@@ -1,5 +1,6 @@
 const db = require('../config/db');
 const withTransaction = require('../db/withTransaction');
+const authCache = require('../services/authCache');
 
 exports.listUsers = async (req, res) => {
   const { role, search, page, limit } = req.valid.query;
@@ -133,6 +134,8 @@ exports.updateUserStatus = async (req, res) => {
   if (!outcome) {
     return res.status(404).json({ success: false, message: 'User not found.' });
   }
+  // Role, status and department are read by authenticateToken; drop this instance's cached copy
+  authCache.invalidateUser(targetUserId);
   // No session revocation needed: authenticateToken reloads role and is_active from the
   // database on every request, so the change applies to existing tokens immediately.
 

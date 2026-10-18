@@ -1,5 +1,6 @@
 const crypto = require('crypto');
 const db = require('../config/db');
+const authCache = require('./authCache');
 
 // PostgreSQL (revoked_tokens, user_session_revocations, password_reset_tokens) is the
 // source of truth, so every instance agrees. revokedCache only short-circuits repeat
@@ -31,6 +32,7 @@ async function revokeToken(token, userId = null, expiresAt = null) {
     [hash, userId ? Number(userId) : null, expiry]
   );
   revokedCache.set(hash, expiry.getTime());
+  authCache.forgetToken(hash);
 }
 
 /**
@@ -43,6 +45,7 @@ async function isTokenRevoked(token) {
   const hash = hashToken(token);
   const cached = revokedCache.get(hash);
   if (cached && cached > Date.now()) return true;
+  if (authCache.isKnownNotRevoked(hash)) return false;
 
   const res = await db.query(
     'SELECT expires_at FROM revoked_tokens WHERE token_hash = $1 AND expires_at > NOW() LIMIT 1;',
@@ -52,6 +55,7 @@ async function isTokenRevoked(token) {
     revokedCache.set(hash, new Date(res.rows[0].expires_at).getTime());
     return true;
   }
+  authCache.setKnownNotRevoked(hash);
   return false;
 }
 
@@ -60,6 +64,7 @@ async function isTokenRevoked(token) {
  */
 async function cleanupExpiredTokens() {
   pruneRevokedCache();
+  authCache.prune();
   await db.query("DELETE FROM password_reset_tokens WHERE expires_at < NOW() - INTERVAL '1 day';");
   const res = await db.query('DELETE FROM revoked_tokens WHERE expires_at < NOW();');
   if (res && res.rowCount > 0) {
@@ -78,6 +83,7 @@ async function revokeAllUserSessions(userId) {
      ON CONFLICT (user_id) DO UPDATE SET revoked_at = EXCLUDED.revoked_at;`,
     [Number(userId), new Date()]
   );
+  authCache.invalidateUser(userId);
 }
 
 /**
@@ -88,9 +94,13 @@ async function revokeAllUserSessions(userId) {
  */
 async function isUserSessionRevoked(userId, tokenIat, tokenAuthTime = null) {
   if (!userId) return false;
-  const res = await db.query('SELECT revoked_at FROM user_session_revocations WHERE user_id = $1', [Number(userId)]);
-  if (!res.rows[0]) return false;
-  const revokedAt = new Date(res.rows[0].revoked_at).getTime();
+  let revokedAt = authCache.getSessionRevocation(userId);
+  if (revokedAt === undefined) {
+    const res = await db.query('SELECT revoked_at FROM user_session_revocations WHERE user_id = $1', [Number(userId)]);
+    revokedAt = res.rows[0] ? new Date(res.rows[0].revoked_at).getTime() : null;
+    authCache.setSessionRevocation(userId, revokedAt);
+  }
+  if (!revokedAt) return false;
 
   // If token carries high-resolution authTime, compare directly
   if (tokenAuthTime && typeof tokenAuthTime === 'number') {
@@ -155,6 +165,7 @@ async function consumePasswordResetToken(rawToken) {
  */
 async function clearTokenStateForTests() {
   revokedCache.clear();
+  authCache.clear();
   await db.query('TRUNCATE TABLE password_reset_tokens, user_session_revocations;').catch(() => {});
   await db.query('TRUNCATE TABLE revoked_tokens RESTART IDENTITY;').catch(() => {});
 }

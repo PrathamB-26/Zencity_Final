@@ -1,6 +1,7 @@
 const db = require('../config/db');
 const { verifyToken } = require('../config/jwt');
 const { isTokenRevoked, isUserSessionRevoked } = require('../services/tokenService');
+const authCache = require('../services/authCache');
 
 async function authenticateToken(req, res, next) {
   const authHeader = req.headers['authorization'];
@@ -43,12 +44,16 @@ async function authenticateToken(req, res, next) {
       });
     }
 
-    // Live account verification against the database
-    const result = await db.query(
-      'SELECT user_id, name, email, role, department_id, is_active FROM users WHERE user_id = $1',
-      [decodedUser.userId]
-    );
-    const liveUser = result.rows[0];
+    // Live account verification against the database (briefly cached; see services/authCache.js)
+    let liveUser = authCache.getUser(decodedUser.userId);
+    if (liveUser === undefined) {
+      const result = await db.query(
+        'SELECT user_id, name, email, role, department_id, is_active FROM users WHERE user_id = $1',
+        [decodedUser.userId]
+      );
+      liveUser = result.rows[0] || null;
+      if (liveUser) authCache.setUser(decodedUser.userId, liveUser);
+    }
 
     if (!liveUser) {
       return res.status(401).json({

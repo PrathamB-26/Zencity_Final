@@ -9,6 +9,7 @@ const {
   consumePasswordResetToken,
 } = require('../services/tokenService');
 const { isEmailConfigured, sendPasswordResetEmail } = require('../services/emailService');
+const authCache = require('../services/authCache');
 
 // Compared against when the email is unknown, so a miss costs the same bcrypt time as a
 // wrong password and response timing does not reveal which emails have accounts.
@@ -123,6 +124,7 @@ exports.updateMe = async (req, res) => {
     `UPDATE users SET ${keys.map((k, i) => `${k} = $${i + 2}`).join(', ')} WHERE user_id = $1`,
     [req.user.userId, ...keys.map((k) => fields[k])]
   );
+  authCache.invalidateUser(req.user.userId);
   res.json({ success: true, message: 'Profile updated.', user: await loadProfile(req.user.userId) });
 };
 

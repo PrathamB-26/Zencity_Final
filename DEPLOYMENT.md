@@ -76,6 +76,7 @@ All configuration is managed through environment variables. **Never commit produ
 | `INTERNAL_SERVICE_KEY` | Shared inter-service key | **Min 16 characters, high entropy** | `a7c8e9b0d1f234567890abcdef123456` |
 | `CLIENT_URL` | Allowed CORS origins | Comma-separated domain list | `https://zencity.example.com` |
 | `PYTHON_API_URL` | Downstream analytics host | Internal container bridge URL | `http://analytics:8000` |
+| `AUTH_CACHE_TTL_MS` | Per-instance cache for per-request auth lookups (default `30000`, `0` disables) | With several API instances, a deactivation, role change or logout made on one instance reaches the others within this time | `30000` |
 
 > [!CAUTION]
 > **Production Guard**: When `NODE_ENV=production`, ZenCity fails immediately during startup if `JWT_SECRET` is unset, default, or fewer than 32 characters, or if `INTERNAL_SERVICE_KEY` is fewer than 16 characters.
