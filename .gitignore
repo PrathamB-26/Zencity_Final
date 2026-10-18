@@ -35,6 +35,11 @@ npm-debug.log*
 
 # Development artifacts — should not be committed
 scratch/
+
+# Playwright output
+e2e/test-results/
+e2e/playwright-report/
+e2e/blob-report/
 .chrome-temp-*/
 
 # IDE

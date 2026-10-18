@@ -23,13 +23,14 @@ export default defineConfig({
   },
   server: {
     port: 5173,
+    // API_PROXY_TARGET lets the E2E suite point the dev server at its own API instance
     proxy: {
       '/api': {
-        target: 'http://localhost:5000',
+        target: process.env.API_PROXY_TARGET || 'http://localhost:5000',
         changeOrigin: true,
       },
       '/uploads': {
-        target: 'http://localhost:5000',
+        target: process.env.API_PROXY_TARGET || 'http://localhost:5000',
         changeOrigin: true,
       },
     },

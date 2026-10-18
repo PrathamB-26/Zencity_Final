@@ -1,0 +1,14 @@
+{
+  "name": "zencity-e2e",
+  "private": true,
+  "description": "Playwright end-to-end tests: they start the API and the Vite dev server against a migrated, seeded PostgreSQL",
+  "scripts": {
+    "test": "playwright test",
+    "test:headed": "playwright test --headed",
+    "install-browsers": "playwright install --with-deps chromium"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.63.0",
+    "jsonwebtoken": "9.0.2"
+  }
+}
