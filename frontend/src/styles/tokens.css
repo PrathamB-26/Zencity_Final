@@ -14,7 +14,7 @@
   --c-inset: 255 255 255;       /* form field wells */
   --c-line: 204 214 225;
   --c-line-soft: 226 233 241;
-  --c-line-strong: 168 181 198;
+  --c-line-strong: 128 142 160; /* input borders: >= 3:1 against panel (WCAG 1.4.11) */
 
   --c-ink: 15 27 45;            /* deep carbon ink */
   --c-ink-soft: 41 57 77;
@@ -83,7 +83,7 @@
   --c-inset: 15 22 32;          /* input fields */
   --c-line: 43 57 74;
   --c-line-soft: 31 43 56;
-  --c-line-strong: 63 80 100;
+  --c-line-strong: 92 110 132;  /* input borders: >= 3:1 against panel (WCAG 1.4.11) */
 
   --c-ink: 234 239 245;
   --c-ink-soft: 196 206 218;

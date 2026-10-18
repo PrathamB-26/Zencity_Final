@@ -85,6 +85,26 @@ describe('Modal Component', () => {
     expect(document.activeElement).toBe(btn2);
   });
 
+  it('keeps focus in a controlled field while the parent re-renders on each keystroke', async () => {
+    const user = userEvent.setup();
+    function ControlledHarness() {
+      const [isOpen, setIsOpen] = useState(true);
+      const [text, setText] = useState('');
+      return (
+        <Modal isOpen={isOpen} onClose={() => setIsOpen(false)} title="Dispute">
+          <textarea data-testid="reason" value={text} onChange={(e) => setText(e.target.value)} />
+        </Modal>
+      );
+    }
+    render(<ControlledHarness />);
+    const reason = screen.getByTestId('reason');
+    await user.click(reason);
+    await user.type(reason, 'still broken');
+    await new Promise((r) => setTimeout(r, 50));
+    expect(document.activeElement).toBe(reason);
+    expect(reason.value).toBe('still broken');
+  });
+
   it('restores focus to the opener element after closing', async () => {
     const user = userEvent.setup();
     render(<TestModalHarness defaultOpen={false} />);

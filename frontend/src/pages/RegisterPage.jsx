@@ -23,6 +23,9 @@ export default function RegisterPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [fieldErrors, setFieldErrors] = useState({});
+  // Points a field at the form-level error and at its own inline message, when shown
+  const describedBy = (field) =>
+    [error ? 'register-error' : null, fieldErrors[field] ? `reg-${field}-error` : null].filter(Boolean).join(' ') || undefined;
 
   const blurValidate = (name, value) => {
     if (name === 'name') {
@@ -132,7 +135,7 @@ export default function RegisterPage() {
               type="text"
               required
               aria-invalid={Boolean(error || fieldErrors.name)}
-              aria-describedby={error ? 'register-error' : undefined}
+              aria-describedby={describedBy('name')}
               value={formData.name}
               onChange={handleChange}
               onBlur={handleBlur}
@@ -141,7 +144,7 @@ export default function RegisterPage() {
             />
           </div>
           {fieldErrors.name && (
-            <p role="alert" className="mt-1 text-xs text-signal-ink font-medium">{fieldErrors.name}</p>
+            <p id="reg-name-error" role="alert" className="mt-1 text-xs text-signal-ink font-medium">{fieldErrors.name}</p>
           )}
         </div>
 
@@ -159,7 +162,7 @@ export default function RegisterPage() {
               type="email"
               required
               aria-invalid={Boolean(error || fieldErrors.email)}
-              aria-describedby={error ? 'register-error' : undefined}
+              aria-describedby={describedBy('email')}
               value={formData.email}
               onChange={handleChange}
               onBlur={handleBlur}
@@ -168,7 +171,7 @@ export default function RegisterPage() {
             />
           </div>
           {fieldErrors.email && (
-            <p role="alert" className="mt-1 text-xs text-signal-ink font-medium">{fieldErrors.email}</p>
+            <p id="reg-email-error" role="alert" className="mt-1 text-xs text-signal-ink font-medium">{fieldErrors.email}</p>
           )}
         </div>
 
@@ -184,6 +187,8 @@ export default function RegisterPage() {
               id="reg-phone"
               name="phone"
               type="tel"
+              aria-invalid={Boolean(fieldErrors.phone)}
+              aria-describedby={describedBy('phone')}
               value={formData.phone}
               onChange={handleChange}
               onBlur={handleBlur}
@@ -192,7 +197,7 @@ export default function RegisterPage() {
             />
           </div>
           {fieldErrors.phone && (
-            <p role="alert" className="mt-1 text-xs text-signal-ink font-medium">{fieldErrors.phone}</p>
+            <p id="reg-phone-error" role="alert" className="mt-1 text-xs text-signal-ink font-medium">{fieldErrors.phone}</p>
           )}
         </div>
 
@@ -213,7 +218,7 @@ export default function RegisterPage() {
               type={showPassword ? 'text' : 'password'}
               required
               aria-invalid={Boolean(error || fieldErrors.password)}
-              aria-describedby={error ? 'register-error' : undefined}
+              aria-describedby={describedBy('password')}
               value={formData.password}
               onChange={handleChange}
               onBlur={handleBlur}
@@ -230,7 +235,7 @@ export default function RegisterPage() {
             </button>
           </div>
           {fieldErrors.password && (
-            <p role="alert" className="mt-1 text-xs text-signal-ink font-medium">{fieldErrors.password}</p>
+            <p id="reg-password-error" role="alert" className="mt-1 text-xs text-signal-ink font-medium">{fieldErrors.password}</p>
           )}
         </div>
 
@@ -248,7 +253,7 @@ export default function RegisterPage() {
               type={showPassword ? 'text' : 'password'}
               required
               aria-invalid={Boolean(error || fieldErrors.confirmPassword)}
-              aria-describedby={error ? 'register-error' : undefined}
+              aria-describedby={describedBy('confirmPassword')}
               value={formData.confirmPassword}
               onChange={handleChange}
               onBlur={handleBlur}
@@ -257,7 +262,7 @@ export default function RegisterPage() {
             />
           </div>
           {fieldErrors.confirmPassword && (
-            <p role="alert" className="mt-1 text-xs text-signal-ink font-medium">{fieldErrors.confirmPassword}</p>
+            <p id="reg-confirmPassword-error" role="alert" className="mt-1 text-xs text-signal-ink font-medium">{fieldErrors.confirmPassword}</p>
           )}
         </div>
 

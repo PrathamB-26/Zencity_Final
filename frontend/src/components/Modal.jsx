@@ -7,6 +7,10 @@ const FOCUSABLE_SELECTOR =
 export default function Modal({ isOpen, onClose, title, children, maxWidth = 'max-w-lg' }) {
   const dialogRef = useRef(null);
   const previouslyFocusedRef = useRef(null);
+  // Callers pass inline onClose functions; reading them through a ref keeps the effect
+  // below tied to isOpen only, so parent re-renders (e.g. typing in a field) don't steal focus.
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
   const reactId = useId();
   const titleId = `modal-title-${reactId.replace(/:/g, '')}`;
 
@@ -32,7 +36,7 @@ export default function Modal({ isOpen, onClose, title, children, maxWidth = 'ma
     const handleKeyDown = (e) => {
       if (e.key === 'Escape') {
         e.preventDefault();
-        onClose();
+        onCloseRef.current();
         return;
       }
 
@@ -70,7 +74,7 @@ export default function Modal({ isOpen, onClose, title, children, maxWidth = 'ma
         previouslyFocusedRef.current.focus();
       }
     };
-  }, [isOpen, onClose]);
+  }, [isOpen]);
 
   if (!isOpen) return null;
 
@@ -101,7 +105,7 @@ export default function Modal({ isOpen, onClose, title, children, maxWidth = 'ma
             className="text-muted hover:text-ink rounded-control p-2 transition ml-auto min-w-[44px] min-h-[44px] flex items-center justify-center"
             aria-label="Close dialog"
           >
-            <HiXMark className="w-5 h-5" />
+            <HiXMark className="w-5 h-5" aria-hidden="true" />
           </button>
         </div>
         <div className="p-6 max-h-[80vh] overflow-y-auto">

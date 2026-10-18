@@ -28,6 +28,13 @@ export default function AppLayout() {
 
   return (
     <div className="min-h-screen flex flex-col bg-page">
+      {/* First tab stop: lets keyboard users jump past the navigation */}
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[60] focus:px-4 focus:py-2 focus:rounded-control focus:bg-brand focus:text-white focus:font-semibold"
+      >
+        Skip to main content
+      </a>
       <Navbar onToggleSidebar={() => setMobileSidebarOpen(true)} />
 
       {!isOnline && (
@@ -57,7 +64,7 @@ export default function AppLayout() {
           />
         )}
 
-        <main className="flex-1 min-w-0 p-4 sm:p-6 lg:p-8">
+        <main id="main-content" tabIndex={-1} className="flex-1 min-w-0 p-4 sm:p-6 lg:p-8 focus:outline-none">
           <div className="max-w-6xl mx-auto">
           <ErrorBoundary>
             <Suspense
