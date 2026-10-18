@@ -119,7 +119,11 @@ def run_resolution_analysis(df, output_dir):
     overdue_count = int(df["is_overdue"].sum())
 
     # Priority SLAs
-    priority_res = df.groupby("priority")["resolution_hours"].mean().round(1).to_dict()
+    # A priority with nothing resolved yet has no average: report None (NaN is not valid JSON)
+    priority_res = {
+        priority: (None if pd.isna(hours) else float(hours))
+        for priority, hours in df.groupby("priority")["resolution_hours"].mean().round(1).items()
+    }
 
     # 3. Generate Chart 6: Seaborn Box Plot (Resolution Time by Department)
     plt.figure(figsize=(10, 6), facecolor="#ffffff")
@@ -202,10 +206,13 @@ def run_resolution_analysis(df, output_dir):
 
     # Correlation calculation with NumPy, plus a two-sided p-value (Student t, n-2 df)
     n_points = len(ward_stats)
-    if n_points > 1:
-        corr = np.corrcoef(ward_stats["volume"], ward_stats["avg_res_days"])[0, 1]
-    else:
-        corr = 0.0
+    corr = None
+    # Pearson r is undefined with fewer than two wards or when either series is constant
+    # (zero variance gives NaN, which json.dump would write as invalid JSON)
+    if n_points > 1 and ward_stats["volume"].std() > 0 and ward_stats["avg_res_days"].std() > 0:
+        corr = float(np.corrcoef(ward_stats["volume"], ward_stats["avg_res_days"])[0, 1])
+        if not math.isfinite(corr):
+            corr = None
     p_value = _correlation_p_value(corr, n_points)
     significant = p_value is not None and p_value < 0.05
 
@@ -216,7 +223,8 @@ def run_resolution_analysis(df, output_dir):
     ax.grid(True, linestyle="--", alpha=0.3, color="#9ca3af")
 
     p_text = f"p = {p_value:.2f}" if p_value is not None else "p n/a"
-    plt.title(f"Ward Workload vs Avg Resolution Duration (r = {corr:+.2f}, n = {n_points} wards, {p_text})",
+    r_text = f"r = {corr:+.2f}" if corr is not None else "r n/a"
+    plt.title(f"Ward Workload vs Avg Resolution Duration ({r_text}, n = {n_points} wards, {p_text})",
               fontsize=12, fontweight="bold", pad=15, color="#111827")
     if not significant:
         ax.annotate("Exploratory only: not statistically significant at the 5% level",
@@ -243,7 +251,7 @@ def run_resolution_analysis(df, output_dir):
         "overdue_count": overdue_count,
         "priority_resolution_hours": priority_res,
         "box_plot_data": box_plot_data,
-        "correlation_volume_resolution": round(float(corr), 2),
+        "correlation_volume_resolution": round(corr, 2) if corr is not None else None,
         "correlation_n": int(n_points),
         "correlation_p_value": round(float(p_value), 4) if p_value is not None else None,
         "correlation_significant": bool(significant),

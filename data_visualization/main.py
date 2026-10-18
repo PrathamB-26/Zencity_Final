@@ -103,7 +103,8 @@ def _generate_full_analytics():
     # Write to a temp file and rename, so readers never see a half-written JSON document
     tmp_path = output_json_path + ".tmp"
     with open(tmp_path, "w", encoding="utf-8") as f:
-        json.dump(output_payload, f, indent=2)
+        # allow_nan=False: NaN/Infinity are not JSON; fail loudly instead of writing a file the API cannot parse
+        json.dump(output_payload, f, indent=2, allow_nan=False)
     os.replace(tmp_path, output_json_path)
 
     print(f"[5/5] Analytics successfully written to {output_json_path} and charts saved in {charts_dir}/")

@@ -21,6 +21,9 @@ import AnalyticsKpiGrid from './analytics/AnalyticsKpiGrid';
 import ChartPanel from './analytics/ChartPanel';
 import RecentComplaintsTable from './analytics/RecentComplaintsTable';
 
+// The analytics service sends null when a priority has no resolved complaints yet
+const formatHours = (hours) => (hours === null || hours === undefined ? 'no data yet' : `${hours}h`);
+
 export default function AdminAnalyticsDashboard() {
   useDocumentTitle('Dashboard');
   const toast = useToast();
@@ -414,10 +417,10 @@ export default function AdminAnalyticsDashboard() {
                 <span className="text-muted block mb-1">Average time to resolve:</span>
                 <div className="grid grid-cols-2 gap-2 text-xs">
                   <span className="p-2 bg-signal-soft text-signal-ink rounded border border-signal-line font-semibold">
-                    Critical: {resStats.priority_resolution_hours?.CRITICAL || 0}h
+                    Critical: {formatHours(resStats.priority_resolution_hours?.CRITICAL)}
                   </span>
                   <span className="p-2 bg-warn-soft text-warn-ink rounded border border-warn-line font-semibold">
-                    High: {resStats.priority_resolution_hours?.HIGH || 0}h
+                    High: {formatHours(resStats.priority_resolution_hours?.HIGH)}
                   </span>
                 </div>
               </div>
@@ -426,7 +429,7 @@ export default function AdminAnalyticsDashboard() {
 
           <ChartPanel
             title="Ward workload and resolution time"
-            description={`NumPy Pearson Correlation: ${resStats.correlation_volume_resolution || '0.00'}`}
+            description={`NumPy Pearson Correlation: ${resStats.correlation_volume_resolution ?? 'not defined (too few wards or no variation)'}`}
             pythonChartName="complaints_vs_resolution.png"
             isPythonMode={chartMode.scatter === 'python'}
             onToggleMode={() => toggleChartMode('scatter')}
