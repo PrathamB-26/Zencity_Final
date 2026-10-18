@@ -1,10 +1,12 @@
+// Wall-clock latency budgets. Kept out of tests/*.test.js and run alone (npm run test:perf)
+// because the main suite runs many test files in parallel and would measure CPU contention.
 const { test, describe, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
 const jwt = require('jsonwebtoken');
-const app = require('../server');
-const { getJwtSecret } = require('../config/jwt');
+const app = require('../../server');
+const { getJwtSecret } = require('../../config/jwt');
 
 describe('Phase 7: Performance, Scalability & Query Optimization', () => {
   let server;
@@ -87,7 +89,7 @@ describe('Phase 7: Performance, Scalability & Query Optimization', () => {
   // 2. High-Performance In-Memory Analytics Caching
   // ==========================================================================
   describe('2. In-Memory Analytics Caching & Zero Disk I/O Loop', () => {
-    const analyticsController = require('../controllers/analyticsController');
+    const analyticsController = require('../../controllers/analyticsController');
 
     test('Analytics summary reuses memory cache with sub-15ms response times', async () => {
       // First request primes cache
@@ -213,8 +215,8 @@ describe('Phase 7: Performance, Scalability & Query Optimization', () => {
   // 5. Database Composite Covering Indexes
   // ==========================================================================
   describe('5. Database Composite Covering Indexes', () => {
-    const schemaSql = fs.readFileSync(path.resolve(__dirname, '..', '..', 'database', 'schema.sql'), 'utf8');
-    const mig003Path = path.resolve(__dirname, '..', '..', 'database', 'migrations', '003_performance_indexes.sql');
+    const schemaSql = fs.readFileSync(path.resolve(__dirname, '..', '..', '..', 'database', 'schema.sql'), 'utf8');
+    const mig003Path = path.resolve(__dirname, '..', '..', '..', 'database', 'migrations', '003_performance_indexes.sql');
 
     test('schema.sql declares composite indexes for citizen and officer dashboards', () => {
       assert.ok(schemaSql.includes('idx_complaints_user_status'), 'Missing idx_complaints_user_status index');
