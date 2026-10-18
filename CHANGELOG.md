@@ -5,6 +5,14 @@ Format: [Semantic Version] — YYYY-MM-DD
 
 ## [Unreleased]
 
+### Added & Fixed (Improvement roadmap, Phase 3)
+- Account management: `PATCH /api/auth/me` (name, phone) and `POST /api/auth/change-password` (checks the current password, signs out every other session and returns a fresh token for this one). The profile page has an editable details form and a change-password form instead of linking to "forgot password"
+- Complaint page explains why it cannot open a complaint: not available to your account (403, with a link to tracking by code), does not exist (404), or a connection problem
+- Tracking code on the complaint page can be copied, and its `/track/<code>` link copied or shared through the device share sheet
+- One address per page: `/profile`, `/notifications`, `/admin/settings` and `/track`; the old `/citizen/profile`, `/officer/profile`, `/admin/profile`, `/citizen/notifications`, `/settings` and `/citizen/track` redirect there
+- Production builds no longer show localhost endpoints or demo passwords on the System Reference page, or the demo-account buttons on sign-in (shown in development and when `VITE_DEMO_MODE=true`, which the Render demo sets)
+- Accessibility: dialogs no longer steal focus from the field you are typing in (the focus effect re-ran on every parent render); a "Skip to main content" link; field errors on sign-in, registration and profile forms are linked with `aria-describedby`; decorative button icons are hidden from screen readers; input borders (`--c-line-strong`) raised to at least 3:1 contrast in both themes. All 32 text/background token pairs meet 4.5:1
+
 ### Changed (Improvement roadmap, Phase 2)
 - PostgreSQL is the only data store: the in-memory "demo" database, `seed.json`, the regex seed parsers (Node and Python) and `ALLOW_IN_MEMORY_FALLBACK` are gone. `/health` reports unhealthy and `/api` routes answer 503 while the database is down; a database that comes back is used immediately
 - Complaints are handled by `services/complaintService.js` (state machine, transactions, notifications, email) over `repositories/complaintRepository.js`, with `db/withTransaction.js`; controllers only map HTTP. All routes use `asyncHandler` and zod schemas (`validation/`), and errors follow one convention: 400 malformed input/ID, 401 auth, 403 forbidden, 404, 409 conflict/duplicate, 422 field validation, 503 dependency down

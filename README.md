@@ -275,6 +275,8 @@ For the complete threat model, defense-in-depth architecture, and vulnerability 
 
 Key API endpoints include:
 - `GET /api/complaints/public/:code` — Public status lookup by tracking code (no auth)
+- `PATCH /api/auth/me` — Update your own name and phone
+- `POST /api/auth/change-password` — Change password (current password required; signs out other sessions)
 - `PATCH /api/complaints/:id` — Edit a SUBMITTED complaint (citizen owner or admin)
 - `POST /api/complaints/:id/withdraw` — Withdraw a complaint (citizen owner only)
 - `GET /api/notifications/unread-count` — Lightweight badge count endpoint
