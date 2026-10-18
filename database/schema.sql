@@ -211,6 +211,9 @@ CREATE UNIQUE INDEX IF NOT EXISTS idx_complaints_tracking_code ON complaints(tra
 
 CREATE INDEX IF NOT EXISTS idx_history_complaint_id ON complaint_status_history(complaint_id);
 CREATE INDEX IF NOT EXISTS idx_notifications_user_read ON notifications(user_id, is_read);
+-- "Latest N for one user" (citizen complaint list, notification list); see migration 013
+CREATE INDEX IF NOT EXISTS idx_complaints_user_created ON complaints(user_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_notifications_user_created ON notifications(user_id, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_complaints_user_status ON complaints(user_id, status);
 CREATE INDEX IF NOT EXISTS idx_complaints_officer_status ON complaints(assigned_officer_id, status);
 CREATE INDEX IF NOT EXISTS idx_complaints_dept_status ON complaints(department_id, status);
