@@ -32,6 +32,12 @@ exports.createComplaint = async (req, res) => {
 // Streams a complaint photo to someone allowed to see the complaint (never public).
 exports.getComplaintPhoto = async (req, res) => {
   const photo = await service.getComplaintPhoto(req.user, req.valid.params.id);
+  if (photo && photo.url) {
+    if (req.headers.accept && req.headers.accept.includes('application/json')) {
+      return res.json({ success: true, url: photo.url });
+    }
+    return res.redirect(302, photo.url);
+  }
   res.setHeader('Content-Type', photo.contentType);
   if (photo.size) res.setHeader('Content-Length', photo.size);
   res.setHeader('Cache-Control', 'private, max-age=3600');
@@ -59,6 +65,11 @@ exports.listComplaints = async (req, res) => {
 exports.getComplaintById = async (req, res) => {
   const complaint = await service.getComplaint(req.user, req.valid.params.id);
   res.json({ success: true, complaint });
+};
+
+exports.getResolutionEstimate = async (req, res) => {
+  const estimate = await service.getResolutionEstimate(req.user, req.valid.params.id);
+  res.json({ success: true, ...estimate });
 };
 
 exports.getPublicDocket = async (req, res) => {

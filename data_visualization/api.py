@@ -4,11 +4,13 @@ matplotlib.use("Agg")
 import json
 import secrets
 import datetime
-from typing import Optional
+from typing import Optional, Any
 from dotenv import load_dotenv
+from pydantic import BaseModel
 from fastapi import FastAPI, HTTPException, Header, Depends
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
+from analysis.predictive_model import get_predictor, predict_resolution_time, train_resolution_model
 
 # Load environment variables deterministically from local .env
 _base_dir = os.path.dirname(os.path.abspath(__file__))
@@ -186,6 +188,65 @@ def get_resolution():
 def get_feedback():
     data = load_cached_analytics()
     return data.get("feedback_statistics", {})
+
+class PredictionRequest(BaseModel):
+    category_id: Optional[Any] = None
+    priority: Optional[str] = "MEDIUM"
+    ward_id: Optional[Any] = None
+    title: Optional[str] = ""
+    description: Optional[str] = ""
+    created_at: Optional[str] = None
+
+@app.post("/api/analytics/predict-resolution", dependencies=[Depends(verify_internal_token)])
+def predict_resolution_endpoint(payload: PredictionRequest):
+    predictor = get_predictor()
+    if predictor.model is None:
+        try:
+            from database.db_connection import load_data_from_db
+            from utils.data_processing import clean_and_prepare_data
+            raw_data = load_data_from_db()
+            df = clean_and_prepare_data(raw_data)
+            predictor.train(df)
+        except Exception as e:
+            print(f"[Analytics] On-demand predictive model training fallback: {e}")
+
+    features = payload.model_dump() if hasattr(payload, "model_dump") else payload.dict()
+    result = predictor.predict(features)
+    return {
+        "success": True,
+        "prediction": result,
+    }
+
+@app.get("/api/analytics/predict-resolution", dependencies=[Depends(verify_internal_token)])
+def predict_resolution_query(
+    category_id: Optional[str] = None,
+    priority: Optional[str] = "MEDIUM",
+    ward_id: Optional[str] = None,
+    title: Optional[str] = "",
+    created_at: Optional[str] = None,
+):
+    predictor = get_predictor()
+    if predictor.model is None:
+        try:
+            from database.db_connection import load_data_from_db
+            from utils.data_processing import clean_and_prepare_data
+            raw_data = load_data_from_db()
+            df = clean_and_prepare_data(raw_data)
+            predictor.train(df)
+        except Exception as e:
+            print(f"[Analytics] On-demand predictive model training fallback: {e}")
+
+    result = predictor.predict({
+        "category_id": category_id,
+        "priority": priority,
+        "ward_id": ward_id,
+        "title": title,
+        "created_at": created_at,
+    })
+    return {
+        "success": True,
+        "prediction": result,
+    }
 
 @app.post("/api/analytics/refresh")
 def refresh_analytics(x_internal_token: Optional[str] = Header(None, alias="X-Internal-Token")):

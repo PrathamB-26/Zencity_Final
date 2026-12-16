@@ -1,8 +1,3 @@
--- ============================================================================
--- Migration: 001_initial_schema.sql
--- Description: Core 3NF tables, constraints, foreign keys, and indexes
--- ============================================================================
-
 CREATE TABLE IF NOT EXISTS departments (
     department_id SERIAL PRIMARY KEY,
     department_name VARCHAR(100) UNIQUE NOT NULL,

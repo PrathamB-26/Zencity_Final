@@ -1,5 +1,6 @@
 const db = require('../config/db');
 const { addScopeCondition } = require('../services/complaintScope');
+const eventBus = require('../services/eventBus');
 
 // SQL for complaints. Every function takes an optional `client` so it can run inside
 // a transaction (see db/withTransaction.js); without one it uses the pool.
@@ -172,6 +173,7 @@ async function notify(client, userIds, complaintId, type, message) {
     `INSERT INTO notifications (complaint_id, type, message, user_id) VALUES ${values}`,
     [complaintId, type, message, ...ids]
   );
+  eventBus.emitNotification(ids, { complaint_id: complaintId, type, message, created_at: new Date().toISOString() });
 }
 
 async function activeAdminIds(client) {

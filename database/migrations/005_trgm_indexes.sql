@@ -1,7 +1,3 @@
--- ============================================================================
--- MIGRATION 005: POSTGRESQL TRIGRAM GIN SEARCH INDEXES
--- Accelerates ILIKE text search across users and complaints
--- ============================================================================
 
 CREATE EXTENSION IF NOT EXISTS pg_trgm;
 

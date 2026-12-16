@@ -1,9 +1,4 @@
--- ============================================================================
--- Migration 006: Add updated_at Column & Automated Timestamp Trigger
--- ============================================================================
--- Tracks exact mutation timestamp on complaint records for auditability,
--- SLA calculation updates, and real-time frontend syncing.
--- ============================================================================
+
 
 DO $$ 
 BEGIN

@@ -327,79 +327,134 @@ exports.exportData = async (req, res) => {
       conditions.push(`c.created_at < ($${params.length}::date + INTERVAL '1 day')`);
     }
 
-    const whereClause = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
-
-    const sql = `
-      SELECT
-        c.complaint_id,
-        c.title,
-        c.status,
-        c.priority,
-        cat.category_name AS category,
-        w.ward_name AS ward,
-        COALESCE(d.department_name, 'Unassigned') AS department,
-        u.name AS citizen_name,
-        COALESCE(off.name, 'Unassigned') AS officer_name,
-        c.created_at,
-        c.due_date,
-        c.resolved_at,
-        CASE
-          WHEN c.resolved_at IS NOT NULL
-          THEN ROUND(EXTRACT(EPOCH FROM (c.resolved_at - c.created_at)) / 86400.0, 2)
-          ELSE NULL
-        END AS resolution_days,
-        f.rating AS citizen_rating,
-        c.description
-      FROM complaints c
-      JOIN users u ON c.user_id = u.user_id
-      JOIN categories cat ON c.category_id = cat.category_id
-      JOIN wards w ON c.ward_id = w.ward_id
-      LEFT JOIN departments d ON c.department_id = d.department_id
-      LEFT JOIN users off ON c.assigned_officer_id = off.user_id
-      LEFT JOIN feedback f ON c.complaint_id = f.complaint_id
-      ${whereClause}
-      ORDER BY c.created_at DESC;
-    `;
-    const { rows } = await db.query(sql, params);
+    const dateStr = new Date().toISOString().slice(0, 10);
+    res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+    res.setHeader('Content-Disposition', `attachment; filename="zencity_complaints_${dateStr}.csv"`);
+    res.setHeader('Transfer-Encoding', 'chunked');
+    res.setHeader('Cache-Control', 'no-cache');
 
     const header = [
       'complaint_id', 'title', 'status', 'priority', 'category', 'ward', 'department',
       'citizen_name', 'officer_name', 'created_at', 'due_date', 'resolved_at',
       'resolution_days', 'citizen_rating', 'description',
     ];
+    // BOM so Excel opens the UTF-8 file correctly, followed by CSV header row
+    res.write('\uFEFF' + header.join(',') + '\r\n');
+
     const isoOrBlank = (d) => (d ? new Date(d).toISOString() : '');
+    const BATCH_SIZE = 500;
+    let lastId = 0;
 
-    const csvLines = [header.join(',')];
-    for (const r of rows) {
-      csvLines.push([
-        r.complaint_id,
-        escapeCsv(r.title),
-        r.status,
-        r.priority,
-        escapeCsv(r.category),
-        escapeCsv(r.ward),
-        escapeCsv(r.department),
-        escapeCsv(r.citizen_name),
-        escapeCsv(r.officer_name),
-        isoOrBlank(r.created_at),
-        isoOrBlank(r.due_date),
-        isoOrBlank(r.resolved_at),
-        r.resolution_days ?? '',
-        r.citizen_rating ?? '',
-        escapeCsv(r.description),
-      ].join(','));
+    let client = null;
+    let isClosed = false;
+    const cleanup = () => {
+      isClosed = true;
+      if (client) {
+        try { client.release(); } catch (_) { /* ignore release failure on client disconnect */ }
+        client = null;
+      }
+    };
+    req.on('close', cleanup);
+
+    try {
+      client = await db.getClient();
+      while (!isClosed) {
+        const batchConditions = [...conditions];
+        const batchParams = [...params];
+        batchParams.push(lastId);
+        batchConditions.push(`c.complaint_id > $${batchParams.length}`);
+        batchParams.push(BATCH_SIZE);
+        const limitParam = `$${batchParams.length}`;
+
+        const whereClause = `WHERE ${batchConditions.join(' AND ')}`;
+        const sql = `
+          SELECT
+            c.complaint_id,
+            c.title,
+            c.status,
+            c.priority,
+            cat.category_name AS category,
+            w.ward_name AS ward,
+            COALESCE(d.department_name, 'Unassigned') AS department,
+            u.name AS citizen_name,
+            COALESCE(off.name, 'Unassigned') AS officer_name,
+            c.created_at,
+            c.due_date,
+            c.resolved_at,
+            CASE
+              WHEN c.resolved_at IS NOT NULL
+              THEN ROUND(EXTRACT(EPOCH FROM (c.resolved_at - c.created_at)) / 86400.0, 2)
+              ELSE NULL
+            END AS resolution_days,
+            f.rating AS citizen_rating,
+            c.description
+          FROM complaints c
+          JOIN users u ON c.user_id = u.user_id
+          JOIN categories cat ON c.category_id = cat.category_id
+          JOIN wards w ON c.ward_id = w.ward_id
+          LEFT JOIN departments d ON c.department_id = d.department_id
+          LEFT JOIN users off ON c.assigned_officer_id = off.user_id
+          LEFT JOIN feedback f ON c.complaint_id = f.complaint_id
+          ${whereClause}
+          ORDER BY c.complaint_id ASC
+          LIMIT ${limitParam};
+        `;
+
+        const result = await client.query(sql, batchParams);
+        if (result.rows.length === 0 || isClosed) {
+          break;
+        }
+
+        let chunk = '';
+        for (const r of result.rows) {
+          chunk += [
+            r.complaint_id,
+            escapeCsv(r.title),
+            r.status,
+            r.priority,
+            escapeCsv(r.category),
+            escapeCsv(r.ward),
+            escapeCsv(r.department),
+            escapeCsv(r.citizen_name),
+            escapeCsv(r.officer_name),
+            isoOrBlank(r.created_at),
+            isoOrBlank(r.due_date),
+            isoOrBlank(r.resolved_at),
+            r.resolution_days ?? '',
+            r.citizen_rating ?? '',
+            escapeCsv(r.description),
+          ].join(',') + '\r\n';
+        }
+
+        const canContinue = res.write(chunk);
+        if (!canContinue && !isClosed) {
+          await new Promise((resolve) => res.once('drain', resolve));
+        }
+
+        lastId = result.rows[result.rows.length - 1].complaint_id;
+        if (result.rows.length < BATCH_SIZE) {
+          break;
+        }
+      }
+
+      if (!isClosed) {
+        res.end();
+      }
+    } finally {
+      req.off('close', cleanup);
+      cleanup();
     }
-
-    const dateStr = new Date().toISOString().slice(0, 10);
-    res.setHeader('Content-Type', 'text/csv; charset=utf-8');
-    res.setHeader('Content-Disposition', `attachment; filename="zencity_complaints_${dateStr}.csv"`);
-    // BOM so Excel opens the UTF-8 file correctly
-    return res.status(200).send('\uFEFF' + csvLines.join('\r\n'));
   } catch (err) {
-    console.error('Export CSV error:', err);
-    res.status(500).json({ success: false, message: 'Failed to generate complaints data export.' });
+    if (!res.headersSent) {
+      console.error('Export CSV error:', err);
+      res.status(500).json({ success: false, message: 'Failed to generate complaints data export.' });
+    } else {
+      console.error('Export CSV stream error:', err);
+      res.destroy(err);
+    }
   }
 };
 
+exports.exportComplaintsCSV = exports.exportData;
 exports.getDownstreamStatus = getDownstreamStatus;
 

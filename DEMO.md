@@ -64,5 +64,13 @@ Welcome to the **ZenCity** smart municipal complaint management and data analyti
 ## 📸 Demonstration Assets & Artifacts
 
 - **Interactive API Documentation:** Available at `http://localhost:5000/api/docs` (Swagger UI).
-- **UI Snapshots & Screenshots:** Stored in the project `/scratch` directory and visual demonstration records.
 - **Academic Verification Test Runner:** Run `node scripts/academic_acceptance_runner.js` to execute all 31 capstone acceptance checks.
+- **UI Snapshots & High-Resolution Screenshots:** Stored in [`docs/assets/screenshots/`](docs/assets/screenshots/):
+  - **Citizen Landing (Daylight):** [`docs/assets/screenshots/screenshot_landing_daylight.png`](docs/assets/screenshots/screenshot_landing_daylight.png)
+  - **Citizen Landing (Nightshift):** [`docs/assets/screenshots/screenshot_landing_nightshift.png`](docs/assets/screenshots/screenshot_landing_nightshift.png)
+  - **Public Docket Tracking (Daylight):** [`docs/assets/screenshots/screenshot_track_daylight.png`](docs/assets/screenshots/screenshot_track_daylight.png)
+  - **Public Docket Tracking (Nightshift):** [`docs/assets/screenshots/screenshot_track_nightshift.png`](docs/assets/screenshots/screenshot_track_nightshift.png)
+  - **Citizen Sign In (Daylight):** [`docs/assets/screenshots/screenshot_login_daylight.png`](docs/assets/screenshots/screenshot_login_daylight.png)
+  - **Citizen Registration (Daylight):** [`docs/assets/screenshots/screenshot_register_daylight.png`](docs/assets/screenshots/screenshot_register_daylight.png)
+  - **Responsive Formats:** Mobile ([`screenshot_mobile_375x812.png`](docs/assets/screenshots/screenshot_mobile_375x812.png)), Tablet ([`screenshot_tablet_768x1024.png`](docs/assets/screenshots/screenshot_tablet_768x1024.png)), Desktop ([`screenshot_desktop_1280x800.png`](docs/assets/screenshots/screenshot_desktop_1280x800.png))
+

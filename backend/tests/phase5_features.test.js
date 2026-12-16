@@ -194,6 +194,10 @@ describe('Phase 5: Performance, Viewport Queries, CSV Export & Dispute Workflow'
         }
         if (resolvedComplaintId) {
           await db.query(
+            `UPDATE complaints SET status = 'RESOLVED', resolved_at = NOW(), disputed_at = NULL WHERE complaint_id = $1`,
+            [resolvedComplaintId]
+          );
+          await db.query(
             `DELETE FROM complaint_status_history WHERE complaint_id = $1 AND remarks LIKE 'Citizen dispute:%'`,
             [resolvedComplaintId]
           );

@@ -1,5 +1,7 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { Link } from 'react-router-dom';
+import L from 'leaflet';
+import Supercluster from 'supercluster';
 import { MapContainer, TileLayer, Marker, Popup, useMapEvents, useMap } from 'react-leaflet';
 import { mapApi, wardsApi } from '../../services/api';
 import StatusBadge from '../../components/StatusBadge';
@@ -49,6 +51,138 @@ function FitOnce({ points }) {
     map.fitBounds(points, { padding: [48, 48], maxZoom: 15 });
   }, [points, map]);
   return null;
+}
+
+function ClusteredComplaintMarkers({ complaints, selectedId, onSelectComplaint, markerRefs }) {
+  const map = useMap();
+  const [zoom, setZoom] = useState(() => map.getZoom());
+  const [bounds, setBounds] = useState(() => map.getBounds());
+
+  useMapEvents({
+    moveend: () => {
+      setZoom(map.getZoom());
+      setBounds(map.getBounds());
+    },
+    zoomend: () => {
+      setZoom(map.getZoom());
+      setBounds(map.getBounds());
+    },
+  });
+
+  const clusterIndex = useMemo(() => {
+    const index = new Supercluster({
+      radius: 60,
+      maxZoom: 16,
+      map: (props) => ({
+        hasCritical: props.priority === 'CRITICAL' ? 1 : 0,
+        hasHigh: props.priority === 'HIGH' ? 1 : 0,
+      }),
+      reduce: (accumulated, props) => {
+        accumulated.hasCritical += props.hasCritical;
+        accumulated.hasHigh += props.hasHigh;
+      },
+    });
+
+    const points = complaints.map((c) => ({
+      type: 'Feature',
+      properties: {
+        cluster: false,
+        complaint: c,
+        priority: c.priority,
+      },
+      geometry: {
+        type: 'Point',
+        coordinates: [parseFloat(c.longitude), parseFloat(c.latitude)],
+      },
+    }));
+
+    index.load(points);
+    return index;
+  }, [complaints]);
+
+  const clusters = useMemo(() => {
+    if (!bounds) return [];
+    const bbox = [bounds.getWest(), bounds.getSouth(), bounds.getEast(), bounds.getNorth()];
+    return clusterIndex.getClusters(bbox, Math.floor(zoom));
+  }, [clusterIndex, bounds, zoom]);
+
+  const createClusterIcon = useCallback((count, hasCritical, hasHigh) => {
+    let extraClass = '';
+    if (hasCritical) extraClass = ' has-critical';
+    else if (hasHigh) extraClass = ' has-high';
+
+    return L.divIcon({
+      html: `<div role="button" tabindex="0" aria-label="${count} complaints in this area" aria-haspopup="dialog" class="zencity-cluster-marker${extraClass}"><span>${count}</span></div>`,
+      className: 'zencity-cluster-wrapper',
+      iconSize: [44, 44],
+      iconAnchor: [22, 22],
+    });
+  }, []);
+
+  return (
+    <>
+      {clusters.map((feature) => {
+        const [lon, lat] = feature.geometry.coordinates;
+        const { cluster, point_count: count, cluster_id, hasCritical, hasHigh, complaint } = feature.properties;
+
+        if (cluster) {
+          const expand = () => {
+            const expansionZoom = Math.min(clusterIndex.getClusterExpansionZoom(cluster_id), 18);
+            map.setView([lat, lon], expansionZoom, { animate: true });
+          };
+
+          return (
+            <Marker
+              key={`cluster-${cluster_id}`}
+              position={[lat, lon]}
+              icon={createClusterIcon(count, hasCritical > 0, hasHigh > 0)}
+              eventHandlers={{
+                click: expand,
+                keydown: (e) => {
+                  if (e.originalEvent?.key === 'Enter' || e.originalEvent?.key === ' ') {
+                    e.originalEvent.preventDefault();
+                    expand();
+                  }
+                },
+              }}
+            />
+          );
+        }
+
+        const c = complaint;
+        const isSelected = c.complaint_id === selectedId;
+        return (
+          <Marker
+            key={c.complaint_id}
+            position={[lat, lon]}
+            icon={stationPin(c.department_name, c.priority, isSelected)}
+            zIndexOffset={isSelected ? 1000 : 0}
+            ref={(m) => {
+              if (m) markerRefs.current[c.complaint_id] = m;
+            }}
+            eventHandlers={{ click: () => onSelectComplaint(c.complaint_id) }}
+          >
+            <Popup>
+              <div className="space-y-1.5 min-w-[13rem] max-w-xs text-sm font-sans" role="dialog" aria-label={`Complaint #${c.complaint_id}`}>
+                <div className="flex items-center justify-between gap-3">
+                  <span className="font-semibold text-ink num">#{c.complaint_id}</span>
+                  <StatusBadge status={c.status} />
+                </div>
+                <p className="font-semibold text-ink leading-snug">{c.title}</p>
+                <p className="text-ink-soft line-clamp-2">{c.description}</p>
+                <p className="text-muted">
+                  {c.category_name}, {c.ward_name}. Reported {timeAgo(c.created_at)}.
+                </p>
+                <Link to={`/admin/complaints/${c.complaint_id}`} className="font-semibold text-brand-ink hover:underline block text-right">
+                  Open complaint
+                </Link>
+              </div>
+            </Popup>
+          </Marker>
+        );
+      })}
+    </>
+  );
 }
 
 const selectClass = 'w-full px-2.5 py-2 text-sm border border-line-strong rounded-control bg-inset text-ink';
@@ -215,33 +349,12 @@ export default function CityComplaintMap() {
           <MapViewportWatcher onBoundsChange={handleBoundsChange} />
           <FocusOn target={focus} />
           <FitOnce points={located.map((c) => [parseFloat(c.latitude), parseFloat(c.longitude)])} />
-          {located.map((c) => (
-            <Marker
-              key={c.complaint_id}
-              position={[parseFloat(c.latitude), parseFloat(c.longitude)]}
-              icon={stationPin(c.department_name, c.priority, c.complaint_id === selectedId)}
-              zIndexOffset={c.complaint_id === selectedId ? 1000 : 0}
-              ref={(m) => { if (m) markerRefs.current[c.complaint_id] = m; }}
-              eventHandlers={{ click: () => setSelectedId(c.complaint_id) }}
-            >
-              <Popup>
-                <div className="space-y-1.5 min-w-[13rem] max-w-xs text-sm font-sans">
-                  <div className="flex items-center justify-between gap-3">
-                    <span className="font-semibold text-ink num">#{c.complaint_id}</span>
-                    <StatusBadge status={c.status} />
-                  </div>
-                  <p className="font-semibold text-ink leading-snug">{c.title}</p>
-                  <p className="text-ink-soft line-clamp-2">{c.description}</p>
-                  <p className="text-muted">
-                    {c.category_name}, {c.ward_name}. Reported {timeAgo(c.created_at)}.
-                  </p>
-                  <Link to={`/admin/complaints/${c.complaint_id}`} className="font-semibold text-brand-ink hover:underline block text-right">
-                    Open complaint
-                  </Link>
-                </div>
-              </Popup>
-            </Marker>
-          ))}
+          <ClusteredComplaintMarkers
+            complaints={located}
+            selectedId={selectedId}
+            onSelectComplaint={setSelectedId}
+            markerRefs={markerRefs}
+          />
         </MapContainer>
 
         <ul className="absolute bottom-4 left-4 z-[1000] bg-panel/95 border border-line rounded-control px-3 py-2 grid grid-cols-2 gap-x-4 gap-y-1 text-xs text-ink-soft pointer-events-none" aria-label="Department colours">

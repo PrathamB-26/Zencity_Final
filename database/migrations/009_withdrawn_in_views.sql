@@ -1,6 +1,3 @@
--- Migration 009: exclude WITHDRAWN complaints from open/overdue counts and remove
--- duplicate schema_migrations rows left by the old 007/008 files.
-
 CREATE OR REPLACE VIEW ward_complaint_summary AS
 SELECT
     w.ward_id,

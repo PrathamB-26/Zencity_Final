@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { useNotifications } from '../context/NotificationContext';
 import { notificationsApi } from '../services/api';
 import { HiBars3, HiBell, HiArrowRightOnRectangle } from 'react-icons/hi2';
 import LogoMark from '../components/LogoMark';
@@ -10,9 +11,12 @@ const ROLE_LABEL = { ADMIN: 'Administrator', OFFICER: 'Field officer', CITIZEN: 
 
 export default function Navbar({ onToggleSidebar }) {
   const { user, logout, role } = useAuth();
+  const { unreadCount: liveUnreadCount } = useNotifications();
   const navigate = useNavigate();
   const [unreadCount, setUnreadCount] = useState(0);
   const pollRef = useRef(null);
+
+  const currentUnread = liveUnreadCount > unreadCount ? liveUnreadCount : unreadCount;
 
   useEffect(() => {
     if (!user) {
@@ -97,14 +101,14 @@ export default function Navbar({ onToggleSidebar }) {
                 aria-label="View notifications"
               >
                 <HiBell className="w-5 h-5" />
-                {unreadCount > 0 && (
+                {currentUnread > 0 && (
                   <span
-                    aria-label={`${unreadCount} unread notification${unreadCount === 1 ? '' : 's'}`}
+                    aria-label={`${currentUnread} unread notification${currentUnread === 1 ? '' : 's'}`}
                     className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] bg-signal text-white
                       text-[10px] font-bold rounded-full flex items-center justify-center
                       px-1 ring-2 ring-panel leading-none num pointer-events-none"
                   >
-                    {unreadCount > 99 ? '99+' : unreadCount}
+                    {currentUnread > 99 ? '99+' : currentUnread}
                   </span>
                 )}
               </Link>

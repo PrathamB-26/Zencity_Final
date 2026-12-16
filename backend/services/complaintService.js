@@ -289,7 +289,12 @@ async function getComplaintPhoto(user, id) {
   if (!canView(user, complaint)) throw forbidden('Forbidden: you cannot view this complaint.');
   const key = toKey(complaint.image);
   if (!key) throw notFound('This complaint has no photo.');
-  return getStorage().read(key);
+  const storage = getStorage();
+  if (storage.name === 's3' && typeof storage.getDownloadUrl === 'function') {
+    const url = await storage.getDownloadUrl(key, 300);
+    return { url };
+  }
+  return storage.read(key);
 }
 
 async function withdrawComplaint(user, id) {
@@ -311,6 +316,86 @@ async function withdrawComplaint(user, id) {
   });
 }
 
+async function getResolutionEstimate(user, id) {
+  const complaint = await getComplaint(user, id);
+
+  if (complaint.status === 'RESOLVED' || complaint.status === 'CLOSED') {
+    return {
+      complaint_id: complaint.complaint_id,
+      status: complaint.status,
+      is_resolved: true,
+      resolved_at: complaint.resolved_at,
+      prediction: {
+        estimated_hours: 0,
+        estimated_days: 0,
+        estimated_completion_date: complaint.resolved_at,
+        confidence: 'high',
+        sla_target_hours: SLA_HOURS[complaint.priority] || 96,
+        model_type: 'Completed',
+        factors: ['Complaint is already marked as resolved'],
+      },
+    };
+  }
+
+  const PYTHON_API_URL = process.env.PYTHON_API_URL || 'http://127.0.0.1:8000';
+  const { getInternalServiceKey } = require('../controllers/analyticsController');
+
+  try {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 2000);
+    const internalToken = getInternalServiceKey();
+
+    const response = await fetch(`${PYTHON_API_URL}/api/analytics/predict-resolution`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Internal-Token': internalToken,
+      },
+      body: JSON.stringify({
+        category_id: complaint.category_id,
+        priority: complaint.priority,
+        ward_id: complaint.ward_id,
+        title: complaint.title,
+        description: complaint.description,
+        created_at: complaint.created_at,
+      }),
+      signal: controller.signal,
+    });
+    clearTimeout(timeout);
+
+    if (response.ok) {
+      const data = await response.json();
+      if (data.success && data.prediction) {
+        return {
+          complaint_id: complaint.complaint_id,
+          priority: complaint.priority,
+          status: complaint.status,
+          prediction: data.prediction,
+        };
+      }
+    }
+  } catch (_) {
+    // Fall back to SLA due date
+  }
+
+  const slaTarget = SLA_HOURS[complaint.priority] || 96;
+  const dueDate = calculateDueDate(complaint.priority, new Date(complaint.created_at));
+  return {
+    complaint_id: complaint.complaint_id,
+    priority: complaint.priority,
+    status: complaint.status,
+    prediction: {
+      estimated_hours: slaTarget,
+      estimated_days: Math.round((slaTarget / 24) * 10) / 10,
+      estimated_completion_date: dueDate.toISOString(),
+      confidence: 'medium',
+      sla_target_hours: slaTarget,
+      model_type: 'SLA_Fallback',
+      factors: [`SLA standard for ${complaint.priority} priority`],
+    },
+  };
+}
+
 module.exports = {
   VALID_TRANSITIONS,
   ADMIN_OVERRIDE_TRANSITIONS,
@@ -322,6 +407,7 @@ module.exports = {
   getComplaint,
   getPublicDocket,
   getComplaintPhoto,
+  getResolutionEstimate,
   updateStatus,
   assignComplaint,
   disputeComplaint,

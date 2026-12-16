@@ -27,6 +27,9 @@ router.get('/:id', authenticateToken, validate(byId), asyncHandler(complaintCont
 // Complaint photo, for the same people who may open the complaint
 router.get('/:id/photo', authenticateToken, validate(byId), asyncHandler(complaintController.getComplaintPhoto));
 
+// ML Resolution Time Estimation
+router.get('/:id/estimate', authenticateToken, validate(byId), asyncHandler(complaintController.getResolutionEstimate));
+
 // Update status (Officer or Admin)
 router.patch('/:id/status', authenticateToken, authorizeRoles('OFFICER', 'ADMIN'),
   validate({ ...byId, body: schemas.updateStatusBody }), asyncHandler(complaintController.updateStatus));

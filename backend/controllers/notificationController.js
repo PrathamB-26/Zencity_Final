@@ -26,3 +26,46 @@ exports.getUnreadCount = async (req, res) => {
   );
   res.json({ success: true, unread_count: parseInt(result.rows[0].count, 10) });
 };
+
+const eventBus = require('../services/eventBus');
+
+exports.streamNotifications = async (req, res) => {
+  res.writeHead(200, {
+    'Content-Type': 'text/event-stream',
+    'Cache-Control': 'no-cache, no-transform',
+    'Connection': 'keep-alive',
+    'X-Accel-Buffering': 'no',
+  });
+
+  if (typeof res.flushHeaders === 'function') {
+    res.flushHeaders();
+  }
+
+  // Initial heartbeat comment
+  res.write(': ping\n\n');
+
+  const onNotification = (data) => {
+    if ((data.userId && Number(data.userId) === Number(req.user.userId)) ||
+        (data.role && data.role === req.user.role)) {
+      res.write(`event: notification\ndata: ${JSON.stringify(data)}\n\n`);
+    }
+  };
+
+  eventBus.on('notification:new', onNotification);
+
+  // Send periodic ping comment every 25s
+  const heartbeat = setInterval(() => {
+    try {
+      res.write(': ping\n\n');
+    } catch (_) {
+      /* ignore write failure when socket closes */
+    }
+  }, 25000);
+
+  req.on('close', () => {
+    clearInterval(heartbeat);
+    eventBus.off('notification:new', onNotification);
+    res.end();
+  });
+};
+

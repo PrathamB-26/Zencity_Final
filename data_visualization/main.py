@@ -12,6 +12,7 @@ from analysis.ward_analysis import run_ward_analysis
 from analysis.department_analysis import run_department_analysis
 from analysis.resolution_analysis import run_resolution_analysis
 from analysis.feedback_analysis import run_feedback_analysis
+from analysis.predictive_model import train_resolution_model
 
 # One generation at a time per process: the 30-minute background job and an admin-triggered
 # refresh would otherwise write the same chart and JSON files concurrently.
@@ -57,7 +58,12 @@ def _generate_full_analytics():
     rejected_count = int((df["status"] == "REJECTED").sum())
     resolution_rate = round((resolved_count / total_complaints * 100), 1) if total_complaints > 0 else 0.0
 
-    print("[3/5] Executing specialized statistical analyses...")
+    print("[3/5] Executing specialized statistical analyses & training ML resolution model...")
+    try:
+        train_resolution_model(df)
+    except Exception as e:
+        print(f"[WARN] Predictive model training skipped: {e}")
+
     cat_results = run_category_analysis(df, charts_dir)
     time_results = run_time_analysis(df, charts_dir)
     ward_results = run_ward_analysis(df, charts_dir)

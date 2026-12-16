@@ -29,6 +29,8 @@ const mapRoutes = require('./routes/mapRoutes');
 const analyticsRoutes = require('./routes/analyticsRoutes');
 const analyticsController = require('./controllers/analyticsController');
 const tokenService = require('./services/tokenService');
+const scheduler = require('./jobs/scheduler');
+const logger = require('./utils/logger');
 
 const helmet = require('helmet');
 const compression = require('compression');
@@ -36,53 +38,8 @@ const compression = require('compression');
 const app = express();
 app.set('trust proxy', 1);
 
-// Periodic cleanup job for expired revoked tokens (runs every 6 hours)
-const TOKEN_CLEANUP_INTERVAL_MS = 6 * 60 * 60 * 1000;
-setInterval(() => {
-  tokenService.cleanupExpiredTokens().catch((err) => {
-    console.error('Error during scheduled token cleanup:', err.message);
-  });
-}, TOKEN_CLEANUP_INTERVAL_MS).unref();
-
-// Periodic SLA breach escalation job (runs every 1 hour)
-const SLA_CHECK_INTERVAL_MS = 60 * 60 * 1000;
-setInterval(async () => {
-  if (!db.isPostgresAvailable()) return;
-  try {
-    const overdue = await db.query(`
-      SELECT c.complaint_id, c.title, c.assigned_officer_id, c.user_id,
-             ROUND(EXTRACT(EPOCH FROM (NOW() - c.due_date)) / 86400.0, 1) AS days_overdue
-      FROM complaints c
-      WHERE c.status NOT IN ('RESOLVED', 'CLOSED', 'REJECTED', 'WITHDRAWN')
-        AND c.due_date IS NOT NULL
-        AND c.due_date < NOW()
-        AND c.complaint_id NOT IN (
-          SELECT DISTINCT complaint_id FROM notifications
-          WHERE type = 'SLA_BREACH' AND created_at > NOW() - INTERVAL '6 hours'
-        )
-      LIMIT 50
-    `, []);
-
-    for (const row of overdue.rows) {
-      if (row.assigned_officer_id) {
-        await db.query(
-          `INSERT INTO notifications (user_id, complaint_id, type, message)
-           VALUES ($1, $2, 'SLA_BREACH', $3)`,
-          [
-            row.assigned_officer_id,
-            row.complaint_id,
-            `⚠️ SLA Breach: Complaint #${row.complaint_id} "${row.title}" is ${row.days_overdue} days overdue.`,
-          ]
-        );
-      }
-    }
-    if (overdue.rows.length > 0) {
-      console.log(`[SLA Job] Sent ${overdue.rows.length} SLA breach notifications.`);
-    }
-  } catch (err) {
-    console.error('[SLA Job] Error during SLA escalation check:', err.message);
-  }
-}, SLA_CHECK_INTERVAL_MS).unref();
+// SLA escalation and token cleanup run from jobs/scheduler.js (one instance per tick,
+// via PostgreSQL advisory locks), started by startServer() below.
 
 function parsePort(val, defaultPort = 5000) {
   if (val === undefined || val === null || val === '') return defaultPort;
@@ -118,7 +75,8 @@ app.use(compression());
 // Request Correlation ID Middleware (X-Request-Id)
 app.use((req, res, next) => {
   const incoming = req.headers['x-request-id'];
-  const reqId = (incoming && typeof incoming === 'string' && incoming.length <= 128)
+  // Accept a caller's ID only if it is a plain token, so it cannot inject into log lines
+  const reqId = (typeof incoming === 'string' && /^[A-Za-z0-9._-]{1,128}$/.test(incoming))
     ? incoming
     : crypto.randomUUID();
   req.id = reqId;
@@ -128,8 +86,21 @@ app.use((req, res, next) => {
 
 // Logging with request correlation tracking
 morgan.token('req-id', (req) => req.id || '-');
-if (process.env.NODE_ENV === 'production') {
-  app.use(morgan(':remote-addr - :remote-user [:date[clf]] ":method :url HTTP/:http-version" :status :res[content-length] ":referrer" ":user-agent" [req_id=:req-id] :response-time ms'));
+if (logger._jsonOutput()) {
+  // One JSON object per request (production default; LOG_FORMAT=pretty switches back)
+  app.use(morgan((tokens, req, res) => JSON.stringify({
+    time: new Date().toISOString(),
+    level: 'info',
+    msg: 'request',
+    req_id: req.id,
+    method: tokens.method(req, res),
+    path: req.originalUrl.split('?')[0],
+    status: Number(tokens.status(req, res)) || null,
+    duration_ms: Number(tokens['response-time'](req, res)) || null,
+    bytes: Number(tokens.res(req, res, 'content-length')) || 0,
+    ip: tokens['remote-addr'](req, res),
+    user_agent: tokens['user-agent'](req, res),
+  })));
 } else {
   app.use(morgan('dev'));
 }
@@ -221,6 +192,17 @@ const handleHealthCheck = async (req, res) => {
   const isOnline = await db.checkDatabaseConnection();
   const isHealthy = isOnline;
   const statusCode = isHealthy ? 200 : 503;
+
+  // Production probes get reachability only: no process, runtime or downstream URL details
+  if (process.env.NODE_ENV === 'production') {
+    return res.status(statusCode).json({
+      status: isHealthy ? 'healthy' : 'unhealthy',
+      timestamp: new Date().toISOString(),
+      uptime: Math.round(process.uptime()),
+      database: isOnline ? 'up' : 'down',
+      analytics: downstream.circuit_breaker === 'OPEN' ? 'down' : 'up',
+    });
+  }
 
   res.status(statusCode).json({
     status: isHealthy ? 'healthy' : 'unhealthy',
@@ -328,7 +310,7 @@ app.use((err, req, res, next) => {
     return res.status(err.status).json({ success: false, message: err.message });
   }
 
-  console.error('Unhandled Server Error:', err);
+  logger.error('unhandled error', { err, req_id: req.id, method: req.method, path: req.originalUrl.split('?')[0] });
   const status = err.status || 500;
   const isProduction = process.env.NODE_ENV === 'production';
   res.status(status).json({
@@ -370,6 +352,7 @@ function startServer(port = null) {
     console.warn('[TokenService] Preload revoked tokens failed:', err.message);
   });
 
+  scheduler.startScheduler();
 
   server = app.listen(listenPort, () => {
     console.log(`🚀 ZenCity Backend Server running on port ${listenPort}`);
@@ -393,6 +376,7 @@ function startServer(port = null) {
 }
 
 function stopServer() {
+  scheduler.stopScheduler();
   return new Promise((resolve) => {
     if (server && server.listening) {
       if (typeof server.closeIdleConnections === 'function') {
@@ -411,6 +395,7 @@ function stopServer() {
 
 const gracefulShutdown = (signal) => {
   console.log(`\nReceived ${signal || 'shutdown'} signal, closing server gracefully...`);
+  scheduler.stopScheduler();
   if (server) {
     if (typeof server.closeIdleConnections === 'function') {
       server.closeIdleConnections();

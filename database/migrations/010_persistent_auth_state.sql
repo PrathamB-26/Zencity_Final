@@ -1,6 +1,3 @@
--- Migration 010: persist password-reset tokens and per-user session revocation
--- (previously held in process memory, lost on restart and not shared between instances)
-
 CREATE TABLE IF NOT EXISTS password_reset_tokens (
     token_hash VARCHAR(64) PRIMARY KEY,
     user_id INT NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,

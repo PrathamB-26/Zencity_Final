@@ -140,3 +140,62 @@
   --chart-axis: #96a5b7;
   --chart-tooltip-bg: #1b2531;
 }
+
+/* ==========================================================================
+ * Geospatial Map Clustering Tokens (WCAG 2.1 AA Compliant 44x44px Touch Targets)
+ * ========================================================================== */
+.zencity-cluster-wrapper {
+  background: transparent !important;
+  border: none !important;
+}
+
+.zencity-cluster-marker {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  border-radius: 9999px;
+  font-family: inherit;
+  font-weight: 700;
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(15, 27, 45, 0.25);
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+  user-select: none;
+  background: #174a8b;
+  color: #ffffff;
+  border: 2.5px solid rgba(255, 255, 255, 0.95);
+}
+
+.zencity-cluster-marker:hover,
+.zencity-cluster-marker:focus-visible {
+  transform: scale(1.08);
+  outline: 3px solid rgb(var(--c-focus-ring));
+  outline-offset: 2px;
+}
+
+[data-theme='dark'] .zencity-cluster-marker {
+  background: rgb(20 28 39);
+  color: #ffffff;
+  border: 2.5px solid #3f86d6;
+  box-shadow: 0 0 14px rgba(47, 107, 201, 0.5), 0 4px 12px rgba(0, 0, 0, 0.6);
+}
+
+.zencity-cluster-marker.has-critical {
+  border-color: #be3228 !important;
+}
+[data-theme='dark'] .zencity-cluster-marker.has-critical {
+  box-shadow: 0 0 16px rgba(194, 59, 50, 0.65), 0 4px 12px rgba(0, 0, 0, 0.7);
+}
+
+.zencity-cluster-marker.has-high:not(.has-critical) {
+  border-color: #e8a800 !important;
+}
+[data-theme='dark'] .zencity-cluster-marker.has-high:not(.has-critical) {
+  box-shadow: 0 0 16px rgba(244, 196, 48, 0.65), 0 4px 12px rgba(0, 0, 0, 0.7);
+}
+

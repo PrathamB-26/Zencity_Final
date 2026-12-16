@@ -1,6 +1,7 @@
 const db = require('../config/db');
 const withTransaction = require('../db/withTransaction');
 const authCache = require('../services/authCache');
+const eventBus = require('../services/eventBus');
 
 exports.listUsers = async (req, res) => {
   const { role, search, page, limit } = req.valid.query;
@@ -82,12 +83,19 @@ async function releaseOfficerCases(client, officerId, adminId, reason) {
   }
   if (open.rows.length > 0) {
     const admins = await client.query("SELECT user_id FROM users WHERE role = 'ADMIN' AND is_active = true");
+    const adminIds = admins.rows.map((a) => a.user_id);
     for (const a of admins.rows) {
       await client.query(
         `INSERT INTO notifications (user_id, complaint_id, type, message) VALUES ($1, NULL, 'REASSIGNMENT_NEEDED', $2)`,
         [a.user_id, `${open.rows.length} complaint(s) need a new officer: ${reason}.`]
       );
     }
+    eventBus.emitNotification(adminIds, {
+      complaint_id: null,
+      type: 'REASSIGNMENT_NEEDED',
+      message: `${open.rows.length} complaint(s) need a new officer: ${reason}.`,
+      created_at: new Date().toISOString(),
+    });
   }
   return open.rows.length;
 }

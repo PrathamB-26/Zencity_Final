@@ -29,6 +29,7 @@ export default function ComplaintDetails() {
   useDocumentTitle(`Complaint #${id}`);
   const toast = useToast();
   const [complaint, setComplaint] = useState(null);
+  const [estimate, setEstimate] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   // 'forbidden' (403), 'missing' (404/400) or 'failed' (network/5xx) decides the error copy
@@ -77,6 +78,23 @@ export default function ComplaintDetails() {
         if (res.data.success) {
           setComplaint(res.data.complaint);
           setError('');
+          if (!['RESOLVED', 'CLOSED', 'REJECTED', 'WITHDRAWN'].includes(res.data.complaint.status)) {
+            if (typeof complaintsApi.getEstimate === 'function') {
+              try {
+                complaintsApi.getEstimate(id)
+                  .then((estRes) => {
+                    if (estRes?.data?.success && estRes.data.prediction) {
+                      setEstimate(estRes.data.prediction);
+                    }
+                  })
+                  .catch(() => {
+                    // Fail gracefully if prediction is unavailable
+                  });
+              } catch (_err) {
+                // Ignore sync errors
+              }
+            }
+          }
         }
       })
       .catch((err) => {
@@ -253,6 +271,15 @@ export default function ComplaintDetails() {
               <p className={`font-semibold ${dueIn < 0 ? 'text-signal-ink' : 'text-ink'}`} title={`Target date ${formatDate(complaint.due_date)}`}>
                 {dueText}
               </p>
+            )}
+            {estimate && isOpen && (
+              <div
+                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-control text-xs font-semibold bg-brand-soft text-brand-ink border border-brand-line shadow-subtle"
+                title={`Confidence: ${estimate.confidence}. SLA Target: ${estimate.sla_target_hours}h. Model: ${estimate.model_type}`}
+              >
+                <span className="w-1.5 h-1.5 rounded-full bg-brand-ink" />
+                <span>Est. resolution: ~{estimate.estimated_days > 0 ? `${estimate.estimated_days} day${estimate.estimated_days === 1 ? '' : 's'}` : `${estimate.estimated_hours}h`}</span>
+              </div>
             )}
             {isMine && (
               <div className="flex items-center gap-2">

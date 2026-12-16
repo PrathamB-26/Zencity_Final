@@ -1,6 +1,3 @@
--- ============================================================================
--- Migration 004: Persistent Token Revocation Table & Indexes
--- ============================================================================
 
 CREATE TABLE IF NOT EXISTS revoked_tokens (
     id SERIAL PRIMARY KEY,

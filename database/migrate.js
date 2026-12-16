@@ -1,10 +1,7 @@
 /**
- * ============================================================================
  * ZENCITY: DATABASE MIGRATION RUNNER (ROOT ENTRYPOINT)
- * ============================================================================
  * Discovers and applies sequential, transactional migrations from database/migrations.
  * Tracks applied migrations in 'schema_migrations' table.
- * ============================================================================
  */
 
 const path = require('path');
@@ -44,7 +41,7 @@ if (require.main === module) {
         process.exit(1);
       }
     } catch (err) {
-      console.error(`❌ Migration execution failed: ${err.message || err.code || String(err)}`);
+      console.error(`Migration execution failed: ${err.message || err.code || String(err)}`);
       process.exit(1);
     }
   })();

@@ -48,7 +48,7 @@ function SampleDocket() {
         <div>
           <p className="font-display text-4xl sm:text-5xl font-bold text-ink num leading-none">#280</p>
           <p className="mt-3 text-base font-bold text-ink leading-snug">Broken pavers on pedestrian pathway</p>
-          <p className="mt-1 text-sm text-muted">Riverside North, near City Library</p>
+          <p className="mt-1 text-sm text-muted">Chinchwad Gaon, near Chaphekar Chowk</p>
         </div>
         <PriorityBadge priority="HIGH" />
       </div>

@@ -1,12 +1,3 @@
--- ============================================================================
--- ZENCITY: DATABASE RESET / TEARDOWN SCRIPT (POSTGRESQL)
--- ============================================================================
--- CAUTION: DESTRUCTIVE ACTION
--- This script completely removes all analytical views, transactional tables,
--- audit logs, and migration tracking records from the database.
--- DO NOT EXECUTE ON PRODUCTION DATABASES!
--- ============================================================================
-
 -- Drop Views in reverse dependency order
 DROP VIEW IF EXISTS overdue_complaints CASCADE;
 DROP VIEW IF EXISTS category_statistics CASCADE;

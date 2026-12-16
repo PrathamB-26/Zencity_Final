@@ -1,7 +1,3 @@
--- ============================================================================
--- Migration: 002_create_views.sql
--- Description: Analytical views for municipal reporting and dashboard metrics
--- ============================================================================
 
 CREATE OR REPLACE VIEW monthly_complaint_statistics AS
 SELECT

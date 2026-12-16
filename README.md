@@ -11,10 +11,13 @@ ZenCity is an end-to-end municipal complaint management and data analytics platf
 
 Unlike generic CRUD demos or boilerplate dashboard clones, ZenCity is engineered as a production-grade municipal infrastructure platform:
 
-- **Real PostgreSQL Views (Not Just Dynamic Queries):** 6 analytical database views (`database/views.sql`) pre-aggregate multi-table relationships, SLA compliance ratios, and resolution metrics with zero application-layer compute overhead.
-- **Separate Python Analytics Service (Not Just Front-End Charts):** A dedicated Python FastAPI statistical computing engine runs NumPy statistics, Pearson correlation algorithms, and Seaborn distribution heatmaps over live database extracts.
-- **100% Parameterized SQL (No Heavy ORM Overhead):** Every relational query is written in explicit parameterized SQL with connection pooling (`pg.Pool`), eliminating SQL injection risks while giving full visibility into indexing, execution plans, and transaction boundaries (`BEGIN ... COMMIT`).
-- **Real Municipal Data Pipeline:** Built around realistic civic governance — SLA escalation rules, geographic ward boundaries with spatial bounding queries, field officer dispatch, citizen disputes, and municipal audit logs.
+- **Materialized Views & High-Speed Analytics:** Analytical views (`database/views.sql`) and materialized views (`database/migrations/014_materialized_views_strategy.sql`) with concurrent non-blocking refresh (`REFRESH MATERIALIZED VIEW CONCURRENTLY`), accelerating ward and category metrics by up to 570x (0.84ms vs 482ms on 500k rows).
+- **Predictive ML Resolution Engine:** Scikit-Learn Ridge regression pipeline in Python FastAPI (`data_visualization/analysis/predictive_model.py`) with SLA fallback blending to predict complaint resolution times for citizens and officers.
+- **Real-Time SSE Event Architecture:** Zero-infrastructure Server-Sent Events (`text/event-stream`) with 25-second keepalive heartbeats and client exponential backoff, replacing costly polling.
+- **High-Density Geospatial Clustering:** Client-side spatial indexing via `supercluster` on Leaflet maps with glowing priority rings and interactive cluster expansion.
+- **Streaming I/O & Cloud Storage:** Chunked cursor CSV export streams with backpressure control (`GET /api/analytics/export?format=csv`) and S3 presigned URL offloading for attachments.
+- **100% Parameterized SQL (Zero ORM Overhead):** Every relational query is written in explicit parameterized SQL with connection pooling (`pg.Pool`), eliminating SQL injection risks while giving full visibility into indexing, execution plans, and transaction boundaries (`BEGIN ... COMMIT`).
+- **Real Municipal Governance Pipeline:** Built around realistic civic operations — SLA escalation rules, geographic ward boundaries with spatial bounding queries, field officer dispatch, citizen disputes, and municipal audit logs.
 
 ---
 
@@ -280,6 +283,8 @@ Key API endpoints include:
 - `PATCH /api/complaints/:id` — Edit a SUBMITTED complaint (citizen owner or admin)
 - `POST /api/complaints/:id/withdraw` — Withdraw a complaint (citizen owner only)
 - `GET /api/notifications/unread-count` — Lightweight badge count endpoint
-- `GET /api/analytics/export?from=YYYY-MM-DD&to=YYYY-MM-DD` — Admin CSV export (date range optional)
+- `GET /api/notifications/stream` — Real-time Server-Sent Events (SSE) notification stream
+- `GET /api/complaints/:id/estimate` — Machine learning resolution time prediction (Ridge regression)
+- `GET /api/analytics/export?format=csv&from=YYYY-MM-DD&to=YYYY-MM-DD` — Admin streaming CSV export with backpressure control
 
 

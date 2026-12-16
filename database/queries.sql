@@ -1,7 +1,3 @@
--- ============================================================================
--- ZENCITY: SMART CITY COMPLAINT & ANALYTICS PLATFORM
--- ANALYTICAL QUERIES & DBMS CONCEPTS DEMONSTRATION (POSTGRESQL)
--- ============================================================================
 -- This file documents and demonstrates key DBMS concepts:
 -- 1. Basic Grouping and Aggregation (GROUP BY, COUNT, AVG, SUM, MIN, MAX)
 -- 2. Multi-Table Joins (INNER, LEFT, SELF)
@@ -9,12 +5,7 @@
 -- 4. Subqueries and Common Table Expressions (WITH CTE)
 -- 5. Case-based Conditional Aggregation
 -- 6. Date/Time Arithmetics and Durations
--- ============================================================================
 
--- ----------------------------------------------------------------------------
--- QUERY 1: Basic Distribution Aggregations
--- Concept: GROUP BY with aggregate functions
--- ----------------------------------------------------------------------------
 
 -- Complaints by Category
 SELECT 

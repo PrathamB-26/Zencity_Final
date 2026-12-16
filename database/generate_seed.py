@@ -40,18 +40,18 @@ def generate_seed_sql():
     sql.append("-- 2. SEED WARDS")
     sql.append("-- ----------------------------------------------------------------------------")
     wards = [
-        (1, "Ward 1 - Central Market", "Central Zone", 18.5204, 73.8567),
-        (2, "Ward 2 - Riverside North", "North Zone", 18.5410, 73.8680),
-        (3, "Ward 3 - Green Meadows", "West Zone", 18.5080, 73.8050),
-        (4, "Ward 4 - Tech Corridor", "West Zone", 18.5590, 73.7860),
-        (5, "Ward 5 - Industrial Belt", "East Zone", 18.5080, 73.9260),
-        (6, "Ward 6 - Airport Boulevard", "North Zone", 18.5720, 73.9100),
-        (7, "Ward 7 - Heritage Quarter", "Central Zone", 18.5140, 73.8510),
-        (8, "Ward 8 - South Ridge", "South Zone", 18.4520, 73.8610),
-        (9, "Ward 9 - Lake District", "South Zone", 18.4680, 73.8340),
-        (10, "Ward 10 - Metro Junction", "Central Zone", 18.5310, 73.8440),
-        (11, "Ward 11 - University Heights", "West Zone", 18.5360, 73.8290),
-        (12, "Ward 12 - Eastern Suburbs", "East Zone", 18.5420, 73.9450)
+        (1, "Ward 1 - Pimpri Gaon", "Zone E (Central)", 18.6279, 73.8009),
+        (2, "Ward 2 - Chinchwad Gaon", "Zone B (West)", 18.6298, 73.7840),
+        (3, "Ward 3 - Nigdi Pradhikaran", "Zone A (North)", 18.6536, 73.7667),
+        (4, "Ward 4 - Akurdi", "Zone A (North)", 18.6447, 73.7745),
+        (5, "Ward 5 - Bhosari MIDC", "Zone C (East)", 18.6186, 73.8437),
+        (6, "Ward 6 - Wakad", "Zone D (South-West)", 18.5987, 73.7688),
+        (7, "Ward 7 - Pimple Saudagar", "Zone D (South)", 18.5987, 73.7978),
+        (8, "Ward 8 - Sangvi", "Zone H (South-East)", 18.5831, 73.8184),
+        (9, "Ward 9 - Thergaon", "Zone B (West)", 18.6148, 73.7780),
+        (10, "Ward 10 - Ravet", "Zone B (North-West)", 18.6450, 73.7380),
+        (11, "Ward 11 - Moshi Pradhikaran", "Zone C (North-East)", 18.6738, 73.8475),
+        (12, "Ward 12 - Talawade IT Park", "Zone F (North)", 18.6830, 73.7800)
     ]
     sql.append("INSERT INTO wards (ward_id, ward_name, zone, center_latitude, center_longitude) VALUES")
     ward_values = [f"({w[0]}, '{w[1]}', '{w[2]}', {w[3]}, {w[4]})" for w in wards]
@@ -113,7 +113,7 @@ def generate_seed_sql():
     sql.append("-- ----------------------------------------------------------------------------")
     users = []
     # User 1: Admin
-    users.append((1, "Vikram Malhotra", "admin@zencity.local", "+91 98765 00001", BCRYPT_PASSWORD_HASH, "ADMIN", "NULL"))
+    users.append((1, "Pratham Baisane", "admin@zencity.local", "+91 98765 00001", BCRYPT_PASSWORD_HASH, "ADMIN", "NULL"))
 
     # Officers (User IDs 2 to 13)
     officer_data = [

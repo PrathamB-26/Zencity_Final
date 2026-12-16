@@ -25,20 +25,29 @@ def get_engine():
     return create_engine(get_db_url(), connect_args={"connect_timeout": 2}, pool_pre_ping=True)
 
 
-def load_data_from_db():
+def load_data_from_db(months=None):
     """
     Reads the tables the analytics pipeline needs from PostgreSQL into DataFrames.
     PostgreSQL is the only data source: if it is unreachable this raises, and the
     API keeps serving the last generated analytics_output.json.
+    Optionally accepts `months` to apply an 18-month (or custom) rolling window filter on complaints.
     """
     try:
         engine = get_engine()
         with engine.connect() as conn:
+            if months and isinstance(months, (int, float)) and months > 0:
+                complaints_query = text(f"SELECT * FROM complaints WHERE created_at >= NOW() - INTERVAL '{int(months)} months'")
+            else:
+                complaints_query = text("SELECT * FROM complaints")
+
             frames = {
-                name: pd.read_sql(text(f"SELECT * FROM {name}"), conn)
-                for name in ("complaints", "categories", "departments", "wards", "feedback")
+                "complaints": pd.read_sql(complaints_query, conn),
+                "categories": pd.read_sql(text("SELECT * FROM categories"), conn),
+                "departments": pd.read_sql(text("SELECT * FROM departments"), conn),
+                "wards": pd.read_sql(text("SELECT * FROM wards"), conn),
+                "feedback": pd.read_sql(text("SELECT * FROM feedback"), conn),
+                "history": pd.read_sql(text("SELECT * FROM complaint_status_history"), conn),
             }
-            frames["history"] = pd.read_sql(text("SELECT * FROM complaint_status_history"), conn)
     except Exception as e:
         raise RuntimeError(f"PostgreSQL connection failed; analytics cannot be generated: {e}") from e
 

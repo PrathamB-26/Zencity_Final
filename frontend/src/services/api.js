@@ -85,6 +85,7 @@ export const complaintsApi = {
     headers: { 'Content-Type': 'multipart/form-data' },
   }),
   withdraw: (id) => api.post(`/complaints/${id}/withdraw`),
+  getEstimate: (id) => api.get(`/complaints/${id}/estimate`),
 };
 
 export const feedbackApi = {

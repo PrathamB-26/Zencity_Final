@@ -56,6 +56,7 @@ function localDriver() {
 
 function s3Driver() {
   const { S3Client, PutObjectCommand, GetObjectCommand, DeleteObjectCommand } = require('@aws-sdk/client-s3');
+  const { getSignedUrl } = require('@aws-sdk/s3-request-presigner');
   const bucket = process.env.S3_BUCKET;
   if (!bucket) throw new Error('STORAGE_DRIVER=s3 requires S3_BUCKET.');
   const client = new S3Client({
@@ -83,6 +84,10 @@ function s3Driver() {
         if (err.name === 'NoSuchKey' || err.$metadata?.httpStatusCode === 404) throw notFoundError();
         throw err;
       }
+    },
+    async getDownloadUrl(key, expiresIn = 300) {
+      const command = new GetObjectCommand({ Bucket: bucket, Key: prefix + key });
+      return getSignedUrl(client, command, { expiresIn });
     },
     async remove(key) {
       await client.send(new DeleteObjectCommand({ Bucket: bucket, Key: prefix + key })).catch(() => {});
